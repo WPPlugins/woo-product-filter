@@ -1142,3 +1142,8 @@ a.search-choice-close {
 .woobewoo-tooltips-wrapper img{
     max-width: 400px;
 }
+@media screen and (min-width: 768px) {
+	.pl-sm-0 {
+		padding-left: 0!important;
+	}
+}

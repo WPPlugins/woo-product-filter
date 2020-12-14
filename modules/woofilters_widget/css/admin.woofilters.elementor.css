@@ -131,6 +131,10 @@ button[data-event="saveFilter"]{
 	width: 100%!important;
 	margin-top: 10px;
 }
+#elementor-panel .row-settings-block .settings-values-w100 {
+	width: 100%!important;
+	margin-top: -30px;
+}
 #elementor-panel .row-settings-block .settings-value.settings-w100 {
 	float: none;
 	margin-top: 0;
@@ -145,6 +149,10 @@ button[data-event="saveFilter"]{
 }
 #elementor-panel .woobewoo-plugin label.toggle {
 	margin-left: auto;
+}
+#elementor-panel .settings-value-elementor-row-revert {
+	-ms-flex-direction: row-reverse;
+	flex-direction: row-reverse;
 }
 .wpfFiltersBlock {
 	max-width: 100%;

@@ -10,13 +10,11 @@
 			<?php esc_html_e('Main settings', 'woo-product-filter'); ?>
 		</div>
 		<div class="row row-settings-block">
-			<div class="settings-block-label col-xs-4 col-xl-3">
+			<div class="settings-block-label col-xs-4 col-lg-3">
 				<?php esc_html_e('Enable Ajax', 'woo-product-filter'); ?>
+				<i class="fa fa-question woobewoo-tooltip" title="<?php echo esc_attr(__('This option enables Ajax search. Product filtering and displaying results in a browser will be run in the background without full page reload. ', 'woo-product-filter') . ' <a href="https://woobewoo.com/documentation/enable-ajax/" target="_blank">' . __('Learn More', 'woo-product-filter') . '</a>.'); ?>"></i>
 			</div>
-			<div class="col-xs-2 col-sm-1">
-				<i class="fa fa-question woobewoo-tooltip" title="<?php echo esc_attr__('This option enables Ajax search. Product filtering and displaying results in a browser will be run in the background without full page reload.', 'woo-product-filter'); ?>"></i>
-			</div>
-			<div class="settings-block-values col-xs-6 col-sm-7 col-xl-8">
+			<div class="settings-block-values col-xs-6 col-sm-8 col-lg-9">
 				<div class="settings-value settings-w100">
 					<?php
 						HtmlWpf::checkboxToggle('settings[enable_ajax]', array(
@@ -31,17 +29,23 @@
 		$classHidden = 'specific' != $displayOnPage ? 'wpfHidden' : '';
 		?>
 		<div class="row row-settings-block">
-			<div class="settings-block-label col-xs-4 col-xl-3">
+			<div class="settings-block-label col-xs-4 col-lg-3">
 				<?php esc_html_e('Display on pages', 'woo-product-filter'); ?>
+				<i class="fa fa-question woobewoo-tooltip" title="<?php echo esc_attr(__('Choose page for filter. ', 'woo-product-filter') . ' <a href="https://woobewoo.com/documentation/display-only-on-page-wpf/" target="_blank">' . __('Learn More', 'woo-product-filter') . '</a>.'); ?>"></i>
 			</div>
-			<div class="col-xs-2 col-sm-1">
-				<i class="fa fa-question woobewoo-tooltip" title="<?php echo esc_attr__('Chose page for filter', 'woo-product-filter'); ?>"></i>
-			</div>
-			<div class="settings-block-values settings-w100 col-xs-6 col-sm-7 col-xl-8">
+			<div class="settings-block-values settings-w100 col-xs-6 col-sm-8 col-lg-9">
 				<div class="settings-value settings-w100">
 					<?php 
 						HtmlWpf::selectbox('settings[display_on_page]', array(
-							'options' => array('shop' => 'Shop', 'category' => 'Product Category', 'tag' => 'Product Tag', 'both' => 'Shop + Category + Tag', 'specific' => 'Specific' . $labelPro),
+							'options' => array(
+								'shop' => 'Shop',
+								'category' => 'Product Category',
+								'tag' => 'Product Tag',
+								'product' => 'Product Page',
+								'both' => 'All Woocommerce Pages',
+								'specific' => 'Specific' . $labelPro,
+								'custom_cats' => 'Specific category' . $labelPro
+							),
 							'value' => ( isset($this->settings['settings']['display_on_page']) ? $this->settings['settings']['display_on_page'] : 'both' ),
 							'attrs' => 'class="woobewoo-flat-input"'
 						));
@@ -55,8 +59,26 @@
 							$pageList = isset($pageList[0]) ? $pageList[0] : '';
 						}
 						HtmlWpf::selectlist('settings[display_page_list][]', array(
-							'options' => $this->getModule()->getAllPages(),
+							'options' => FrameWpf::_()->getModule('woofilters')->getAllPages(),
 							'value' => explode(',', $pageList),
+						));
+					} else {
+						echo '<span class="wpfProLabel">' . esc_html__('PRO option', 'woo-product-filter') . '</span>';
+					}
+					?>
+				</div>
+				<?php $classHidden = 'custom_cats' != $displayOnPage ? 'wpfHidden' : ''; ?>
+				<div class="settings-value settings-w100 <?php echo esc_attr($classHidden); ?>" data-select="settings[display_on_page]" data-select-value="custom_cats">
+					<?php
+					if ($isPro) {
+						$catList = $this->getFilterSetting($this->settings['settings'], 'display_cat_list', '');
+						list($categoryDisplay) = FrameWpf::_()->getModule('woofilters')->getCategoriesDisplay();
+						if (is_array($catList)) {
+							$catList = isset($catList[0]) ? $catList[0] : '';
+						}
+						HtmlWpf::selectlist('settings[display_cat_list][]', array(
+							'options' => $categoryDisplay,
+							'value' => explode(',', $catList),
 						));
 					} else {
 						echo '<span class="wpfProLabel">' . esc_html__('PRO option', 'woo-product-filter') . '</span>';
@@ -65,14 +87,29 @@
 				</div>
 			</div>
 		</div>
+
+		<?php
+		if ($isPro) {
+			DispatcherWpf::doAction('addEditTabDesign', 'partEditTabOptionsMain', $this->settings);
+		} else {
+			?>
 		<div class="row row-settings-block">
-			<div class="settings-block-label col-xs-4 col-xl-3">
+			<div class="settings-block-label col-xs-4 col-lg-3">
+				<?php esc_html_e('Redirect to url', 'woo-product-filter'); ?>
+				<i class="fa fa-question woobewoo-tooltip" title="<?php echo esc_attr(__('You can select one of the available pages to redirect to it after selecting a filter', 'woo-product-filter')); ?>"></i>
+			</div>
+			<div class="settings-block-values col-xs-8 col-lg-9">
+				<span class="settings-value wpfProLabel"><?php esc_html_e('PRO option', 'woo-product-filter'); ?></span>
+			</div>
+		</div>
+		<?php } ?>
+
+		<div class="row row-settings-block">
+			<div class="settings-block-label col-xs-4 col-lg-3">
 				<?php esc_html_e('Display filter on', 'woo-product-filter'); ?>
+				<i class="fa fa-question woobewoo-tooltip" title="<?php echo esc_attr(__('Choose where display filter. ', 'woo-product-filter') . ' <a href="https://woobewoo.com/documentation/options-main-tab/" target="_blank">' . __('Learn More', 'woo-product-filter') . '</a>.'); ?>"></i>
 			</div>
-			<div class="col-xs-2 col-sm-1">
-				<i class="fa fa-question woobewoo-tooltip" title="<?php echo esc_attr__('Chose where display filter', 'woo-product-filter'); ?>"></i>
-			</div>
-			<div class="settings-block-values settings-w100 col-xs-6 col-sm-7 col-xl-8">
+			<div class="settings-block-values settings-w100 col-xs-8 col-lg-9">
 				<div class="settings-value settings-w100">
 					<?php
 						HtmlWpf::selectbox('settings[display_for]', array(
@@ -84,18 +121,31 @@
 				</div>
 			</div>
 		</div>
+		<div class="row row-settings-block">
+			<div class="settings-block-label col-xs-4 col-lg-3">
+				<?php esc_html_e('Force show only current filter on page', 'woo-product-filter'); ?>
+				<i class="fa fa-question woobewoo-tooltip" title="<?php echo esc_attr(__('Remove other woofilters on page except current filter. ', 'woo-product-filter') . ' <a href="https://woobewoo.com/documentation/options-main-tab/" target="_blank">' . __('Learn More', 'woo-product-filter') . '</a>.'); ?>"></i>
+			</div>
+			<div class="settings-block-values col-xs-8 col-lg-9">
+				<div class="settings-value settings-w100">
+					<?php
+					HtmlWpf::checkboxToggle('settings[force_show_current]', array(
+						'checked' => ( isset($this->settings['settings']['force_show_current']) ? (int) $this->settings['settings']['force_show_current'] : '' )
+					));
+					?>
+				</div>
+			</div>
+		</div>
 		<?php
 			$settingValue = ( isset($this->settings['settings']['desctop_mobile_breakpoint_switcher']) ? (int) $this->settings['settings']['desctop_mobile_breakpoint_switcher'] : '' );
 			$hiddenStyle = $settingValue ? '' : 'wpfHidden';
 		?>
 		<div class="row row-settings-block">
-			<div class="settings-block-label col-xs-4 col-xl-3">
+			<div class="settings-block-label col-xs-4 col-lg-3 pr-0">
 				<?php esc_html_e('Set mobile/desktop breakpoint', 'woo-product-filter'); ?>
+				<i class="fa fa-question woobewoo-tooltip" title="<?php echo esc_attr(__('Set breakpoint for all options that depend on a mobile/desktop view. "Show title label", "Display filter on" etc . ', 'woo-product-filter') . ' <a href="https://woobewoo.com/documentation/options-main-tab/" target="_blank">' . __('Learn More', 'woo-product-filter') . '</a>.'); ?>"></i>
 			</div>
-			<div class="col-xs-2 col-sm-1">
-				<i class="fa fa-question woobewoo-tooltip" title="<?php echo esc_attr__('Set breakpoint for all options that depend on a mobile/desctop view. "Show title label", "Display filter on" etc.', 'woo-product-filter'); ?>"></i>
-			</div>
-			<div class="settings-block-values col-xs-6 col-sm-7 col-xl-8">
+			<div class="settings-block-values col-xs-8 col-lg-9">
 				<div class="settings-value settings-w100">
 					<?php 
 						HtmlWpf::checkboxToggle('settings[desctop_mobile_breakpoint_switcher]', array(
@@ -118,13 +168,11 @@
 			</div>
 		</div>
 		<div class="row row-settings-block">
-			<div class="settings-block-label col-xs-4 col-xl-3">
+			<div class="settings-block-label col-xs-4 col-lg-3">
 				<?php esc_html_e('Hide filter on shop pages without products', 'woo-product-filter'); ?>
+				<i class="fa fa-question woobewoo-tooltip" title="<?php echo esc_attr(__('Hide filter on shop and categories pages that displays only categories or subcategories without products. ', 'woo-product-filter') . ' <a href="https://woobewoo.com/documentation/options-main-tab/" target="_blank">' . __('Learn More', 'woo-product-filter') . '</a>.'); ?>"></i>
 			</div>
-			<div class="col-xs-2 col-sm-1">
-				<i class="fa fa-question woobewoo-tooltip" title="<?php echo esc_attr__('Hide filter on shop and categories pages that displays only categories or subcategories without products.', 'woo-product-filter'); ?>"></i>
-			</div>
-			<div class="settings-block-values col-xs-6 col-sm-7 col-xl-8">
+			<div class="settings-block-values col-xs-8 col-lg-9">
 				<div class="settings-value settings-w100">
 					<?php 
 						HtmlWpf::checkboxToggle('settings[hide_without_products]', array(
@@ -135,13 +183,11 @@
 			</div>
 		</div>
 		<div class="row row-settings-block">
-			<div class="settings-block-label col-xs-4 col-xl-3">
+			<div class="settings-block-label col-xs-4 col-lg-3">
 				<?php esc_html_e('Remove actions before ajax filtering', 'woo-product-filter'); ?>
+				<i class="fa fa-question woobewoo-tooltip" title="<?php echo esc_attr(__('Enable this option when ajax filtering does not work as expected. For example, sorting does not work. Removes filters such as posts_orderby and pre_get_posts. ', 'woo-product-filter') . ' <a href="https://woobewoo.com/documentation/options-main-tab/" target="_blank">' . __('Learn More', 'woo-product-filter') . '</a>.'); ?>"></i>
 			</div>
-			<div class="col-xs-2 col-sm-1">
-				<i class="fa fa-question woobewoo-tooltip" title="<?php echo esc_attr__('Enable this option when ajax filtering does not work as expected. For example, sorting does not work. Removes filters such as posts_orderby and pre_get_posts', 'woo-product-filter'); ?>"></i>
-			</div>
-			<div class="settings-block-values col-xs-6 col-sm-7 col-xl-8">
+			<div class="settings-block-values col-xs-8 col-lg-9">
 				<div class="settings-value settings-w100">
 					<?php
 					HtmlWpf::checkboxToggle('settings[remove_actions]', array(
@@ -152,13 +198,11 @@
 			</div>
 		</div>
 		<div class="row row-settings-block">
-			<div class="settings-block-label col-xs-4 col-xl-3">
+			<div class="settings-block-label col-xs-4 col-lg-3">
 				<?php esc_html_e('Set number of displayed products', 'woo-product-filter'); ?>
-			</div>
-			<div class="col-xs-2 col-sm-1">
 				<i class="fa fa-question woobewoo-tooltip" title="<?php echo esc_attr__('Set number of displayed products. This number will only be shown after filter is applied! You must set the same number as in the basic store settings or in the basic filter <a href="' . $this->linkSetting . '" target="_blank">settings</a>.', 'woo-product-filter'); ?>"></i>
 			</div>
-			<div class="settings-block-values col-xs-6 col-sm-7 col-xl-8">
+			<div class="settings-block-values col-xs-8 col-lg-9">
 				<div class="settings-value settings-w100">
 					<?php
 						HtmlWpf::text('settings[count_product_shop]', array(
@@ -170,13 +214,11 @@
 			</div>
 		</div>
 		<div class="row row-settings-block">
-			<div class="settings-block-label col-xs-4 col-xl-3">
+			<div class="settings-block-label col-xs-4 col-lg-3">
 				<?php esc_html_e('Set number of products per row', 'woo-product-filter'); ?>
+				<i class="fa fa-question woobewoo-tooltip" title="<?php echo esc_attr(__('Set number of products per row. This number will only be shown after filter is applied! ', 'woo-product-filter') . ' <a href="https://woobewoo.com/documentation/options-main-tab/" target="_blank">' . __('Learn More', 'woo-product-filter') . '</a>.'); ?>"></i>
 			</div>
-			<div class="col-xs-2 col-sm-1">
-				<i class="fa fa-question woobewoo-tooltip" title="<?php echo esc_attr__('Set number of products per row. This number will only be shown after filter is applied!', 'woo-product-filter'); ?>"></i>
-			</div>
-			<div class="settings-block-values settings-w100 col-xs-6 col-sm-7 col-xl-8">
+			<div class="settings-block-values settings-w100 col-xs-8 col-lg-9">
 				<div class="settings-value settings-w100">
 					<?php
 						HtmlWpf::text('settings[columns_product_shop]', array(
@@ -187,6 +229,41 @@
 				</div>
 			</div>
 		</div>
+
+		<div class="row row-settings-block">
+			<div class="settings-block-label col-xs-4 col-lg-3">
+				<?php esc_html_e('Product list / loader selector', 'woo-product-filter'); ?>
+				<i class="fa fa-question woobewoo-tooltip" title="<?php echo esc_attr(__('Custom selector for loading a loader and updating the product list', 'woo-product-filter')); ?>"></i>
+			</div>
+			<div class="settings-block-values col-xs-8 col-lg-9">
+				<div class="settings-value">
+					<?php
+						HtmlWpf::input('settings[product_list_selector]', array(
+							'value' => $this->getFilterSetting($this->settings['settings'], 'product_list_selector', ''),
+							'attrs' => 'class="woobewoo-flat-input"'
+						));
+						?>
+				</div>
+			</div>
+		</div>
+
+		<div class="row row-settings-block">
+			<div class="settings-block-label col-xs-4 col-lg-3">
+				<?php esc_html_e('Product container selector', 'woo-product-filter'); ?>
+				<i class="fa fa-question woobewoo-tooltip" title="<?php echo esc_attr(__('If there are several product shortcodes on the page, you can add a container selector that will limit the effect of this filter only inside it', 'woo-product-filter')); ?>"></i>
+			</div>
+			<div class="settings-block-values col-xs-8 col-lg-9">
+				<div class="settings-value">
+					<?php
+						HtmlWpf::input('settings[product_container_selector]', array(
+							'value' => $this->getFilterSetting($this->settings['settings'], 'product_container_selector', ''),
+							'attrs' => 'class="woobewoo-flat-input"'
+						));
+						?>
+				</div>
+			</div>
+		</div>
+
 	</div>
 	<div class="col-xs-12 sub-tab-content" id="sub-tab-options-buttons">
 		<div class="settings-block-title">
@@ -197,13 +274,11 @@
 			$hiddenStyle = $settingValue ? '' : 'wpfHidden';
 		?>
 		<div class="row row-settings-block">
-			<div class="settings-block-label col-xs-4 col-xl-3">
+			<div class="settings-block-label col-xs-4 col-lg-3">
 				<?php esc_html_e('Filter activation type', 'woo-product-filter'); ?>
+				<i class="fa fa-question woobewoo-tooltip" title="<?php echo esc_attr(__('If "Filtering button" option was selected, the "Filter" button appears at the page. It allows users to set all necessary filter parameters before starting the filtering. If "Auto filtering" option was selected, filtering starts as soon as filter elements change and the data reloads automatically. ', 'woo-product-filter') . ' <a href="https://woobewoo.com/documentation/button-options/" target="_blank">' . __('Learn More', 'woo-product-filter') . '</a>.'); ?>"></i>
 			</div>
-			<div class="col-xs-2 col-sm-1">
-				<i class="fa fa-question woobewoo-tooltip" title="<?php echo esc_attr__('If "Filtering button" option was selected, the "Filter" button appears at the page. It allows users to set all necessary filter parameters before starting the filtering. If "Auto filtering" option was selected, filtering starts as soon as filter elements change and the data reloads automatically.', 'woo-product-filter'); ?>"></i>
-			</div>
-			<div class="settings-block-values settings-w100 settings-w100 col-xs-6 col-sm-7 col-xl-8">
+			<div class="settings-block-values settings-w100 settings-w100 col-xs-8 col-lg-9">
 				<div class="settings-value settings-w50">
 					<?php
 						HtmlWpf::selectbox('settings[show_filtering_button]', array(
@@ -231,13 +306,11 @@
 			$hiddenStyle = $settingValue ? '' : 'wpfHidden';
 		?>
 		<div class="row row-settings-block">
-			<div class="settings-block-label col-xs-4 col-xl-3">
+			<div class="settings-block-label col-xs-4 col-lg-3">
 				<?php esc_html_e('Show Clear all button', 'woo-product-filter'); ?>
+				<i class="fa fa-question woobewoo-tooltip" title="<?php echo esc_attr(__('If this option is enabled, the "Clear" button appears at the page. All filter presets will be removed after pressing the button. ', 'woo-product-filter') . ' <a href="https://woobewoo.com/documentation/button-options/" target="_blank">' . __('Learn More', 'woo-product-filter') . '</a>.'); ?>"></i>
 			</div>
-			<div class="col-xs-2 col-sm-1">
-				<i class="fa fa-question woobewoo-tooltip" title="<?php echo esc_attr__('If this option is enabled, the "Clear" button appears at the page. All filter presets will be removed after pressing the button.', 'woo-product-filter'); ?>"></i>
-			</div>
-			<div class="settings-block-values col-xs-6 col-sm-7 col-xl-8">
+			<div class="settings-block-values col-xs-8 col-lg-9">
 				<div class="settings-value settings-w100">
 					<?php 
 						HtmlWpf::checkboxToggle('settings[show_clean_button]', array(
@@ -253,16 +326,22 @@
 						));
 						?>
 				</div>
+				<div class="settings-value settings-w100 <?php echo esc_attr($hiddenStyle); ?>" data-parent="settings[show_clean_button]">
+					<div class="settings-value-label"><?php esc_html_e('Reset all filters on page', 'woo-product-filter'); ?></div>
+					<?php
+						HtmlWpf::checkboxToggle('settings[reset_all_filters]', array(
+							'checked' => ( isset($this->settings['settings']['reset_all_filters']) ? (int) $this->settings['settings']['reset_all_filters'] : '' )
+						));
+						?>
+				</div>
 			</div>
 		</div>
 		<div class="row row-settings-block">
-			<div class="settings-block-label col-xs-4 col-xl-3">
+			<div class="settings-block-label col-xs-4 col-lg-3 pr-0">
 				<?php esc_html_e('Select Filter Buttons Position', 'woo-product-filter'); ?>
+				<i class="fa fa-question woobewoo-tooltip" title="<?php echo esc_attr(__('Select the position of filter buttons on the page. ', 'woo-product-filter') . ' <a href="https://woobewoo.com/documentation/button-options/" target="_blank">' . __('Learn More', 'woo-product-filter') . '</a>.'); ?>"></i>
 			</div>
-			<div class="col-xs-2 col-sm-1">
-				<i class="fa fa-question woobewoo-tooltip" title="<?php echo esc_attr__('Here you may select the position of filter buttons on the page.', 'woo-product-filter'); ?>"></i>
-			</div>
-			<div class="settings-block-values settings-w100 col-xs-6 col-sm-7 col-xl-8">
+			<div class="settings-block-values settings-w100 col-xs-8 col-lg-9">
 				<div class="settings-value settings-w100">
 					<?php 
 						HtmlWpf::selectbox('settings[main_buttons_position]', array(
@@ -275,13 +354,11 @@
 			</div>
 		</div>
 		<div class="row row-settings-block">
-			<div class="settings-block-label col-xs-4 col-xl-3">
+			<div class="settings-block-label col-xs-4 col-lg-3 pr-0">
 				<?php esc_html_e('Select Filter Buttons Order', 'woo-product-filter'); ?>
+				<i class="fa fa-question woobewoo-tooltip" title="<?php echo esc_attr(__('Change the order of filter buttons on the page. ', 'woo-product-filter') . ' <a href="https://woobewoo.com/documentation/button-options/" target="_blank">' . __('Learn More', 'woo-product-filter') . '</a>.'); ?>"></i>
 			</div>
-			<div class="col-xs-2 col-sm-1">
-				<i class="fa fa-question woobewoo-tooltip" title="<?php echo esc_attr__('Here you may change the order of filter buttons on the page.', 'woo-product-filter'); ?>"></i>
-			</div>
-			<div class="settings-block-values settings-w100 col-xs-6 col-sm-7 col-xl-8">
+			<div class="settings-block-values settings-w100 col-xs-8 col-lg-9">
 				<div class="settings-value settings-w100">
 					<?php
 					HtmlWpf::selectbox('settings[main_buttons_order]', array(
@@ -300,12 +377,10 @@
 		} else { 
 			?>
 			<div class="row row-settings-block">
-				<div class="settings-block-label col-xs-4 col-xl-3">
+				<div class="settings-block-label col-xs-4 col-lg-3">
 					<?php esc_html_e('Display Hide Filters button', 'woo-product-filter'); ?>
 				</div>
-				<div class="col-xs-2 col-sm-1">
-				</div>
-				<div class="settings-block-values col-xs-6 col-sm-7 col-xl-8">
+				<div class="settings-block-values col-xs-8 col-lg-9">
 					<span class="settings-value wpfProLabel"><?php esc_html_e('PRO option', 'woo-product-filter'); ?></span>
 				</div>
 			</div>
@@ -315,18 +390,31 @@
 		<div class="settings-block-title">
 			<?php esc_html_e('Filter content', 'woo-product-filter'); ?>
 		</div>
+		<div class="row row-settings-block">
+			<div class="settings-block-label col-xs-4 col-lg-3">
+				<?php esc_html_e('Always filtering by all products', 'woo-product-filter'); ?>
+				<i class="fa fa-question woobewoo-tooltip" title="<?php echo esc_attr(__('Search for a filtering results among all shop products on any shop pages. ', 'woo-product-filter') . ' <a href="https://woobewoo.com/documentation/content-options/" target="_blank">' . __('Learn More', 'woo-product-filter') . '</a>.'); ?>"></i>
+			</div>
+			<div class="settings-block-values col-xs-6 col-sm-7 col-xl-8">
+				<div class="settings-value settings-w100" data-no-preview="1">
+					<?php
+						HtmlWpf::checkboxToggle('settings[all_products_filtering]', array(
+							'checked' => ( isset($this->settings['settings']['all_products_filtering']) ? (int) $this->settings['settings']['all_products_filtering'] : '' )
+						));
+						?>
+				</div>
+			</div>
+		</div>
 		<?php
 			$settingValue = ( isset($this->settings['settings']['show_clean_block']) ? (int) $this->settings['settings']['show_clean_block'] : '' );
 			$hiddenStyle = $settingValue ? '' : 'wpfHidden';
 		?>
 		<div class="row row-settings-block">
-			<div class="settings-block-label col-xs-4 col-xl-3">
+			<div class="settings-block-label col-xs-4 col-lg-3">
 				<?php esc_html_e('Show Clear block', 'woo-product-filter'); ?>
+				<i class="fa fa-question woobewoo-tooltip" title="<?php echo esc_attr(__('If this option is enabled, the "< clear" links appears at the page next to the filter block titles. The presets of this filter block will be deleted after clicking on the link. ', 'woo-product-filter') . ' <a href="https://woobewoo.com/documentation/content-options/" target="_blank">' . __('Learn More', 'woo-product-filter') . '</a>.'); ?>"></i>
 			</div>
-			<div class="col-xs-2 col-sm-1">
-				<i class="fa fa-question woobewoo-tooltip" title="<?php echo esc_attr__('If this option is enabled, the "< clear" links appears at the page next to the filter block titles. The presets of this filter block will be deleted after clicking on the link.', 'woo-product-filter'); ?>"></i>
-			</div>
-			<div class="settings-block-values col-xs-6 col-sm-7 col-xl-8">
+			<div class="settings-block-values col-xs-8 col-lg-9">
 				<div class="settings-value settings-w100">
 					<?php 
 						HtmlWpf::checkboxToggle('settings[show_clean_block]', array(
@@ -345,13 +433,11 @@
 			</div>
 		</div>
 		<div class="row row-settings-block">
-			<div class="settings-block-label col-xs-4 col-xl-3">
+			<div class="settings-block-label col-xs-4 col-lg-3">
 				<?php esc_html_e('Recount products by selected filter', 'woo-product-filter'); ?>
+				<i class="fa fa-question woobewoo-tooltip" title="<?php echo esc_attr(__('Automatically recount product by selected filters (If product category loading slowly - Disable this function). ', 'woo-product-filter') . ' <a href="https://woobewoo.com/documentation/content-options/" target="_blank">' . __('Learn More', 'woo-product-filter') . '</a>.'); ?>"></i>
 			</div>
-			<div class="col-xs-2 col-sm-1">
-				<i class="fa fa-question woobewoo-tooltip" title="<?php echo esc_attr__('Automatically recount product by selected filters (If product category loading slowly - Disable this function).', 'woo-product-filter'); ?>"></i>
-			</div>
-			<div class="settings-block-values col-xs-6 col-sm-7 col-xl-8">
+			<div class="settings-block-values col-xs-8 col-lg-9">
 				<div class="settings-value settings-w100" data-no-preview="1">
 					<?php 
 						HtmlWpf::checkboxToggle('settings[filter_recount]', array(
@@ -362,13 +448,11 @@
 			</div>
 		</div>
 		<div class="row row-settings-block">
-			<div class="settings-block-label col-xs-4 col-xl-3">
+			<div class="settings-block-label col-xs-4 col-lg-3">
 				<?php esc_html_e('Recount min/max price by selected filter', 'woo-product-filter'); ?>
+				<i class="fa fa-question woobewoo-tooltip" title="<?php echo esc_attr(__('Automatically change min/max price by selected filters (If product category loading slowly - Disable this function). ', 'woo-product-filter') . ' <a href="https://woobewoo.com/documentation/content-options/" target="_blank">' . __('Learn More', 'woo-product-filter') . '</a>.'); ?>"></i>
 			</div>
-			<div class="col-xs-2 col-sm-1">
-				<i class="fa fa-question woobewoo-tooltip" title="<?php echo esc_attr__('Automatically change min/max price by selected filters (If product category loading slowly - Disable this function).', 'woo-product-filter'); ?>"></i>
-			</div>
-			<div class="settings-block-values col-xs-6 col-sm-7 col-xl-8">
+			<div class="settings-block-values col-xs-8 col-lg-9">
 				<div class="settings-value settings-w100" data-no-preview="1">
 					<?php
 					HtmlWpf::checkboxToggle('settings[filter_recount_price]', array(
@@ -379,13 +463,11 @@
 			</div>
 		</div>
 		<div class="row row-settings-block">
-			<div class="settings-block-label col-xs-4 col-xl-3">
+			<div class="settings-block-label col-xs-4 col-lg-3">
 				<?php esc_html_e('Show parameters without products as disabled', 'woo-product-filter'); ?>
+				<i class="fa fa-question woobewoo-tooltip" title="<?php echo esc_attr(__('Automatically disabled parameters without products. Works only when options Show count and Always display all... are enabled. ', 'woo-product-filter') . ' <a href="https://woobewoo.com/documentation/content-options/" target="_blank">' . __('Learn More', 'woo-product-filter') . '</a>.'); ?>"></i>
 			</div>
-			<div class="col-xs-2 col-sm-1">
-				<i class="fa fa-question woobewoo-tooltip" title="<?php echo esc_attr__('Automatically disabled parameters without products. Works only when options Show count and Always display all... are enabled.', 'woo-product-filter'); ?>"></i>
-			</div>
-			<div class="settings-block-values col-xs-6 col-sm-7 col-xl-8">
+			<div class="settings-block-values col-xs-8 col-lg-9">
 				<div class="settings-value settings-w100">
 					<?php 
 						HtmlWpf::checkboxToggle('settings[filter_null_disabled]', array(
@@ -396,13 +478,11 @@
 			</div>
 		</div>
 		<div class="row row-settings-block">
-			<div class="settings-block-label col-xs-4 col-xl-3">
+			<div class="settings-block-label col-xs-4 col-lg-3">
 				<?php esc_html_e('Sort by title after filtering', 'woo-product-filter'); ?>
-			</div>
-			<div class="col-xs-2 col-sm-1">
 				<i class="fa fa-question woobewoo-tooltip" title="<?php echo esc_attr__('Sort product list by title.', 'woo-product-filter'); ?>"></i>
 			</div>
-			<div class="settings-block-values col-xs-6 col-sm-7 col-xl-8">
+			<div class="settings-block-values col-xs-8 col-lg-9">
 				<div class="settings-value settings-w100" data-no-preview="1">
 					<?php 
 						HtmlWpf::checkboxToggle('settings[sort_by_title]', array(
@@ -413,13 +493,11 @@
 			</div>
 		</div>
 		<div class="row row-settings-block">
-			<div class="settings-block-label col-xs-4 col-xl-3">
+			<div class="settings-block-label col-xs-4 col-lg-3">
 				<?php esc_html_e('Checked items to the top', 'woo-product-filter'); ?>
+				<i class="fa fa-question woobewoo-tooltip" title="<?php echo esc_attr(__('Lets checked terms will be on the top. ', 'woo-product-filter') . ' <a href="https://woobewoo.com/documentation/content-options/" target="_blank">' . __('Learn More', 'woo-product-filter') . '</a>.'); ?>"></i>
 			</div>
-			<div class="col-xs-2 col-sm-1">
-				<i class="fa fa-question woobewoo-tooltip" title="<?php echo esc_attr__('Lets checked terms will be on the top', 'woo-product-filter'); ?>"></i>
-			</div>
-			<div class="settings-block-values col-xs-6 col-sm-7 col-xl-8">
+			<div class="settings-block-values col-xs-8 col-lg-9">
 				<div class="settings-value settings-w100">
 					<?php 
 						HtmlWpf::checkboxToggle('settings[checked_items_top]', array(
@@ -430,13 +508,11 @@
 			</div>
 		</div>
 		<div class="row row-settings-block">
-			<div class="settings-block-label col-xs-4 col-xl-3">
+			<div class="settings-block-label col-xs-4 col-lg-3">
 				<?php esc_html_e('Set no products found text', 'woo-product-filter'); ?>
+				<i class="fa fa-question woobewoo-tooltip" title="<?php echo esc_attr(__('Input "no products found" text for category. ', 'woo-product-filter') . ' <a href="https://woobewoo.com/documentation/content-options/" target="_blank">' . __('Learn More', 'woo-product-filter') . '</a>.'); ?>"></i>
 			</div>
-			<div class="col-xs-2 col-sm-1">
-				<i class="fa fa-question woobewoo-tooltip" title="<?php echo esc_attr__('Here you may input "no products found" text for category', 'woo-product-filter'); ?>"></i>
-			</div>
-			<div class="settings-block-values settings-w100 col-xs-6 col-sm-7 col-xl-8">
+			<div class="settings-block-values settings-w100 col-xs-8 col-lg-9">
 				<div class="settings-value settings-w100" data-no-preview="1">
 					<?php 
 						HtmlWpf::text('settings[text_no_products]', array(
@@ -449,40 +525,43 @@
 		</div>
 		<?php 
 		if ($isPro) {
-			DispatcherWpf::doAction('addEditTabDesign', 'partEditTabOptionsContent', $this->settings);
+			DispatcherWpf::doAction('addEditTabDesign', 'partEditTabOptionsContent', $this->settings, $this->filter['id']);
 		} else { 
 			?>
 			<div class="row row-settings-block">
-				<div class="settings-block-label col-xs-4 col-xl-3">
+				<div class="settings-block-label col-xs-4 col-lg-3">
 					<?php esc_html_e('Display "Show more"', 'woo-product-filter'); ?>
+					<i class="fa fa-question woobewoo-tooltip" title="<?php echo esc_attr(__('For long vertical lists, "Show more" will be displayed. ', 'woo-product-filter') . ' <a href="https://woobewoo.com/documentation/content-options/" target="_blank">' . __('Learn More', 'woo-product-filter') . '</a>.'); ?>"></i>
 				</div>
-				<div class="col-xs-2 col-sm-1">
-					<i class="fa fa-question woobewoo-tooltip" title="<?php echo esc_attr__('For long vertical lists, "Show more" will be displayed.', 'woo-product-filter'); ?>"></i>
-				</div>
-				<div class="settings-block-values col-xs-6 col-sm-7 col-xl-8">
+				<div class="settings-block-values col-xs-8 col-lg-9">
 					<span class="settings-value wpfProLabel"><?php esc_html_e('PRO option', 'woo-product-filter'); ?></span>
 				</div>
 			</div>
 			<div class="row row-settings-block">
-				<div class="settings-block-label col-xs-4 col-xl-3">
+				<div class="settings-block-label col-xs-4 col-lg-3">
 					<?php esc_html_e('Display selected parameters of filters', 'woo-product-filter'); ?>
+					<i class="fa fa-question woobewoo-tooltip" title="<?php echo esc_attr('<div class="woobewoo-tooltips-wrapper"><div class="woobewoo-tooltips-text">' . __('Selected parameters will be displayed in the top/bottom of the filter .', 'woo-product-filter') . '</div><img src="' . esc_url($this->getModule()->getModPath() . 'img/display_selected_parameters_of_filters.png') . '" height="193"></div>'); ?>"></i>
 				</div>
-				<div class="col-xs-2 col-sm-1">
-					<i class="fa fa-question woobewoo-tooltip" title="<?php echo esc_attr('<div class="woobewoo-tooltips-wrapper"><div class="woobewoo-tooltips-text">' . __('Selected parameters will be displayed in the top/bottom of the filter.', 'woo-product-filter') . '</div><img src="' . esc_url($this->getModule()->getModPath() . 'img/display_selected_parameters_of_filters.png') . '" height="193"></div>'); ?>"></i>
-				</div>
-				<div class="settings-block-values col-xs-6 col-sm-7 col-xl-8">
+				<div class="settings-block-values col-xs-8 col-lg-9">
 					<span class="settings-value wpfProLabel"><?php esc_html_e('PRO option', 'woo-product-filter'); ?></span>
+				</div>
+			</div>
+			<div class="row row-settings-block">
+				<div class="settings-block-label col-xs-4 col-lg-3">
+					<?php esc_html_e( 'If one filter block is open, other blocks are closed', 'woo-product-filter' ); ?>
+					<i class="fa fa-question woobewoo-tooltip" title="<?php echo esc_attr( __( 'When you click on the block open icon, all other open blocks will be automatically closed', 'woo-product-filter' ) . ' <a href="https://woobewoo.com/documentation/content-options/" target="_blank">' . __( 'Learn More', 'woo-product-filter' ) . '</a>.' ); ?>"></i>
+				</div>
+				<div class="settings-block-values col-xs-8 col-lg-9">
+					<span class="settings-value wpfProLabel"><?php esc_html_e( 'PRO option', 'woo-product-filter' ); ?></span>
 				</div>
 			</div>
 		<?php } ?>
 		<div class="row row-settings-block">
-			<div class="settings-block-label col-xs-4 col-xl-3">
+			<div class="settings-block-label col-xs-4 col-lg-3">
 				<?php esc_html_e('Hide filter by title click', 'woo-product-filter'); ?>
+				<i class="fa fa-question woobewoo-tooltip" title="<?php echo esc_attr(__('Be careful when deactivate it with filter titles shown as close, In such case users do not see filter content. ', 'woo-product-filter') . ' <a href="https://woobewoo.com/documentation/content-options/" target="_blank">' . __('Learn More', 'woo-product-filter') . '</a>.'); ?>"></i>
 			</div>
-			<div class="col-xs-2 col-sm-1">
-				<i class="fa fa-question woobewoo-tooltip" title="<?php echo esc_attr__('Hide filter by title click.', 'woo-product-filter'); ?>"></i>
-			</div>
-			<div class="settings-block-values col-xs-6 col-sm-7 col-xl-8">
+			<div class="settings-block-values col-xs-8 col-lg-9">
 				<div class="settings-value settings-w100">
 					<?php 
 						HtmlWpf::checkboxToggle('settings[hide_filter_icon]', array(
@@ -493,12 +572,10 @@
 			</div>
 		</div>
 		<div class="row row-settings-block">
-			<div class="settings-block-label col-xs-4 col-xl-3">
+			<div class="settings-block-label col-xs-4 col-lg-3">
 				<?php esc_html_e('Use filter titles as slugs for the filter clear buttons', 'woo-product-filter'); ?>
 			</div>
-			<div class="col-xs-2 col-sm-1">
-			</div>
-			<div class="settings-block-values col-xs-6 col-sm-7 col-xl-8">
+			<div class="settings-block-values col-xs-8 col-lg-9">
 				<div class="settings-value settings-w100">
 					<?php 
 						HtmlWpf::checkboxToggle('settings[use_title_as_slug]', array(
@@ -509,13 +586,26 @@
 			</div>
 		</div>
 		<div class="row row-settings-block">
-			<div class="settings-block-label col-xs-4 col-xl-3">
+			<div class="settings-block-label col-xs-4 col-lg-3">
+				<?php esc_html_e('Filtering of categories list', 'woo-product-filter'); ?>
+				<i class="fa fa-question woobewoo-tooltip" title="<?php echo esc_attr(__('Filtering of categories list on filter process. ', 'woo-product-filter') . ' <a href="https://woobewoo.com/documentation/content-options/" target="_blank">' . __('Learn More', 'woo-product-filter') . '</a>.'); ?>"></i>
+			</div>
+			<div class="settings-block-values col-xs-8 col-lg-9">
+				<div class="settings-value settings-w100">
+					<?php
+					HtmlWpf::checkboxToggle('settings[use_category_filtration]', array(
+						'checked' => ( isset($this->settings['settings']['use_category_filtration']) ? (int) $this->settings['settings']['use_category_filtration'] : 1 )
+					));
+					?>
+				</div>
+			</div>
+		</div>
+		<div class="row row-settings-block">
+			<div class="settings-block-label col-xs-4 col-lg-3">
 				<?php esc_html_e('Multiple categories logic', 'woo-product-filter'); ?>
+				<i class="fa fa-question woobewoo-tooltip" title="<?php echo esc_attr(__('Filter products by different filter categories by logic and/or. ', 'woo-product-filter') . ' <a href="https://woobewoo.com/documentation/content-options/" target="_blank">' . __('Learn More', 'woo-product-filter') . '</a>.'); ?>"></i>
 			</div>
-			<div class="col-xs-2 col-sm-1">
-				<i class="fa fa-question woobewoo-tooltip" title="<?php echo esc_attr__('Filter products by different filter categories by logic and/or', 'woo-product-filter'); ?>"></i>
-			</div>
-			<div class="settings-block-values col-xs-6 col-sm-7 col-xl-8">
+			<div class="settings-block-values col-xs-8 col-lg-9">
 				<div class="settings-value settings-w100">
 					<?php
 						HtmlWpf::selectbox('settings[f_multi_logic]', array(
@@ -533,13 +623,11 @@
 			<?php esc_html_e('Filter loader', 'woo-product-filter'); ?>
 		</div>
 		<div class="row row-settings-block">
-			<div class="settings-block-label col-xs-4 col-xl-3">
+			<div class="settings-block-label col-xs-4 col-lg-3">
 				<?php esc_html_e('Enable filter icon on load', 'woo-product-filter'); ?>
+				<i class="fa fa-question woobewoo-tooltip" title="<?php echo esc_attr(__('Enable filter icon while filtering results are loading. ', 'woo-product-filter') . ' <a href="https://woobewoo.com/documentation/loader-options/" target="_blank">' . __('Learn More', 'woo-product-filter') . '</a>.'); ?>"></i>
 			</div>
-			<div class="col-xs-2 col-sm-1">
-				<i class="fa fa-question woobewoo-tooltip" title="<?php echo esc_attr__('Enable filter icon while filtering results are loading.', 'woo-product-filter'); ?>"></i>
-			</div>
-			<div class="settings-block-values col-xs-6 col-sm-7 col-xl-8">
+			<div class="settings-block-values col-xs-8 col-lg-9">
 				<div class="settings-value settings-w100">
 					<?php 
 						HtmlWpf::checkboxToggle('settings[filter_loader_icon_onload_enable]', array(
@@ -572,14 +660,12 @@
 		}
 		?>
 		<div class="row row-settings-block wpfLoader">
-			<div class="settings-block-label col-xs-4 col-xl-3">
+			<div class="settings-block-label col-xs-4 col-lg-3">
 				<?php esc_html_e('Filter Loader Icon', 'woo-product-filter'); ?>
 				<sup class="wpfProOption"><a href="<?php echo esc_url($this->proLink . '?utm_source=plugin&utm_medium=loader-logo&utm_campaign=woocommerce-filter'); ?>" tartget="_blank"><?php esc_html_e('PRO', 'woo-product-filter'); ?></a></sup>
+				<i class="fa fa-question woobewoo-tooltip" title="<?php echo esc_attr__('Select the animated loader, which appears when filtering results are loading <a href="https://woobewoo.com/documentation/loader-options/" target="_blank">Learn More</a>.', 'woo-product-filter'); ?>"></i>
 			</div>
-			<div class="col-xs-2 col-sm-1">
-				<i class="fa fa-question woobewoo-tooltip" title="<?php echo esc_attr__('Here you may select the animated loader, which appears when filtering results are loading.', 'woo-product-filter'); ?>"></i>
-			</div>
-			<div class="settings-block-values settings-w100 col-xs-6 col-sm-7 col-xl-8">
+			<div class="settings-block-values settings-w100 col-xs-8 col-lg-9">
 				<div class="settings-value settings-w50">
 					<div class="button button-mini chooseLoaderIcon"><?php esc_html_e('Choose Icon', 'woo-product-filter'); ?></div>
 				</div>
@@ -591,20 +677,12 @@
 						));
 						?>
 				</div>
+				<?php 
+				if ($isPro) {
+					DispatcherWpf::doAction('addEditTabDesign', 'partEditTabOptionsLoader', $this->settings);
+				}
+				?>
 				<div class="clear"></div>
-				<div class="settings-value wpfSelectFile settings-w100">
-					<?php
-						HtmlWpf::hidden('settings[filter_loader_custom_icon]', array(
-							'value' => ( isset($this->settings['settings']['filter_loader_custom_icon']) ? $this->settings['settings']['filter_loader_custom_icon'] : '' ),
-							'attrs' => ' data-loader-settings="1"'
-						));
-						if ($isPro) {
-							HtmlWpf::buttonA(array(
-								'value' => esc_attr__('Select icon', 'woo-product-filter'),
-								'attrs' => 'id="wpfSelectLoaderButton" data-type="image"'));
-						}
-						?>
-				</div>
 				<div class="settings-value wpfIconPreview">
 					<?php HtmlWpf::echoEscapedHtml($htmlPreview); ?>
 				</div>
@@ -627,13 +705,11 @@
 			$hiddenWordStyle = $settingValue && $settingWordValue ? '' : 'wpfHidden';
 		?>
 		<div class="row row-settings-block">
-			<div class="settings-block-label col-xs-4 col-xl-3">
+			<div class="settings-block-label col-xs-4 col-lg-3">
 				<?php esc_html_e('Enable overlay', 'woo-product-filter'); ?>
-			</div>
-			<div class="col-xs-2 col-sm-1">
 				<i class="fa fa-question woobewoo-tooltip" title="<?php echo esc_attr__('Enable overlay.', 'woo-product-filter'); ?>"></i>
 			</div>
-			<div class="settings-block-values col-xs-6 col-sm-7 col-xl-8">
+			<div class="settings-block-values col-xs-8 col-lg-9">
 				<div class="settings-value settings-w100">
 					<?php 
 						HtmlWpf::checkboxToggle('settings[enable_overlay]', array(

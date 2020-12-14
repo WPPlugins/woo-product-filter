@@ -3,6 +3,7 @@
 	function AdminPageElementor() {
 		this.$obj = this;
 		this.filterId = null;
+		this.filterUniqId = null;
 		this.filterTitle = '';
 		this.newFilters = [];
 		this.filtersSettings = typeof filtersSettings !== 'undefined' ? filtersSettings : [];
@@ -12,34 +13,37 @@
 	
 	AdminPageElementor.prototype.init = (function () {
 		var _thisObj = this;
-		elementor.hooks.addAction( 'panel/open_editor/widget/woofilters', function( panel, model, view ) {
-			_thisObj.startEvents();
-			
-			$('#elementor-panel').on( 'click', '[data-event="createFilter"]', function() {
-				var filterTitle = $('#elementor-panel').find('[data-setting="filter_name"]').val();
-				_thisObj.saveElementorNewFilter(filterTitle);
-			} );
-			
-			$('#elementor-panel').on( 'click', '[data-event="saveFilter"]', function() {
-				var filterId = _thisObj.filterId;
-				_thisObj.filtersSettings[filterId].settings = JSON.parse($('input[name="settings"]').val());
-				setTimeout(function(){
-					_thisObj.WpfAdminPage.saveFilters();
-					_thisObj.saveElementorFilter(filterId);
-				},500);
-			} );
-			
-			$('#elementor-panel').on( 'click', '#wpfAddFilterButton', function() {
-				if (!_thisObj.filterId || _thisObj.filterId === 'new' || typeof _thisObj.filtersSettings[_thisObj.filterId] === 'undefined') {
-					_thisObj.showMessage();
-					return true;
-				}
+		if ( typeof elementor !== 'undefined'  ) {
+			elementor.hooks.addAction( 'panel/open_editor/widget/woofilters', function( panel, model, view ) {
+				_thisObj.startEvents();
 				
-				setTimeout(function(){
-					_thisObj.WpfAdminPage.saveFilters();
-				},500);
+				$('#elementor-panel').off('click', '[data-event="createFilter"]').on( 'click', '[data-event="createFilter"]', function() {
+					var filterTitle = $('#elementor-panel').find('[data-setting="filter_name"]').val();
+					_thisObj.saveElementorNewFilter(filterTitle);
+				} );
+				
+				$('#elementor-panel').off('click', '[data-event="saveFilter"]').on( 'click', '[data-event="saveFilter"]', function() {
+					var filterId = _thisObj.filterId;
+					_thisObj.filtersSettings[filterId].settings = JSON.parse($('input[name="settings"]').val());
+					
+					setTimeout(function(){
+						_thisObj.WpfAdminPage.saveFilters();
+						_thisObj.saveElementorFilter(filterId);
+					},500);
+				} );
+				
+				$('#elementor-panel').on( 'click', '#wpfAddFilterButton', function() {
+					if (!_thisObj.filterId || _thisObj.filterId === 'new' || typeof _thisObj.filtersSettings[_thisObj.filterId] === 'undefined') {
+						_thisObj.showMessage();
+						return true;
+					}
+					
+					setTimeout(function(){
+						_thisObj.WpfAdminPage.saveFilters();
+					},500);
+				} );
 			} );
-		} );
+		}
 	});
 	
 	AdminPageElementor.prototype.startEvents = (function () {
@@ -59,7 +63,8 @@
 	});
 	
 	AdminPageElementor.prototype.events = (function () {
-		var _thisObj = this;
+		var _thisObj = this,
+			tabActive = $('.elementor-component-tab').filter('.elementor-active');
 		
 		if (typeof(window.wpfAdminPagePro) == 'function') {
 			window.wpfAdminPagePro();
@@ -75,6 +80,28 @@
 					_thisObj.filterTitle = $('[data-setting="filter_id"]').find('option[value="' + filterId + '"]').text();
 				}
 			}).trigger('change');
+		} else if (_thisObj.filterId) {
+			if (tabActive.hasClass('elementor-tab-control-style') || tabActive.hasClass('elementor-tab-control-advanced')) {
+				$('#wpfFiltersEditForm .row-tab').addClass('active');
+				$('.sub-tab-content:first').addClass('active');
+				
+				_thisObj.setCurrentSettings();
+				
+				if (typeof(window.wpfAdminPagePro) == 'function') {
+					window.wpfAdminPagePro();
+				}
+				this.WpfAdminPage.init();
+				
+				var currentSettings = _thisObj.filtersSettings[_thisObj.filterId].settings,
+					filters = currentSettings.filters.order ? currentSettings.filters.order : '',
+					preselect = currentSettings.filters.preselect ? currentSettings.filters.preselect : '';
+				
+				$('input[name="settings[filters][order]"]').val(filters);
+				$('input[name="settings[filters][preselect]"]').val(preselect);
+				$('input[name="settings"]').val(JSON.stringify(currentSettings));
+				$('input[name="title"]').val(_thisObj.filterTitle);
+				$('input[name="id"]').val(_thisObj.filterId);
+			}
 		}
 		
 		$('#elementor-panel-saver-button-publish,.elementor-update-preview-button').off('click.wpf').on('click.wpf', function() {
@@ -112,20 +139,21 @@
 			
 			filters.forEach(function (value) {
 				var settings = value.settings;
-				if (typeof settings == 'undefined' || !settings['f_enable']) {
+				if (typeof settings === 'undefined' || !settings['f_enable']) {
 					return true;
 				}
 				
-				_thisObj.WpfAdminPage.wpfAddFilter(value.id, settings);
+				_thisObj.WpfAdminPage.wpfAddFilter(value.id, false, settings);
 			});
 			
-			$('input[name="settings"]').val(JSON.stringify(_thisObj.filtersSettings[_thisObj.filterId].settings));
+			$('input[name="settings"]').val(JSON.stringify(currentSettings));
 			$('input[name="title"]').val(_thisObj.filterTitle);
 			$('input[name="id"]').val(_thisObj.filterId);
 			
 			setTimeout(function(){
 				/* restart events */
 				_thisObj.startEvents();
+				jQuery('.wpfFiltersBlock').find('input,select').trigger('wpf-change');
 				_thisObj.WpfAdminPage.saveFilters();
 				$('#containerWrapperElementor').find('.wpfLoading').remove();
 			},1000);
@@ -164,7 +192,7 @@
 		
 		$('input[name="settings"]').off('input').on('input', function(){
 			_thisObj.filtersSettings[_thisObj.filterId].settings = JSON.parse($(this).val());
-			_thisObj.saveElementorFilter(_thisObj.filterId);
+			_thisObj.saveElementorFilter(_thisObj.filterId, _thisObj.filtersSettings[_thisObj.filterId].settings);
 		});
 		
 		$('input[name="settings[filters][order]"]').off('input').on('input', function(){
@@ -174,29 +202,41 @@
 			_thisObj.filtersSettings[_thisObj.filterId].settings.filters.order = $(this).val();
 		});
 		
-		$('.containerWrapperElementor').off('change wpf-change', 'input,select,textarea').on('change wpf-change', 'input,select,textarea', function(){
-			var currentSettings = _thisObj.filtersSettings[_thisObj.filterId].settings,
-				optionName = $(this).attr('name').replace('settings[','').replace(']',''),
-				optionName = optionName.indexOf(']]') > -1 ? optionName.replace('settings[','').replace(']]',']') : optionName.replace('settings[','').replace(']',''),
+		$('.containerWrapperElementor').off('change wpf-change color-change', 'input,select,textarea').on('change wpf-change color-change', 'input,select,textarea', function(){
+			var optionName = $(this).attr('name'),
+				optionName = optionName.indexOf('][') > -1 ? optionName.replace('settings[','').replace('][','[') : optionName.replace('settings[','').replace(']',''),
 				$elm = $(this),
 				value = $elm.val(),
 				elm = $elm.get(0);
 			
+			if (!optionName) {
+				return;
+			}
+			
 			if (elm.type === 'checkbox') {
-				currentSettings[optionName] = elm.checked;
+				_thisObj.filtersSettings[_thisObj.filterId].settings[optionName] = elm.checked ? 1 : 0;
 			} else if (elm.type === 'select-multiple') {
 				if ( _thisObj.WpfAdminPage.$multiSelectFields.includes(elm.name) ) {
 					//add more filter for this type
 					var arrayValues = $elm.getSelectionOrder();
 					if (arrayValues) {
-						currentSettings[optionName] = arrayValues.toString();
+						_thisObj.filtersSettings[_thisObj.filterId].settings[optionName] = arrayValues.toString();
 					}
 				}
 			} else if (value !== '') {
-				currentSettings[optionName] = $elm.val();
+				if (optionName.indexOf('styles') > -1) {
+					if (typeof _thisObj.filtersSettings[_thisObj.filterId].settings['styles'] === 'undefined') {
+						_thisObj.filtersSettings[_thisObj.filterId].settings['styles'] = [];
+					}
+					_thisObj.filtersSettings[_thisObj.filterId].settings['styles'][optionName.replace('styles[','').replace(']','')] = value;
+				} else {
+					_thisObj.filtersSettings[_thisObj.filterId].settings[optionName] = value;
+				}
 			}
 			
-			$('input[name="settings"]').val( JSON.stringify(_thisObj.filtersSettings[_thisObj.filterId].settings) );
+			setTimeout(function(){
+				$('input[name="settings"]').val( JSON.stringify(_thisObj.filtersSettings[_thisObj.filterId].settings) ).trigger('input');
+			},300);
 		});
 	});
 	
@@ -230,15 +270,24 @@
 		
 		$('#elementor-panel').find('input:not([type="hidden"]), select, textarea').map(function (index, elm) {
 			var name = elm.name,
-				name = name.indexOf(']]') > -1 ? name.replace('settings[','').replace(']]',']') : name.replace('settings[','').replace(']',''),
 				$elm = jQuery(elm);
+			
+			if (name.indexOf('][') > -1) {
+				name = name.replace('settings[','');
+				name = name.replace('][','[');
+			} else {
+				name = name.replace('settings[','');
+				name = name.replace(']','');
+			}
 			
 			if (elm.type === 'checkbox') {
 				if (typeof settings[name] === 'undefined') {
 					settings[name] = '';
 				}
-				if (settings[name] == '0' || settings[name] == false) {
-					settings[name] = 0;
+				if (settings[name] === '0' || settings[name] == false) {
+					settings[name] = false;
+				} else {
+					settings[name] = true;
 				}
 				$elm.prop("checked", settings[name]);
 			} else if (elm.type === 'select-multiple') {
@@ -254,8 +303,16 @@
 					}
 				}
 			} else {
-				if (typeof settings[name] !== 'undefined') {
-					elm.value = settings[name];
+				var settValue = settings[name];
+				if (name.indexOf('styles') > -1 && typeof settings.styles !== 'undefined') {
+					settValue = settings.styles[name.replace('styles[','').replace(']','')];
+				}
+				if (typeof settValue !== 'undefined') {
+					if ('css_editor' === name || 'js_editor' === name) {
+						elm.value = atob(settValue);
+					} else {
+						elm.value = settValue;
+					}
 				}
 				if ($elm.hasClass('woobewoo-color-result-text')) {
 					$elm.closest('.woobewoo-color-picker').find('.woobewoo-color-result').val(elm.value);
@@ -264,16 +321,18 @@
 		});
 	});
 	
-	AdminPageElementor.prototype.saveElementorFilter = (function ( filterId ) {
+	AdminPageElementor.prototype.saveElementorFilter = (function ( filterId, settings ) {
 		var _thisObj = this;
 		if (typeof _thisObj.filtersSettings[filterId] === 'undefined') {
 			return;
 		}
 		
-		var settings = _thisObj.filtersSettings[filterId].settings;
+		settings = typeof settings === 'undefined' ? _thisObj.filtersSettings[filterId].settings : settings;
 		
 		if ( $('input[name="settings"]').length ) {
-			$('input[name="settings"]').val(JSON.stringify(settings));
+			if (!$('input[name="settings"]').val()) {
+				$('input[name="settings"]').val(JSON.stringify(settings));
+			}
 			$('#wpfFiltersEditForm').submit();
 			
 			setTimeout(function(){

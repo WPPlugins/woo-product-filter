@@ -28,6 +28,9 @@ class WoofiltersControllerWpf extends ControllerWpf {
 		$data = ReqWpf::get('post');
 		if (isset($data) && $data) {
 			$isPro = FrameWpf::_()->isPro();
+			if (!empty($data['settings']['js_editor'])) {
+				$data['settings']['js_editor'] = '';
+			}
 
 			$html = FrameWpf::_()->getModule('woofilters')->render($data);
 			$html .= '<script type="text/javascript">window.wpfFrontendPage.init();' . ( $isPro ? 'window.wpfFrontendPage.eventsFrontendPro();' : '' ) . '</script>';
@@ -84,25 +87,54 @@ class WoofiltersControllerWpf extends ControllerWpf {
 
 	public function filtersFrontend() {
 		$res = new ResponseWpf();
+
 		$params = ReqWpf::get('post');
-		$filterSettings = UtilsWpf::jsonDecode(stripslashes($params['settings']));
-		$settings = UtilsWpf::jsonDecode(stripslashes($params['options']));
-		$settingsIds = array_column($settings, 'id');
-		$generalSettings = UtilsWpf::jsonDecode(stripslashes($params['general']));
+
+		$filtersDataBackend = UtilsWpf::jsonDecode(stripslashes($params['filtersDataBackend']));
 		$queryvars = UtilsWpf::jsonDecode(stripslashes($params['queryvars']));
+		$filterSettings = UtilsWpf::jsonDecode(stripslashes($params['filterSettings']));
+		$generalSettings = UtilsWpf::jsonDecode(stripslashes($params['generalSettings']));
+		$woocommerceSettings = UtilsWpf::jsonDecode(stripslashes($params['woocommerceSettings']));
+		$shortcodeAttr = isset($params['shortcodeAttr']) ? UtilsWpf::jsonDecode(stripslashes($params['shortcodeAttr'])) : array();
 		$curUrl = $params['currenturl'];
 		$queryvars['posts_per_page'] = isset($filterSettings['count_product_shop']) && !empty($filterSettings['count_product_shop']) ? $filterSettings['count_product_shop'] : $queryvars['posts_per_page'];
-		$args = $this->createArgsForFilteringBySettings($settings, $queryvars, $filterSettings, $generalSettings);
+		$use_category_filtration = isset($filterSettings['use_category_filtration']) ? $filterSettings['use_category_filtration'] : 1;
+		
+		foreach ($filtersDataBackend as $key => $filteringSettings) {
+			if ('wpfCategory' == $filteringSettings['id']) {
+				$filterOrder = array_search($filteringSettings['uniqId'], array_column($generalSettings, 'uniqId'));
+				$logicHierarchical = $generalSettings[$filterOrder]['settings']['f_multi_logic_hierarchical'];
+				$isHierarchical = $generalSettings[$filterOrder]['settings']['f_show_hierarchical'];
+				$type = $generalSettings[$filterOrder]['settings']['f_frontend_type'];
+				$isLogicHierarchical = ( $isHierarchical && in_array( $type, array( 'text', 'multi' ) ) );
+
+				if ($isLogicHierarchical && 'child' == $logicHierarchical) {
+					$filtersDataBackend[$key]['settings'] = $this->getModule()->exludeParentTems($filtersDataBackend[$key]['settings'], 'product_cat');
+				} elseif ($isLogicHierarchical && 'parent' == $logicHierarchical) {
+					$filtersDataBackend[$key]['settings'] = $this->getModule()->exludeChildTems($filtersDataBackend[$key]['settings'], 'product_cat');
+				}
+			}
+		}
+		if (class_exists( 'Astra_Theme_Options' ) && class_exists('WP')) {
+			global $wp;
+			if (is_object($wp)) {
+				$wp->main();
+			}
+		}
+
+		$args = $this->createArgsForFilteringBySettings($filtersDataBackend, $queryvars, $filterSettings, $generalSettings, $woocommerceSettings, $shortcodeAttr);
 		$cacheArgs = $args;
 
-		DispatcherWpf::doAction('beforeFiltersFrontend', $settings);
-		
+		DispatcherWpf::doAction('beforeFiltersFrontend', $filtersDataBackend);
+
 		$paged = empty($queryvars['paged']) ? 1 : $queryvars['paged'];
 		if (empty($params['runbyload']) && empty($queryvars['pagination'])) {
 			$paged = 1;
 		}
 		if (!empty($queryvars['posts_per_row'])) {
 			$customNums = $queryvars['posts_per_row'];
+			global $woocommerce_loop;
+			$woocommerce_loop['columns'] = $customNums; // needed for some themes, that check this property first
 			add_filter('loop_shop_columns', function( $num ) use ( $customNums ) {
 				return $customNums;
 			}, 999);
@@ -112,9 +144,11 @@ class WoofiltersControllerWpf extends ControllerWpf {
 		// other plugin compatibility
 		class_exists('WC_pif') && add_filter('post_class', array($this->getModule(), 'WC_pif_product_has_gallery'));
 		class_exists('YITH_Request_Quote') && add_filter('woocommerce_loop_add_to_cart_link', array($this->getModule(), 'YITH_hide_add_to_cart_loop'), 10, 2);
+
 		if (class_exists('Iconic_WSSV_Query')) {
 			$args = $this->getModule()->Iconic_Wssv_Query_Args($args);
 		}
+
 		if (function_exists( 'kute_boutique_woocommerce_setup_loop' )) {
 			kute_boutique_woocommerce_setup_loop();
 		}
@@ -139,10 +173,8 @@ class WoofiltersControllerWpf extends ControllerWpf {
 			}
 		} else if ($categoryPageId) {
 			$archiveDisplay = get_option('woocommerce_category_archive_display', '');
-			$productTag = isset($productTag) ? $productTag : false;
-			
 			$termProductCategory = get_term_by('id', $categoryPageId, 'product_cat');
-			
+
 			if ( $termProductCategory && ( 'subcategories' == $archiveDisplay || 'both' == $archiveDisplay ) ) {
 				$calcParentCategory = $termProductCategory->term_id;
 				if ('subcategories' == $archiveDisplay) {
@@ -152,19 +184,26 @@ class WoofiltersControllerWpf extends ControllerWpf {
 		}
 		$recount = isset($filterSettings['filter_recount']) && $filterSettings['filter_recount'];
 		$removeActions = isset($filterSettings['remove_actions']) && $filterSettings['remove_actions'];
+		$filteringVariations = isset($filterSettings['filtering_by_variations']) ? $filterSettings['filtering_by_variations'] : false;
+		$displayProductVariations = $filteringVariations && isset($filterSettings['display_product_variations']) ? $filterSettings['display_product_variations'] : false;
 
 		$module = $this->getModule();
 		$taxonomies = $module->getFilterTaxonomies($generalSettings, !is_null($calcParentCategory));
 		if (!$recount) {
 			$taxonomies['count'] = array();
 		}
-		$terms = $module->getFilterExistsTerms($args, $taxonomies, $calcParentCategory);
+		$args = DispatcherWpf::applyFilters('beforeFilterExistsTerms', $args, $filterSettings);
+		$filterItems = $module->getFilterExistsItems($args, $taxonomies, $calcParentCategory);
 
-		$categoryIn = isset($terms['categories']) ? $terms['categories'] : array();
-		if (count($categoryIn) > 0) {
+		$categoryIn = isset($filterItems['categories']) ? $filterItems['categories'] : array();
+		if (count($categoryIn) > 0 && $use_category_filtration) {
 			ob_start();
-			foreach ($categoryIn as $id => $cnt) {
-				$category = get_term($id, 'product_cat');
+			$catIds = array_keys($categoryIn);
+			$cats = get_terms( 'product_cat', array(
+				'include' => $catIds
+			) );
+			foreach ($cats as $category) {
+				$cnt = $categoryIn[$category->term_id];
 				$category->count = $cnt;
 				wc_get_template('content-product_cat.php', array('category' => $category));
 			}
@@ -179,12 +218,15 @@ class WoofiltersControllerWpf extends ControllerWpf {
 			}
 
 			//get products
-			$loop = new WP_Query(DispatcherWpf::applyFilters('beforeFiltersFrontendArgs', $args));
+			$loop = new WP_Query(DispatcherWpf::applyFilters('beforeFiltersFrontendArgs', $args, $filterSettings));
 			$loopFoundPost = $loop->found_posts;
 			if ($loop->have_posts()) {
 				ob_start();
 				while ($loop->have_posts()) :
 					$loop->the_post();
+					if ($displayProductVariations) {
+						DispatcherWpf::doAction('beforeDisplayProduct');
+					}
 
 					wc_get_template_part('content', 'product');
 				endwhile;
@@ -192,11 +234,14 @@ class WoofiltersControllerWpf extends ControllerWpf {
 			} else {
 				$productsHtml = $filterSettings['text_no_products'];
 			}
-			if (false !== $terms) {
+			if (false !== $filterItems) {
 				if ($recount) {
-					$productsHtml .= '<script type="text/javascript">wpfChangeFiltersCount(' . json_encode($terms['exists']) . ');</script>';
+					$productsHtml .=
+						'<script type="text/javascript">wpfChangeFiltersCount(' . json_encode($filterItems['exists']) . ');</script>';
 				}
-				$productsHtml .= '<script type="text/javascript">wpfShowHideFiltersAtts(' . json_encode($terms['exists']) . ');</script>';
+
+				$productsHtml .=
+					'<script type="text/javascript">wpfShowHideFiltersAtts(' . json_encode($filterItems['exists']) . ', ' . json_encode($filterItems['existsUsers']) . ');</script>';
 			}
 		}
 
@@ -210,7 +255,7 @@ class WoofiltersControllerWpf extends ControllerWpf {
 		$args = array(
 			'total'    => $loopFoundPost,
 			'per_page' => $queryvars['posts_per_page'],
-			'current'  => 1,//$queryvars['paged'],
+			'current'  => $paged,
 		);
 		wc_get_template( 'loop/result-count.php', $args );
 		$resultCountHtml = ob_get_clean();
@@ -221,15 +266,22 @@ class WoofiltersControllerWpf extends ControllerWpf {
 
 		//get query params
 		$curUrl = explode( '?', $curUrl );
-		$curUrl = isset($curUrl[1]) ? remove_query_arg('product-page', $curUrl[1]) : '';
+		$curUrl = isset($curUrl[1]) ? remove_query_arg('product-page', $curUrl[1]) : '';//wpf-page=1';
 
 		$format  = isset($queryvars['format']) ? $queryvars['format'] : '';
 
 		//add quary params to base url
-		$fullBaseUrl =  $base . ( strpos($base, '?') === false ? '?' : '&' ) . $curUrl;
+		$fullBaseUrl =  $base . ( strpos($base, '?') === false ? '?wpf_filtered=1&' : '&' ) . $curUrl;
+
+		// add pagination query to base url
+		$paginateType = $queryvars['paginate_type'];
+		$paginateBase = $queryvars['paginate_base'];
+
+		if ('query' === $paginateType || 'shortcode' === $paginateType && strpos($fullBaseUrl, $paginateBase) === false) {
+			$fullBaseUrl .= ( strpos($fullBaseUrl, '?') === false ? '?' : '&' ) . $paginateBase . '=%#%';
+		}
 
 		$total = ceil($loopFoundPost / $queryvars['posts_per_page']);
-
 		//after filtering we always start from 1 page
 		$args = array(
 			'base'         => $fullBaseUrl,
@@ -317,6 +369,16 @@ class WoofiltersControllerWpf extends ControllerWpf {
 		return $res->ajaxExec();
 	}
 
+	/**
+	 * Clone orderby new wp_query parametr.
+	 *
+	 * @deprecated 1.3.4
+	 * @deprecated No longer used by internal code and not recommended.
+	 *
+	 * @param array $args
+	 *
+	 * @return array
+	 */
 	public function order_by_popularity_post_clauses_clone( $args ) {
 		global $wpdb;
 		$args['orderby'] = "$wpdb->postmeta.meta_value+0 DESC, $wpdb->posts.post_date DESC";
@@ -338,15 +400,27 @@ class WoofiltersControllerWpf extends ControllerWpf {
 		return $res->ajaxExec();
 	}
 
-	public function createArgsForFilteringBySettings( $settings, $queryvars, $filterSettings = array(), $generalSettings = array() ) {
+	/**
+	 * Creat args for WP_Query
+	 *
+	 * @param array $filtersDataBackend Filters arranged with filtering order with some specific filtering data in it
+	 * @param array $queryvars Query fiiltering variables
+	 * @param array $filterSettings Some filter block settings
+	 * @param array $generalSettings Filters arranged with filtering order with all filter settings
+	 * @param array $woocommerceSettings If we do not have own filtering result we must take it from woocommerce if they are set
+	 *
+	 * @return array
+	 */
+	public function createArgsForFilteringBySettings( $filtersDataBackend, $queryvars, $filterSettings, $generalSettings, $woocommerceSettings, $shortcodeAttr ) {
 		$queryvars['product_tag'] = isset($queryvars['product_tag']) ? $queryvars['product_tag'] : false;
 		$queryvars['product_brand'] = isset($queryvars['product_brand']) ? $queryvars['product_brand'] : false;
 		$queryvars['pwb-brand'] = isset($queryvars['pwb-brand']) ? $queryvars['pwb-brand'] : false;
 		$queryvars['tax_page'] = isset($queryvars['tax_page']) ? $queryvars['tax_page'] : false;
+		$queryvars['vendors'] = isset($queryvars['vendors']) ? $queryvars['vendors'] : false;
 		$asDefaultCats = array();
-		$settingIds = array_column($settings, 'id');
+		$settingIds = array_column($filtersDataBackend, 'id');
 		$settingCats = array_keys($settingIds, 'wpfCategory');
-		$settingsMultiLogic = isset( $filterSettings['f_multi_logic'] ) ? $filterSettings['f_multi_logic'] : 'and';
+		$MultiLogic = isset( $filterSettings['f_multi_logic'] ) ? $filterSettings['f_multi_logic'] : 'and';
 		if (!count($settingCats)) {
 			foreach ($generalSettings as $generalSingle) {
 				if ( ( 'wpfCategory' == $generalSingle['id'] ) && $generalSingle['settings']['f_filtered_by_selected'] && !empty($generalSingle['settings']['f_mlist[]']) ) {
@@ -364,44 +438,62 @@ class WoofiltersControllerWpf extends ControllerWpf {
 			'tax_query' => array()
 		);
 		$args['tax_query'] = $this->getModule()->addHiddenFilterQuery($args['tax_query']);
-		if ( ( isset($queryvars['product_category_id']) || $asDefaultCats ) && !$queryvars['product_tag'] && !$queryvars['product_brand']  && !$queryvars['pwb-brand'] ) {
-			$args['tax_query'][] = array(
-				'taxonomy' => 'product_cat',
-				'field'    => 'id',
-				'terms'    => isset($queryvars['product_category_id']) ? $queryvars['product_category_id'] : $asDefaultCats,
-				'include_children' => true
-			);
-		} elseif ($queryvars['product_tag']) {
-			$args['tax_query'][] = array(
-				'taxonomy' => 'product_tag',
-				'field'    => 'id',
-				'terms'    => $queryvars['product_tag'],
-				'include_children' => true
-			);
-		} elseif ($queryvars['product_brand']) {
-			$args['tax_query'][] = array(
-				'taxonomy' => 'product_brand',
-				'field'    => 'id',
-				'terms'    => $queryvars['product_brand'],
-				'include_children' => true
-			);
-		} elseif ($queryvars['pwb-brand']) {
-			$args['tax_query'][] = array(
-				'taxonomy' => 'pwb-brand',
-				'field'    => 'id',
-				'terms'    => $queryvars['pwb-brand'],
-				'include_children' => true
-			);
-		} elseif (is_array($queryvars['tax_page'])) {
-			$args['tax_query'][] = array(
-				'taxonomy' => $queryvars['tax_page']['taxonomy'],
-				'field'    => 'id',
-				'terms'    => $queryvars['tax_page']['term'],
-				'include_children' => true
+
+
+		$isAllProductsFiltering = $filterSettings['all_products_filtering'] && $filtersDataBackend;
+
+		if (!$isAllProductsFiltering) {
+			if ( ( isset($queryvars['product_category_id']) || $asDefaultCats ) && !$queryvars['product_tag'] && !$queryvars['product_brand']  && !$queryvars['pwb-brand'] ) {
+				$args['tax_query'][] = array(
+					'taxonomy' => 'product_cat',
+					'field'    => 'id',
+					'terms'    => isset($queryvars['product_category_id']) ? $queryvars['product_category_id'] : $asDefaultCats,
+					'include_children' => true
+				);
+			} elseif ($queryvars['product_tag']) {
+				$args['tax_query'][] = array(
+					'taxonomy' => 'product_tag',
+					'field'    => 'id',
+					'terms'    => $queryvars['product_tag'],
+					'include_children' => true
+				);
+			} elseif ($queryvars['product_brand']) {
+				$args['tax_query'][] = array(
+					'taxonomy' => 'product_brand',
+					'field'    => 'id',
+					'terms'    => $queryvars['product_brand'],
+					'include_children' => true
+				);
+			} elseif ($queryvars['pwb-brand']) {
+				$args['tax_query'][] = array(
+					'taxonomy' => 'pwb-brand',
+					'field'    => 'id',
+					'terms'    => $queryvars['pwb-brand'],
+					'include_children' => true
+				);
+			} elseif ($queryvars['vendors']) {
+				$args['author'] = $queryvars['vendors'];
+			} elseif (is_array($queryvars['tax_page'])) {
+				$args['tax_query'][] = array(
+					'taxonomy' => $queryvars['tax_page']['taxonomy'],
+					'field'    => 'id',
+					'terms'    => $queryvars['tax_page']['term'],
+					'include_children' => true
+				);
+			}
+		}
+
+		// set woocommerce sorting data if we do not have own sorting filtering
+		$isWpfSortBy = array_search('wpfSortBy', array_column($filtersDataBackend, 'id'));
+		if (!$isWpfSortBy && isset($woocommerceSettings['woocommercefSortBy'])) {
+			$filtersDataBackend[] = array(
+				'id'       => 'wpfSortBy',
+				'settings' => $woocommerceSettings['woocommercefSortBy'],
 			);
 		}
+
 		$temp = array();
-		foreach ($settings as $setting) {
+		foreach ($filtersDataBackend as $setting) {
 			if (!empty($setting['settings'])) {
 				$proArgs = DispatcherWpf::applyFilters('getFilterArgsPro', array(), $setting);
 				if (!empty($proArgs)) {
@@ -427,7 +519,7 @@ class WoofiltersControllerWpf extends ControllerWpf {
 						}
 						break;
 					case 'wpfSortBy':
-						switch ($setting['settings']) {
+						switch ($setting['settings'][0]) {
 							case 'title':
 								$args['orderby'] = 'title';
 								$args['order'] = 'ASC';
@@ -443,14 +535,20 @@ class WoofiltersControllerWpf extends ControllerWpf {
 								$args['order'] = 'DESC';
 								break;
 							case 'price':
-								$args['meta_key'] = '_price';
-								$args['orderby'] = 'meta_value_num';
-								$args['order'] = 'ASC';
+								remove_all_filters('woocommerce_get_catalog_ordering_args');
+								$WC_Query = new WC_Query();
+								$vars = $WC_Query->get_catalog_ordering_args('price');
+								if (is_array($vars)) {
+									$args = array_merge($args, $vars);
+								}
 								break;
 							case 'price-desc':
-								$args['meta_key'] = '_price';
-								$args['orderby'] = 'meta_value_num';
-								$args['order'] = 'DESC';
+								remove_all_filters('woocommerce_get_catalog_ordering_args');
+								$WC_Query = new WC_Query();
+								$vars = $WC_Query->get_catalog_ordering_args('price', 'DESC');
+								if (is_array($vars)) {
+									$args = array_merge($args, $vars);
+								}
 								break;
 							case 'popularity':
 								$args['orderby'] = 'meta_value_num';
@@ -468,32 +566,35 @@ class WoofiltersControllerWpf extends ControllerWpf {
 						break;
 					case 'wpfCategory':
 						$categoryIds = $setting['settings'];
+						$logic = isset($setting['logic']) ? $setting['logic'] : 'and';
 						$temp['wpfCategory'][] = array(
 							'taxonomy' => 'product_cat',
 							'field'    => 'term_id',
 							'terms'    => $categoryIds,
-							'operator' => ( ( isset($setting['logic']) && ( 'or' == $setting['logic'] ) ) || count($categoryIds) <= 1 ? 'IN' : 'AND' ),
+							'operator' => 'not' == $logic ? 'NOT IN' : ( 'or' == $logic || count($categoryIds) <= 1 ? 'IN' : 'AND' ),
 							'include_children' => ( isset($setting['children']) && ( '1' == $setting['children'] ) ),
 						);
 						break;
 					case 'wpfPerfectBrand':
 						$brandIds = $setting['settings'];
+						$logic = isset($setting['logic']) ? $setting['logic'] : 'and';
 						$args['tax_query'][] = array(
 							'taxonomy' => 'pwb-brand',
 							'field'    => 'term_id',
 							'terms'    => $brandIds,
-							'operator' => ( ( isset($setting['logic']) && ( 'or' == $setting['logic'] ) ) || count($brandIds) <= 1 ? 'IN' : 'AND' ),
+							'operator' => 'not' == $logic ? 'NOT IN' : ( 'or' == $logic || count($brandIds) <= 1 ? 'IN' : 'AND' ),
 							'include_children' => ( isset($setting['children']) && ( '1' == $setting['children'] ) ),
 						);
 						break;
 					case 'wpfTags':
 						$tagsIdStr = $setting['settings'];
 						if ($tagsIdStr) {
-							$args['tax_query'][] = array(
+							$logic = isset($setting['logic']) ? $setting['logic'] : 'and';
+							$temp['wpfTags'][] = array(
 								'taxonomy' => 'product_tag',
 								'field'    => 'id',
 								'terms'    => $tagsIdStr,
-								'operator' => ( ( isset($setting['logic'] ) && ( 'or' == $setting['logic'] ) ) || count($tagsIdStr) <= 1 ? 'IN' : 'AND' ),
+								'operator' => 'not' == $logic ? 'NOT IN' : ( 'or' == $logic || count($tagsIdStr) <= 1 ? 'IN' : 'AND' ),
 							);
 						}
 						break;
@@ -503,14 +604,15 @@ class WoofiltersControllerWpf extends ControllerWpf {
 							$taxonomy = '';
 							foreach ($attrIds as $attr) {
 								$term = get_term( $attr );
-								if ($term) {
+								if ($term && $term->taxonomy) {
 									$taxonomy = $term->taxonomy;
 									break;
 								}
 							}
-							$logic = $this->getModule()->getAttrFilterLogic('loop');
-							$operator = isset($setting['logic']) && array_key_exists($setting['logic'], $logic) ? $logic[$setting['logic']] : 'IN';
-							$args['tax_query'][] = array(
+							$logic = isset($setting['logic']) ? $setting['logic'] : 'and';
+							$logics = $this->getModule()->getAttrFilterLogic('loop');
+							$operator = array_key_exists($logic, $logics) ? $logics[$logic] : ( 'not' == $logic ? 'NOT IN' : 'IN' );
+							$temp['wpfAttribute'][] = array(
 								'taxonomy' => $taxonomy,
 								'field'    => 'id',
 								'terms'    => $attrIds,
@@ -556,18 +658,26 @@ class WoofiltersControllerWpf extends ControllerWpf {
 						$ratingRange = $setting['settings'];
 						if (is_array($ratingRange)) {
 							foreach ($ratingRange as $range) {
-								$range = explode('-', $range);
+								$range = strpos($range, '-') !== false ? explode('-', $range) : array(intval($range));
 								break;
 							}
-							if (intval($range[1]) !== 5) {
+							if (isset($range[1]) && intval($range[1]) !== 5) {
 								$range[1] = $range[1] - 0.001;
 							}
-							if ($range[0] && $range[1]) {
+							if ($range[0] && isset($range[1]) && $range[1]) {
 								$metaQuery = array(
 									'key' => '_wc_average_rating',
 									'value' => array($range[0], $range[1]),
 									'type' => 'DECIMAL',
 									'compare' => 'BETWEEN'
+								);
+								$args['meta_query'][] = $metaQuery;
+							} elseif ($range[0]) {
+								$metaQuery = array(
+									'key' => '_wc_average_rating',
+									'value' => $range[0],
+									'type' => 'DECIMAL',
+									'compare' => '='
 								);
 								$args['meta_query'][] = $metaQuery;
 							}
@@ -593,11 +703,19 @@ class WoofiltersControllerWpf extends ControllerWpf {
 				}
 			}
 		}
-		DispatcherWpf::doAction('addArgsForFilteringBySettings', $settings);
-		
+		DispatcherWpf::doAction('addArgsForFilteringBySettings', $filtersDataBackend);
+
 		if (isset($temp['wpfCategory'])) {
-			$temp['wpfCategory']['relation'] = strtoupper($settingsMultiLogic);
+			$temp['wpfCategory']['relation'] = strtoupper($MultiLogic);
 			$args['tax_query'][] = $temp['wpfCategory'];
+		}
+		if (isset($temp['wpfAttribute'])) {
+			$temp['wpfAttribute']['relation'] = strtoupper($MultiLogic);
+			$args['tax_query'][] = $temp['wpfAttribute'];
+		}
+		if (isset($temp['wpfTags'])) {
+			$temp['wpfTags']['relation'] = strtoupper($MultiLogic);
+			$args['tax_query'][] = $temp['wpfTags'];
 		}
 		if ( isset($args['tax_query']) && !empty($args['tax_query']) ) {
 			$args['tax_query']['relation'] = 'AND';
@@ -606,7 +724,7 @@ class WoofiltersControllerWpf extends ControllerWpf {
 			$args['meta_query'][] = $this->getModule()->preparePriceFilter($temp['wpfPrice']['min_price'], $temp['wpfPrice']['max_price']);
 		}
 		$sortByTitle = !empty( $filterSettings['sort_by_title'] ) ? $filterSettings['sort_by_title'] : false;
-		if ( $sortByTitle && count($settings) > 0 ) {
+		if ( $sortByTitle && count($filtersDataBackend) > 0 ) {
 			$args = $this->getModule()->addCustomOrder($args, 'title');
 		}
 		if (empty($args['orderby'])) {
@@ -615,12 +733,130 @@ class WoofiltersControllerWpf extends ControllerWpf {
 			if ( is_array($vars) && !empty($vars['orderby']) ) {
 				$args['orderby'] = $vars['orderby'];
 				$args['order'] = empty($vars['order']) ? 'ASC' : $vars['order'];
+				if ( !empty($vars['meta_key']) ) {
+					$args['meta_key'] = $vars['meta_key'];
+				}
 			} else {
 				$args['orderby'] = 'menu_order title';
 				$args['order'] = 'ASC';
 			}
 		}
 		$args = $this->getModule()->addWooOptions($args);
+
+		if ($shortcodeAttr) {
+			$args = $this->addShortcodeAttrToArgs($args, $shortcodeAttr, $filterSettings);
+		}
+
+		return $args;
+	}
+
+	/**
+	 * Add shortcode adttributes to wp_query filtering args
+	 *
+	 * @param array $args
+	 * @param array $shortcodeAttr
+	 * @param array $filterSettings
+	 *
+	 * @return void
+	 */
+	public function addShortcodeAttrToArgs( $args, $shortcodeAttr, $filterSettings ) {
+		$wcShortcodeProducts = new WC_Shortcode_Products($shortcodeAttr);
+		if (!empty( $shortcodeAttr['rows'] && ! empty($shortcodeAttr['columns']) )) {
+			$shortcodeAttr['limit'] = $shortcodeAttr['columns'] * $shortcodeAttr['rows'];
+			$args['posts_per_page'] = intval( $shortcodeAttr['limit'] );
+		}
+
+		$args = $this->setCategoriesQueryArgs($args, $shortcodeAttr);
+		$args = $this->setTagsQueryArgs($args, $shortcodeAttr);
+		$args = $this->setAttributesQueryArgs($args, $shortcodeAttr);
+
+		return $args;
+	}
+
+	public function setCategoriesQueryArgs( $args, $shortcodeAttr ) {
+		if ( ! empty( $shortcodeAttr['category'] ) ) {
+			$categories = array_map( 'sanitize_title', explode( ',', $shortcodeAttr['category'] ) );
+			$field      = 'slug';
+
+			if ( is_numeric( $categories[0] ) ) {
+				$field      = 'term_id';
+				$categories = array_map( 'absint', $categories );
+				// Check numeric slugs.
+				foreach ( $categories as $cat ) {
+					$the_cat = get_term_by( 'slug', $cat, 'product_cat' );
+					if ( false !== $the_cat ) {
+						$categories[] = $the_cat->term_id;
+					}
+				}
+			}
+
+			$args['tax_query'][] = array(
+				'taxonomy'         => 'product_cat',
+				'terms'            => $categories,
+				'field'            => $field,
+				'operator'         => $shortcodeAttr['cat_operator'],
+
+				/*
+				 * When cat_operator is AND, the children categories should be excluded,
+				 * as only products belonging to all the children categories would be selected.
+				 */
+				'include_children' => 'AND' === $shortcodeAttr['cat_operator'] ? false : true,
+			);
+		}
+
+		return $args;
+	}
+
+	public function setTagsQueryArgs( $args, $shortcodeAttr ) {
+		if ( ! empty( $shortcodeAttr['tag'] ) ) {
+			$args['tax_query'][] = array(
+				'taxonomy' => 'product_tag',
+				'terms'    => array_map( 'sanitize_title', explode( ',', $shortcodeAttr['tag'] ) ),
+				'field'    => 'slug',
+				'operator' => $shortcodeAttr['tag_operator'],
+			);
+		}
+
+		return $args;
+	}
+
+	public function setAttributesQueryArgs( $args, $shortcodeAttr ) {
+		if ( ! empty( $shortcodeAttr['attribute'] ) || ! empty( $shortcodeAttr['terms'] ) ) {
+			$taxonomy = strstr( $shortcodeAttr['attribute'], 'pa_' ) ? sanitize_title( $shortcodeAttr['attribute'] ) : 'pa_' . sanitize_title( $shortcodeAttr['attribute'] );
+			$terms    = $shortcodeAttr['terms'] ? array_map( 'sanitize_title', explode( ',', $shortcodeAttr['terms'] ) ) : array();
+			$field    = 'slug';
+
+			if ( $terms && is_numeric( $terms[0] ) ) {
+				$field = 'term_id';
+				$terms = array_map( 'absint', $terms );
+				// Check numeric slugs.
+				foreach ( $terms as $term ) {
+					$theTerm = get_term_by( 'slug', $term, $taxonomy );
+					if ( false !== $theTerm ) {
+						$terms[] = $theTerm->term_id;
+					}
+				}
+			}
+
+			// If no terms were specified get all products that are in the attribute taxonomy.
+			if ( ! $terms ) {
+				$terms = get_terms(
+					array(
+						'taxonomy' => $taxonomy,
+						'fields'   => 'ids',
+					)
+				);
+				$field = 'term_id';
+			}
+
+			// We always need to search based on the slug as well, this is to accommodate numeric slugs.
+			$args['tax_query'][] = array(
+				'taxonomy' => $taxonomy,
+				'terms'    => $terms,
+				'field'    => $field,
+				'operator' => $shortcodeAttr['terms_operator'],
+			);
+		}
 
 		return $args;
 	}

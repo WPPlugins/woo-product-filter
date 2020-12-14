@@ -27,7 +27,10 @@ $formLink = FrameWpf::_()->getModule('options')->getTabUrl( FrameWpf::_()->getMo
 		<div class="wpfMainTabsContainer">
 			<div class="row">
 				<div class="col-md-12 wpfFiltersTabContents">
-					<?php include_once 'woofiltersEditTabOptions.php'; ?>
+					<?php include 'woofiltersEditTabOptions.php'; ?>
+					<div class="wpfHidden">
+						<?php include 'woofiltersEditTabDesign.php'; ?>
+					</div>
 				</div>
 			</div>
 		</div>

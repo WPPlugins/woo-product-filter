@@ -60,34 +60,34 @@ class TemplatesWpf extends ModuleWpf {
 	public function loadAdminCoreJs() {
 		FrameWpf::_()->addScript('jquery-ui-dialog');
 		FrameWpf::_()->addScript('jquery-ui-slider');
+		FrameWpf::_()->addScript('icheck', WPF_JS_PATH . 'icheck.min.js', array('wp-i18n', 'jquery-ui-widget', 'iris'));
 		FrameWpf::_()->addScript('wp-color-picker');
-		FrameWpf::_()->addScript('icheck', WPF_JS_PATH . 'icheck.min.js');
 	}
 	public function loadCoreJs() {
-			FrameWpf::_()->addScript('jquery');
+		FrameWpf::_()->addScript('jquery');
 
-			FrameWpf::_()->addScript('commonWpf', WPF_JS_PATH . 'common.js', array('jquery'));
-			FrameWpf::_()->addScript('coreWpf', WPF_JS_PATH . 'core.js', array('jquery'));
+		FrameWpf::_()->addScript('commonWpf', WPF_JS_PATH . 'common.js', array('jquery'));
+		FrameWpf::_()->addScript('coreWpf', WPF_JS_PATH . 'core.js', array('jquery'));
 
-			$ajaxurl = admin_url('admin-ajax.php');
-			$jsData = array(
-				'siteUrl'					=> WPF_SITE_URL,
-				'imgPath'					=> WPF_IMG_PATH,
-				'cssPath'					=> WPF_CSS_PATH,
-				'loader'					=> WPF_LOADER_IMG,
-				'close'						=> WPF_IMG_PATH . 'cross.gif',
-				'ajaxurl'					=> $ajaxurl,
-				'options'					=> FrameWpf::_()->getModule('options')->getAllowedPublicOptions(),
-				'WPF_CODE'					=> WPF_CODE,
-				'jsPath'					=> WPF_JS_PATH,
-			);
-			if (is_admin()) {
-				$jsData['isPro'] = FrameWpf::_()->getModule('promo')->isPro();
-				$jsData['mainLink'] = FrameWpf::_()->getModule('promo')->getMainLink();
-			}
-			$jsData = DispatcherWpf::applyFilters('jsInitVariables', $jsData);
-			FrameWpf::_()->addJSVar('coreWpf', 'WPF_DATA', $jsData);
-			$this->loadTooltipster();
+		$ajaxurl = admin_url('admin-ajax.php');
+		$jsData = array(
+			'siteUrl'					=> WPF_SITE_URL,
+			'imgPath'					=> WPF_IMG_PATH,
+			'cssPath'					=> WPF_CSS_PATH,
+			'loader'					=> WPF_LOADER_IMG,
+			'close'						=> WPF_IMG_PATH . 'cross.gif',
+			'ajaxurl'					=> $ajaxurl,
+			'options'					=> FrameWpf::_()->getModule('options')->getAllowedPublicOptions(),
+			'WPF_CODE'					=> WPF_CODE,
+			'jsPath'					=> WPF_JS_PATH,
+		);
+		if (is_admin()) {
+			$jsData['isPro'] = FrameWpf::_()->getModule('promo')->isPro();
+			$jsData['mainLink'] = FrameWpf::_()->getModule('promo')->getMainLink();
+		}
+		$jsData = DispatcherWpf::applyFilters('jsInitVariables', $jsData);
+		FrameWpf::_()->addJSVar('coreWpf', 'WPF_DATA', $jsData);
+		$this->loadTooltipster();
 	}
 	public function loadTooltipster() {
 		FrameWpf::_()->addScript('tooltipster', FrameWpf::_()->getModule('templates')->getModPath() . 'lib/tooltipster/jquery.tooltipster.min.js');

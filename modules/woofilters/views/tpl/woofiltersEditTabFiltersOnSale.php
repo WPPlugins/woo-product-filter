@@ -37,3 +37,8 @@ if ($isPro) {
 		</div>
 	</div>
 </div>
+<?php
+if ($isPro) {
+	DispatcherWpf::doAction('addEditTabFilters', 'partEditTabFiltersOnSale');
+}
+?>

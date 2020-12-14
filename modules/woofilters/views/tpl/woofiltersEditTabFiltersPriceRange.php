@@ -4,7 +4,7 @@
 <div class="row-settings-block">
 	<div class="settings-block-label settings-w100 col-xs-4 col-sm-3">
 		<?php esc_html_e('Show on frontend as', 'woo-product-filter'); ?>
-		<i class="fa fa-question woobewoo-tooltip no-tooltip" title="<?php echo esc_attr__('Depending on whether you need one or several categories to be available at the same time, you may show your categories list as checkbox or dropdown.', 'woo-product-filter'); ?>"></i>
+		<i class="fa fa-question woobewoo-tooltip no-tooltip" title="<?php echo esc_attr(__('Depending on whether you need one or several categories to be available at the same time, show your categories list as checkbox or dropdown. ', 'woo-product-filter') . ' <a href="https://woobewoo.com/documentation/price-range-filter/" target="_blank">' . __('Learn More', 'woo-product-filter') . '</a>.'); ?>"></i>
 	</div>
 	<div class="settings-block-values settings-w100 col-xs-8 col-sm-9">
 		<div class="settings-value settings-w100">
@@ -36,16 +36,16 @@
 <div class="row-settings-block wpfAutomaticOrByHand" data-value="authomatic">
 	<div class="settings-block-label col-xs-4 col-sm-3">
 		<?php esc_html_e('Set range automatically', 'woo-product-filter'); ?>
-		<i class="fa fa-question woobewoo-tooltip no-tooltip" title="<?php echo esc_attr__('If this option is enabled, you may set the price range settings automatically.', 'woo-product-filter'); ?>"></i>
+		<i class="fa fa-question woobewoo-tooltip no-tooltip" title="<?php echo esc_attr(__('If this option is enabled, set the price range settings automatically. ', 'woo-product-filter') . ' <a href="https://woobewoo.com/documentation/price-range-filter/" target="_blank">' . __('Learn More', 'woo-product-filter') . '</a>.'); ?>"></i>
 	</div>
-	<div class="settings-block-values col-xs-8 col-sm-9">
+	<div class="settings-block-values settings-values-w100 col-xs-8 col-sm-9">
 		<div class="settings-value settings-w100">
 			<?php HtmlWpf::checkboxToggle('f_range_automatic', array('checked' => 1)); ?>
 		</div>
 		<div class="settings-value settings-w100" data-parent="f_range_automatic">
 			<div class="settings-value-label">
 				<?php esc_html_e('Step', 'woo-product-filter'); ?>
-				<i class="fa fa-question woobewoo-tooltip no-tooltip" title="<?php echo esc_attr__('Here you may set the value of prise increase step. The default value is set to 20. All the steps are equal. When setting the step, please note that the number of elements in the list should not exceed 100, otherwise the step setting will be reset and automatically calculated.', 'woo-product-filter'); ?>"></i>
+				<i class="fa fa-question woobewoo-tooltip no-tooltip" title="<?php echo esc_attr(__('Set the value of prise increase step. The default value is set to 20. All the steps are equal. When setting the step, please note that the number of elements in the list should not exceed 100, otherwise the step setting will be reset and automatically calculated. ', 'woo-product-filter') . ' <a href="https://woobewoo.com/documentation/price-range-filter/" target="_blank">' . __('Learn More', 'woo-product-filter') . '</a>.'); ?>"></i>
 			</div>
 			<?php 
 				HtmlWpf::text('f_step', array(
@@ -59,9 +59,9 @@
 <div class="row-settings-block wpfAutomaticOrByHand" data-value="hand">
 	<div class="settings-block-label col-xs-4 col-sm-3">
 		<?php esc_html_e('Set range manually', 'woo-product-filter'); ?>
-		<i class="fa fa-question woobewoo-tooltip no-tooltip" title="<?php echo esc_attr__('If this option is enabled, you may press the "Setup" button and customize your price range settings. You may increase or decrease the number of steps and set different values for each step.', 'woo-product-filter'); ?>"></i>
+		<i class="fa fa-question woobewoo-tooltip no-tooltip" title="<?php echo esc_attr(__('If this option is enabled, press the "Setup" button and customize price range settings. Increase or decrease the number of steps and set different values for each step. ', 'woo-product-filter') . ' <a href="https://woobewoo.com/documentation/price-range-filter/" target="_blank">' . __('Learn More', 'woo-product-filter') . '</a>.'); ?>"></i>
 	</div>
-	<div class="settings-block-values col-xs-8 col-sm-9">
+	<div class="settings-block-values settings-values-w100 col-xs-8 col-sm-9">
 		<div class="settings-value settings-w100">
 			<?php HtmlWpf::checkboxToggle('f_range_by_hands', array('attrs' => 'data-preselect-flag="1"')); ?>
 		</div>
@@ -78,7 +78,7 @@ if ($isPro) {
 	<div class="row-settings-block">
 		<div class="settings-block-label col-xs-4 col-sm-3">
 			<?php esc_html_e('Use Under/Over values', 'woo-product-filter'); ?>
-			<i class="fa fa-question woobewoo-tooltip no-tooltip" title="<?php echo esc_attr__('Use Under/Over label instead of minimum and maximum values.', 'woo-product-filter'); ?>"></i>
+			<i class="fa fa-question woobewoo-tooltip no-tooltip" title="<?php echo esc_attr(__('Use Under/Over label instead of minimum and maximum values. ', 'woo-product-filter') . ' <a href="https://woobewoo.com/documentation/price-range-filter/" target="_blank">' . __('Learn More', 'woo-product-filter') . '</a>.'); ?>"></i>
 		</div>
 		<div class="settings-block-values col-xs-6 col-sm-7 col-xl-8">
 			<span class="settings-value wpfProLabel"><?php esc_html_e('PRO option', 'woo-product-filter'); ?></span>
@@ -87,7 +87,7 @@ if ($isPro) {
 	<div class="row-settings-block wpfTypeSwitchable" data-type="list">
 		<div class="settings-block-label col-xs-4 col-sm-3">
 			<?php esc_html_e('Show price input fields', 'woo-product-filter'); ?>
-			<i class="fa fa-question woobewoo-tooltip no-tooltip" title="<?php echo esc_attr__('Add fields for manually entering a price range.', 'woo-product-filter'); ?>"></i>
+			<i class="fa fa-question woobewoo-tooltip no-tooltip" title="<?php echo esc_attr(__('Use Under/Over label instead of minimum and maximum values. ', 'woo-product-filter') . ' <a href="https://woobewoo.com/documentation/price-range-filter/" target="_blank">' . __('Learn More', 'woo-product-filter') . '</a>.'); ?>"></i>
 		</div>
 		<div class="settings-block-values col-xs-6 col-sm-7 col-xl-8">
 			<span class="settings-value wpfProLabel"><?php esc_html_e('PRO option', 'woo-product-filter'); ?></span>
@@ -96,7 +96,7 @@ if ($isPro) {
 	<div class="row-settings-block" data-value="decimals">
 		<div class="settings-block-label col-xs-4 col-sm-3">
 			<?php esc_html_e('Use custom number of decimals', 'woo-product-filter'); ?>
-			<i class="fa fa-question woobewoo-tooltip no-tooltip" title="<?php echo esc_attr__('This sets the number of decimal points shown in displayed prices.', 'woo-product-filter'); ?>"></i>
+			<i class="fa fa-question woobewoo-tooltip no-tooltip" title="<?php echo esc_attr(__('This sets the number of decimal points shown in displayed prices. ', 'woo-product-filter') . ' <a href="https://woobewoo.com/documentation/price-range-filter/" target="_blank">' . __('Learn More', 'woo-product-filter') . '</a>.'); ?>"></i>
 		</div>
 		<div class="settings-block-values col-xs-6 col-sm-7 col-xl-8">
 			<span class="settings-value wpfProLabel"><?php esc_html_e('PRO option', 'woo-product-filter'); ?></span>
@@ -106,7 +106,7 @@ if ($isPro) {
 <div class="row-settings-block wpfTypeSwitchable" data-type="list">
 	<div class="settings-block-label settings-w100 col-xs-4 col-sm-3">
 		<?php esc_html_e('Layout', 'woo-product-filter'); ?>
-		<i class="fa fa-question woobewoo-tooltip no-tooltip" title="<?php echo esc_attr__('Select a vertical or horizontal layout and set the count of columns.', 'woo-product-filter'); ?>"></i>
+		<i class="fa fa-question woobewoo-tooltip no-tooltip" title="<?php echo esc_attr(__('Select a vertical or horizontal layout and set the count of columns. ', 'woo-product-filter') . ' <a href="https://woobewoo.com/documentation/price-range-filter/" target="_blank">' . __('Learn More', 'woo-product-filter') . '</a>.'); ?>"></i>
 	</div>
 	<div class="settings-block-values settings-w100 col-xs-8 col-sm-9">
 		<div class="settings-value settings-w50">
@@ -128,7 +128,7 @@ if ($isPro) {
 <div class="row-settings-block wpfTypeSwitchable" data-type="list">
 	<div class="settings-block-label settings-w100 col-xs-4 col-sm-3">
 		<?php esc_html_e('Maximum height in frontend', 'woo-product-filter'); ?>
-		<i class="fa fa-question woobewoo-tooltip no-tooltip" title="<?php echo esc_attr__('Set maximum displayed height in frontend.', 'woo-product-filter'); ?>"></i>
+		<i class="fa fa-question woobewoo-tooltip no-tooltip" title="<?php echo esc_attr(__('Set maximum displayed height in frontend. ', 'woo-product-filter') . ' <a href="https://woobewoo.com/documentation/price-range-filter/" target="_blank">' . __('Learn More', 'woo-product-filter') . '</a>.'); ?>"></i>
 	</div>
 	<div class="settings-block-values settings-w100 col-xs-8 col-sm-9">
 		<div class="settings-value settings-w100">

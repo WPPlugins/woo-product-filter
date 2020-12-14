@@ -1,9 +1,13 @@
 @media (max-width: 768px){
+	/* first method solve issue theme specific */
 	#content .col-full,
 	.woocommerce-page .content-has-sidebar,
 	.woocommerce-page .has-one-sidebar,
 	.woocommerce-page #main-sidebar-container,
-	#main-content .content-area {
+	.woocommerce-page .theme-page-wrapper,
+	.woocommerce-page #content-area,
+	#main-content .content-area
+	{
 		-js-display: flex;
 		display: -webkit-box;
 		display: -webkit-flex;
@@ -18,7 +22,10 @@
 	}
 	#primary,
 	.woocommerce-page .has-one-sidebar > section,
-	#main-sidebar-container #main {
+	.woocommerce-page .theme-content,
+	.woocommerce-page #left-area,
+	#main-sidebar-container #main
+	{
 		-webkit-box-ordinal-group: 2;
 		-moz-box-ordinal-group: 2;
 		-ms-flex-order: 2;
@@ -27,7 +34,10 @@
 	}
 	#secondary,
 	.woocommerce-page .has-one-sidebar > aside,
-	#main-sidebar-container #sidebar {
+	aside#mk-sidebar,
+	.woocommerce-page #sidebar,
+	#main-sidebar-container #sidebar
+	{
 		-webkit-box-ordinal-group: 1;
 		-moz-box-ordinal-group: 1;
 		-ms-flex-order: 1;
@@ -35,13 +45,20 @@
 		order: 1;
 	}
 
-	.woocommerce-page .btWithSidebar.btSidebarLeft .btContentHolder {
+	/*second method first method solve issue theme specific*/
+	.woocommerce-page .btWithSidebar.btSidebarLeft .btContentHolder,
+	.theme-generatepress.woocommerce #content
+	{
 		display: table;
 	}
-	.btContent {
+	.btContent,
+	.theme-generatepress.woocommerce #primary
+	{
 		display: table-footer-group;
 	}
-	.btSidebar {
+	.btSidebar,
+	.theme-generatepress.woocommerce #left-sidebar
+	{
 		display: table-header-group;
 	}
 }
