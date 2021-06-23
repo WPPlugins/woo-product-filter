@@ -43,6 +43,11 @@ class WoofiltersControllerWpf extends ControllerWpf {
 	}
 
 	public function save() {
+		check_ajax_referer('wpf-save-nonce', 'wpfNonce');
+		if (!current_user_can('manage_options')) {
+			wp_die();
+		}
+		
 		$res = new ResponseWpf();
 		$id = $this->getModel('woofilters')->save(ReqWpf::get('post'));
 		if ( false != $id ) {
@@ -59,6 +64,11 @@ class WoofiltersControllerWpf extends ControllerWpf {
 	}
 
 	public function deleteByID() {
+		check_ajax_referer('wpf-save-nonce', 'wpfNonce');
+		if (!current_user_can('manage_options')) {
+			wp_die();
+		}
+
 		$res = new ResponseWpf();
 
 		if ($this->getModel('woofilters')->delete(ReqWpf::get('post')) != false) {
@@ -70,6 +80,11 @@ class WoofiltersControllerWpf extends ControllerWpf {
 	}
 
 	public function createTable() {
+		check_ajax_referer('wpf-save-nonce', 'wpfNonce');
+		if (!current_user_can('manage_options')) {
+			wp_die();
+		}
+		
 		$res = new ResponseWpf();
 		$id = $this->getModel('woofilters')->save(ReqWpf::get('post'));
 		if ( false != $id ) {
@@ -99,7 +114,8 @@ class WoofiltersControllerWpf extends ControllerWpf {
 		$curUrl = $params['currenturl'];
 		$queryvars['posts_per_page'] = isset($filterSettings['count_product_shop']) && !empty($filterSettings['count_product_shop']) ? $filterSettings['count_product_shop'] : $queryvars['posts_per_page'];
 		$use_category_filtration = isset($filterSettings['use_category_filtration']) ? $filterSettings['use_category_filtration'] : 1;
-		
+		$onlyFilterRecount = isset($params['only_recound']);
+
 		foreach ($filtersDataBackend as $key => $filteringSettings) {
 			if ('wpfCategory' == $filteringSettings['id']) {
 				$filterOrder = array_search($filteringSettings['uniqId'], array_column($generalSettings, 'uniqId'));
@@ -115,7 +131,8 @@ class WoofiltersControllerWpf extends ControllerWpf {
 				}
 			}
 		}
-		if (class_exists( 'Astra_Theme_Options' ) && class_exists('WP')) {
+
+		if (!$onlyFilterRecount && class_exists( 'Astra_Theme_Options' ) && class_exists('WP')) {
 			global $wp;
 			if (is_object($wp)) {
 				$wp->main();
@@ -123,38 +140,53 @@ class WoofiltersControllerWpf extends ControllerWpf {
 		}
 
 		$args = $this->createArgsForFilteringBySettings($filtersDataBackend, $queryvars, $filterSettings, $generalSettings, $woocommerceSettings, $shortcodeAttr);
+		$parts = parse_url($curUrl);
+		$urlQuery = array();
+		if (!empty($parts['query'])) {
+			parse_str($parts['query'], $urlQuery);
+			if (!empty($urlQuery['s'])) {
+				$args['s'] = $urlQuery['s'];
+			}
+		}
 		$cacheArgs = $args;
-
-		DispatcherWpf::doAction('beforeFiltersFrontend', $filtersDataBackend);
-
-		$paged = empty($queryvars['paged']) ? 1 : $queryvars['paged'];
-		if (empty($params['runbyload']) && empty($queryvars['pagination'])) {
-			$paged = 1;
-		}
-		if (!empty($queryvars['posts_per_row'])) {
-			$customNums = $queryvars['posts_per_row'];
-			global $woocommerce_loop;
-			$woocommerce_loop['columns'] = $customNums; // needed for some themes, that check this property first
-			add_filter('loop_shop_columns', function( $num ) use ( $customNums ) {
-				return $customNums;
-			}, 999);
-		}
-		$args['paged'] = $paged;
-
-		// other plugin compatibility
-		class_exists('WC_pif') && add_filter('post_class', array($this->getModule(), 'WC_pif_product_has_gallery'));
-		class_exists('YITH_Request_Quote') && add_filter('woocommerce_loop_add_to_cart_link', array($this->getModule(), 'YITH_hide_add_to_cart_loop'), 10, 2);
-
-		if (class_exists('Iconic_WSSV_Query')) {
-			$args = $this->getModule()->Iconic_Wssv_Query_Args($args);
-		}
-
-		if (function_exists( 'kute_boutique_woocommerce_setup_loop' )) {
-			kute_boutique_woocommerce_setup_loop();
-		}
-
 		$categoryHtml = '';
 		$productsHtml = '';
+		$paginationHtml = '';
+		$paginationLeer = '';
+		$resultCountHtml = '';
+		$loopStart = '';
+		$jscript = '';
+
+		if (!$onlyFilterRecount) {
+
+			DispatcherWpf::doAction('beforeFiltersFrontend', $filtersDataBackend);
+
+			$paged = empty($queryvars['paged']) ? 1 : $queryvars['paged'];
+			if (empty($params['runbyload']) && empty($queryvars['pagination'])) {
+				$paged = 1;
+			}
+			if (!empty($queryvars['posts_per_row'])) {
+				$customNums = $queryvars['posts_per_row'];
+				global $woocommerce_loop;
+				$woocommerce_loop['columns'] = $customNums; // needed for some themes, that check this property first
+				add_filter('loop_shop_columns', function( $num ) use ( $customNums ) {
+					return $customNums;
+				}, 999);
+			}
+			$args['paged'] = $paged;
+
+			// other plugin compatibility
+			class_exists('WC_pif') && add_filter('post_class', array($this->getModule(), 'WC_pif_product_has_gallery'));
+			class_exists('YITH_Request_Quote') && add_filter('woocommerce_loop_add_to_cart_link', array($this->getModule(), 'YITH_hide_add_to_cart_loop'), 10, 2);
+
+			if (class_exists('Iconic_WSSV_Query')) {
+				$args = $this->getModule()->Iconic_Wssv_Query_Args($args);
+			}
+
+			if (function_exists( 'kute_boutique_woocommerce_setup_loop' )) {
+				kute_boutique_woocommerce_setup_loop();
+			}
+		}
 
 		//Prepare params for WooCommerce Shop and Category template variants.
 		$shopPageId = wc_get_page_id('shop');
@@ -187,177 +219,197 @@ class WoofiltersControllerWpf extends ControllerWpf {
 		$filteringVariations = isset($filterSettings['filtering_by_variations']) ? $filterSettings['filtering_by_variations'] : false;
 		$displayProductVariations = $filteringVariations && isset($filterSettings['display_product_variations']) ? $filterSettings['display_product_variations'] : false;
 
+		if ($removeActions) {
+			remove_all_filters('posts_orderby');
+			remove_all_filters('pre_get_posts');
+			remove_all_filters('wpv_action_apply_archive_query_settings');
+			if ($onlyFilterRecount) {
+				remove_all_filters('posts_clauses');
+			}
+		}
+		
 		$module = $this->getModule();
-		$taxonomies = $module->getFilterTaxonomies($generalSettings, !is_null($calcParentCategory));
+		$taxonomies = $module->getFilterTaxonomies($generalSettings, !is_null($calcParentCategory), $filterSettings, true);
 		if (!$recount) {
 			$taxonomies['count'] = array();
 		}
-		$args = DispatcherWpf::applyFilters('beforeFilterExistsTerms', $args, $filterSettings);
-		$filterItems = $module->getFilterExistsItems($args, $taxonomies, $calcParentCategory);
-
-		$categoryIn = isset($filterItems['categories']) ? $filterItems['categories'] : array();
-		if (count($categoryIn) > 0 && $use_category_filtration) {
-			ob_start();
-			$catIds = array_keys($categoryIn);
-			$cats = get_terms( 'product_cat', array(
-				'include' => $catIds
-			) );
-			foreach ($cats as $category) {
-				$cnt = $categoryIn[$category->term_id];
-				$category->count = $cnt;
-				wc_get_template('content-product_cat.php', array('category' => $category));
+		$args = DispatcherWpf::applyFilters('beforeFilterExistsTerms', $args, $filterSettings, $urlQuery);
+		$filterItems = $module->getFilterExistsItems($args, $taxonomies, $calcParentCategory, false, $generalSettings, true , $filterSettings);
+		if (false !== $filterItems) {
+			$jscript .=	'<script type="text/javascript">wpfShowHideFiltersAtts(' . json_encode($filterItems['exists']) . ', ' . json_encode($filterItems['existsUsers']) . ');</script>';
+			if ($recount) {
+				$jscript .=	'<script type="text/javascript">wpfChangeFiltersCount(' . json_encode($filterItems['exists']) . ');</script>';
 			}
-			$categoryHtml .= ob_get_clean();
 		}
 
-		$loopFoundPost = 0;
-		if ( $showProducts || empty($categoryHtml) ) {
-			if ($removeActions) {
-				remove_all_filters('posts_orderby');
-				remove_all_filters('pre_get_posts');
+		if (!$onlyFilterRecount) {
+			if (class_exists('qib_settings')) {
+				do_action('template_redirect');
 			}
-
-			//get products
-			$loop = new WP_Query(DispatcherWpf::applyFilters('beforeFiltersFrontendArgs', $args, $filterSettings));
-			$loopFoundPost = $loop->found_posts;
-			if ($loop->have_posts()) {
+			$categoryIn = isset($filterItems['categories']) ? $filterItems['categories'] : array();
+			if (count($categoryIn) > 0 && $use_category_filtration) {
 				ob_start();
-				while ($loop->have_posts()) :
-					$loop->the_post();
-					if ($displayProductVariations) {
-						DispatcherWpf::doAction('beforeDisplayProduct');
-					}
-
-					wc_get_template_part('content', 'product');
-				endwhile;
-				$productsHtml = ob_get_clean();
-			} else {
-				$productsHtml = $filterSettings['text_no_products'];
-			}
-			if (false !== $filterItems) {
-				if ($recount) {
-					$productsHtml .=
-						'<script type="text/javascript">wpfChangeFiltersCount(' . json_encode($filterItems['exists']) . ');</script>';
+				$catIds = array_keys($categoryIn);
+				$cats = get_terms( 'product_cat', array(
+					'include' => $catIds
+				) );
+				foreach ($cats as $category) {
+					$cnt = $categoryIn[$category->term_id];
+					$category->count = $cnt;
+					wc_get_template('content-product_cat.php', array('category' => $category));
 				}
-
-				$productsHtml .=
-					'<script type="text/javascript">wpfShowHideFiltersAtts(' . json_encode($filterItems['exists']) . ', ' . json_encode($filterItems['existsUsers']) . ');</script>';
+				$categoryHtml .= ob_get_clean();
 			}
-		}
 
-		ob_start();
-		wc_get_template( 'loop/loop-start.php' );
-
-		$loopStart = ob_get_clean();
-
-		//get result count
-		ob_start();
-		$args = array(
-			'total'    => $loopFoundPost,
-			'per_page' => $queryvars['posts_per_page'],
-			'current'  => $paged,
-		);
-		wc_get_template( 'loop/result-count.php', $args );
-		$resultCountHtml = ob_get_clean();
-
-		//get pagination
-		ob_start();
-		$base    =  $queryvars['base'];
-
-		//get query params
-		$curUrl = explode( '?', $curUrl );
-		$curUrl = isset($curUrl[1]) ? remove_query_arg('product-page', $curUrl[1]) : '';//wpf-page=1';
-
-		$format  = isset($queryvars['format']) ? $queryvars['format'] : '';
-
-		//add quary params to base url
-		$fullBaseUrl =  $base . ( strpos($base, '?') === false ? '?wpf_filtered=1&' : '&' ) . $curUrl;
-
-		// add pagination query to base url
-		$paginateType = $queryvars['paginate_type'];
-		$paginateBase = $queryvars['paginate_base'];
-
-		if ('query' === $paginateType || 'shortcode' === $paginateType && strpos($fullBaseUrl, $paginateBase) === false) {
-			$fullBaseUrl .= ( strpos($fullBaseUrl, '?') === false ? '?' : '&' ) . $paginateBase . '=%#%';
-		}
-
-		$total = ceil($loopFoundPost / $queryvars['posts_per_page']);
-		//after filtering we always start from 1 page
-		$args = array(
-			'base'         => $fullBaseUrl,
-			'format'       => $format,
-			'add_args'     => false,
-			'current'      => $paged,//1,//$queryvars['paged'],
-			'total'        => $total,
-			'prev_text'    => '&larr;',
-			'next_text'    => '&rarr;',
-			'type'         => 'list',
-			'end_size'     => 3,
-			'mid_size'     => 3,
-		);
-		$theme = wp_get_theme();
-		if ($theme && $theme->get('Name') == 'Impreza') {
-			$args[ 'before_page_number'] = '<span>';
-			$args['after_page_number'] = '</span>';
-			unset($args['type']);
-			$links = paginate_links($args);
-			HtmlWpf::echoEscapedHtml(_navigation_markup( $links, 'pagination', '' ));
-		} else {
-			wc_get_template( 'loop/pagination.php', $args );
-		}
-
-		$paginationHtml = ob_get_clean();
-		wp_reset_postdata();
-		$paginationLeer = '';
-
-		add_filter('primer_wc_pagination_args', function( $arg ) use ( $fullBaseUrl ) {
-			$arg['base'] = $fullBaseUrl;
-			return $arg;
-		});
-		if (empty($paginationHtml)) {
-			ob_start();
-			$args['current'] = 1;
-			$args['total'] = 2;
-			wc_get_template( 'loop/pagination.php', $args);
-			$paginationLeer = ob_get_clean();
-			wp_reset_postdata();
-			if (empty($paginationLeer)) {
-				$args['current'] = $paged;
-				$args['total'] = $total;
-				ob_start();
-				global $wp_query;
-				$wp_query->max_num_pages = $total;
-				wc_get_template( 'loop/pagination.php', $args );
-				$paginationHtml = ob_get_clean();
-				wp_reset_postdata();
-				if (empty($paginationHtml)) {
-					$args['current'] = 1;
-					$args['total'] = 2;
+			$loopFoundPost = 0;
+			if ( $showProducts || empty($categoryHtml) ) {
+				
+				//get products
+				$loop = new WP_Query(DispatcherWpf::applyFilters('beforeFiltersFrontendArgs', $args, $filterSettings));
+				$loopFoundPost = $loop->found_posts;
+				if ($loop->have_posts()) {
 					ob_start();
-					$wp_query->max_num_pages = 2;
+					while ($loop->have_posts()) :
+						$loop->the_post();
+						if ($displayProductVariations) {
+							DispatcherWpf::doAction('beforeDisplayProduct', $args);
+						}
+
+						wc_get_template_part('content', 'product');
+					endwhile;
+					$productsHtml = ob_get_clean();
+				} else {
+					$productsHtml = $filterSettings['text_no_products'];
+				}
+			}
+
+			ob_start();
+			wc_get_template( 'loop/loop-start.php' );
+
+			$loopStart = ob_get_clean();
+
+			//get result count
+			ob_start();
+			$args = array(
+				'total'    => $loopFoundPost,
+				'per_page' => $queryvars['posts_per_page'],
+				'current'  => $paged,
+			);
+			wc_get_template( 'loop/result-count.php', $args );
+			$resultCountHtml = ob_get_clean();
+
+			//get pagination
+			ob_start();
+			$base    =  $queryvars['base'];
+
+			//get query params
+			$curUrl = explode( '?', $curUrl );
+			$curUrl = isset($curUrl[1]) ? remove_query_arg('product-page', $curUrl[1]) : '';//wpf-page=1';
+
+			$format  = isset($queryvars['format']) ? $queryvars['format'] : '';
+
+			//add quary params to base url
+			$fullBaseUrl =  $base . ( strpos($base, '?') === false ? '?wpf_filtered=1&' : '&' ) . $curUrl;
+
+			// add pagination query to base url
+			$paginateType = $queryvars['paginate_type'];
+			$paginateBase = $queryvars['paginate_base'];
+
+			if ('query' === $paginateType || 'shortcode' === $paginateType && strpos($fullBaseUrl, $paginateBase) === false) {
+				$fullBaseUrl .= ( strpos($fullBaseUrl, '?') === false ? '?' : '&' ) . $paginateBase . '=%#%';
+			}
+
+			$total = ceil($loopFoundPost / $queryvars['posts_per_page']);
+			//after filtering we always start from 1 page
+			$args = array(
+				'base'         => $fullBaseUrl,
+				'format'       => $format,
+				'add_args'     => false,
+				'current'      => $paged,//1,//$queryvars['paged'],
+				'total'        => $total,
+				'prev_text'    => '&larr;',
+				'next_text'    => '&rarr;',
+				'type'         => 'list',
+				'end_size'     => 3,
+				'mid_size'     => 3,
+			);
+			$theme = wp_get_theme();
+			if ( $theme instanceof WP_Theme ) {
+
+				$themeName = ( '' !== $theme['Parent Theme'] ) ? $theme['Parent Theme'] : $theme['Name'];
+
+				switch ( $themeName ) {
+					case 'Impreza':
+						$args['before_page_number'] = '<span>';
+						$args['after_page_number']  = '</span>';
+						unset( $args['type'] );
+						$links = paginate_links( $args );
+						HtmlWpf::echoEscapedHtml( _navigation_markup( $links, 'pagination', '' ) );
+						break;
+					case 'Themify Ultra':
+						$args['before_page_number'] = '<span>';
+						$args['after_page_number']  = '</span>';
+						unset( $args['type'] );
+						$links = paginate_links( $args );
+						HtmlWpf::echoEscapedHtml( '<div class="pagenav tf_clear tf_box tf_textr tf_clearfix">' . $links . '</div>' );
+						break;
+					default:
+						wc_get_template( 'loop/pagination.php', $args );
+						break;
+				}
+			}
+
+			$paginationHtml = ob_get_clean();
+			wp_reset_postdata();
+
+			add_filter('primer_wc_pagination_args', function( $arg ) use ( $fullBaseUrl ) {
+				$arg['base'] = $fullBaseUrl;
+				return $arg;
+			});
+			if (empty($paginationHtml)) {
+				ob_start();
+				$args['current'] = 1;
+				$args['total'] = 2;
+				wc_get_template( 'loop/pagination.php', $args);
+				$paginationLeer = ob_get_clean();
+				wp_reset_postdata();
+				if (empty($paginationLeer)) {
+					$args['current'] = $paged;
+					$args['total'] = $total;
+					ob_start();
+					global $wp_query;
+					$wp_query->max_num_pages = $total;
 					wc_get_template( 'loop/pagination.php', $args );
-					$paginationLeer = ob_get_clean();
+					$paginationHtml = ob_get_clean();
+					wp_reset_postdata();
+					if (empty($paginationHtml)) {
+						$args['current'] = 1;
+						$args['total'] = 2;
+						ob_start();
+						$wp_query->max_num_pages = 2;
+						wc_get_template( 'loop/pagination.php', $args );
+						$paginationLeer = ob_get_clean();
+					}
 				}
 			}
 		}
 
-		$recountPrice = isset($filterSettings['filter_recount_price']) && $filterSettings['filter_recount_price'];
-		$prices = array(
-			'min_price' => 1000000000,
-			'max_price' => 0
-		);
-		if ( $recountPrice ) {
-			$recountArgs = $cacheArgs;
-			unset($recountArgs['wpfPrice']);
-			$filteredPrices = $this->getView('woofilters')->wpfGetFilteredPrice(true, $recountArgs);
+		$prices = array();
+
+		if ( isset( $filterItems['existsPrices'] ) ) {
+			$filteredPrices      = $filterItems['existsPrices'];
 			$prices['max_price'] = $filteredPrices->wpfMaxPrice;
 			$prices['min_price'] = $filteredPrices->wpfMinPrice;
 
-			if ( !empty($prices['max_price']) ) {
-				$productsHtml .= '<script type="text/javascript">wpfChangePriceFiltersCount(' . json_encode($prices) . ');</script>';
+			if ( ! empty( $prices['max_price'] ) ) {
+				$jscript .= '<script type="text/javascript">wpfChangePriceFiltersCount(' . json_encode( $prices ) . ');</script>';
 			}
 		}
 
+		$beforeProductHtml = DispatcherWpf::applyFilters('productLoopStart', '', $generalSettings, $urlQuery);
+		if ( '' !== $beforeProductHtml ) {
+			$res->addData( 'beforeProductHtml', $beforeProductHtml );
+		}
 		$res->addData('categoryHtml', $categoryHtml);
 		$res->addData('productHtml', $productsHtml);
 		$res->addData('paginationHtml', $paginationHtml);
@@ -365,6 +417,7 @@ class WoofiltersControllerWpf extends ControllerWpf {
 		$res->addData('loopStartHtml', $loopStart);
 		$res->addData('paginationLeerHtml', $paginationLeer);
 		$res->addData('prices', $prices);
+		$res->addData('jscript', $jscript);
 
 		return $res->ajaxExec();
 	}
@@ -483,6 +536,11 @@ class WoofiltersControllerWpf extends ControllerWpf {
 			}
 		}
 
+		if ( $shortcodeAttr ) {
+			// first adds parameters from the shortcode
+			new WC_Shortcode_Products( $shortcodeAttr );
+		}
+
 		// set woocommerce sorting data if we do not have own sorting filtering
 		$isWpfSortBy = array_search('wpfSortBy', array_column($filtersDataBackend, 'id'));
 		if (!$isWpfSortBy && isset($woocommerceSettings['woocommercefSortBy'])) {
@@ -495,9 +553,9 @@ class WoofiltersControllerWpf extends ControllerWpf {
 		$temp = array();
 		foreach ($filtersDataBackend as $setting) {
 			if (!empty($setting['settings'])) {
-				$proArgs = DispatcherWpf::applyFilters('getFilterArgsPro', array(), $setting);
-				if (!empty($proArgs)) {
-					$args = array_merge($args, $proArgs);
+				$metaQuery = DispatcherWpf::applyFilters('getFilterArgsPro', array(), $setting);
+				if (!empty($metaQuery)) {
+					$args['meta_query'][] = $metaQuery;
 					continue;
 				}
 
@@ -519,10 +577,16 @@ class WoofiltersControllerWpf extends ControllerWpf {
 						}
 						break;
 					case 'wpfSortBy':
-						switch ($setting['settings'][0]) {
+						$sortBy = ( is_array($setting['settings']) ) ? $setting['settings'][0] : $setting['settings'];
+						remove_all_filters('posts_clauses');
+						switch ($sortBy) {
 							case 'title':
 								$args['orderby'] = 'title';
 								$args['order'] = 'ASC';
+								break;
+							case 'title-desc':
+								$args['orderby'] = 'title';
+								$args['order']   = 'DESC';
 								break;
 							case 'rand':
 								$args['orderby'] = 'rand';
@@ -609,15 +673,17 @@ class WoofiltersControllerWpf extends ControllerWpf {
 									break;
 								}
 							}
-							$logic = isset($setting['logic']) ? $setting['logic'] : 'and';
-							$logics = $this->getModule()->getAttrFilterLogic('loop');
-							$operator = array_key_exists($logic, $logics) ? $logics[$logic] : ( 'not' == $logic ? 'NOT IN' : 'IN' );
-							$temp['wpfAttribute'][] = array(
-								'taxonomy' => $taxonomy,
-								'field'    => 'id',
-								'terms'    => $attrIds,
-								'operator' => $operator,
-							);
+							if ( '' !== $taxonomy ) {
+								$logic                  = isset( $setting['logic'] ) ? $setting['logic'] : 'and';
+								$logics                 = $this->getModule()->getAttrFilterLogic( 'loop' );
+								$operator               = array_key_exists( $logic, $logics ) ? $logics[ $logic ] : ( 'not' == $logic ? 'NOT IN' : 'IN' );
+								$temp['wpfAttribute'][] = array(
+									'taxonomy' => $taxonomy,
+									'field'    => 'id',
+									'terms'    => $attrIds,
+									'operator' => $operator,
+								);
+							}
 						}
 						break;
 					case 'wpfAuthor':
@@ -729,16 +795,27 @@ class WoofiltersControllerWpf extends ControllerWpf {
 		}
 		if (empty($args['orderby'])) {
 			$WC_Query = new WC_Query();
-			$vars = $WC_Query->get_catalog_ordering_args();
-			if ( is_array($vars) && !empty($vars['orderby']) ) {
-				$args['orderby'] = $vars['orderby'];
-				$args['order'] = empty($vars['order']) ? 'ASC' : $vars['order'];
-				if ( !empty($vars['meta_key']) ) {
-					$args['meta_key'] = $vars['meta_key'];
+
+			$args['orderby'] = 'menu_order title';
+			$args['order']   = 'ASC';
+			if ( $shortcodeAttr ) {
+				if ( isset( $shortcodeAttr['orderby'] ) && ''!==$shortcodeAttr['orderby'] ) {
+					$args['orderby'] = ( 'price-desc' === $shortcodeAttr['orderby'] ) ? 'price' : $shortcodeAttr['orderby'];
+				}
+				if ( isset( $shortcodeAttr['order'] ) && ''!==$shortcodeAttr['order'] ) {
+					$args['order'] = ( isset( $shortcodeAttr['orderby'] ) && 'price-desc' === $shortcodeAttr['orderby'] )
+						? 'DESC'
+						: $shortcodeAttr['order'];
 				}
 			} else {
-				$args['orderby'] = 'menu_order title';
-				$args['order'] = 'ASC';
+				$vars = $WC_Query->get_catalog_ordering_args();
+				if ( is_array( $vars ) && ! empty( $vars['orderby'] ) ) {
+					$args['orderby'] = $vars['orderby'];
+					$args['order']   = empty( $vars['order'] ) ? 'ASC' : $vars['order'];
+					if ( ! empty( $vars['meta_key'] ) ) {
+						$args['meta_key'] = $vars['meta_key'];
+					}
+				}
 			}
 		}
 		$args = $this->getModule()->addWooOptions($args);
@@ -760,7 +837,6 @@ class WoofiltersControllerWpf extends ControllerWpf {
 	 * @return void
 	 */
 	public function addShortcodeAttrToArgs( $args, $shortcodeAttr, $filterSettings ) {
-		$wcShortcodeProducts = new WC_Shortcode_Products($shortcodeAttr);
 		if (!empty( $shortcodeAttr['rows'] && ! empty($shortcodeAttr['columns']) )) {
 			$shortcodeAttr['limit'] = $shortcodeAttr['columns'] * $shortcodeAttr['rows'];
 			$args['posts_per_page'] = intval( $shortcodeAttr['limit'] );

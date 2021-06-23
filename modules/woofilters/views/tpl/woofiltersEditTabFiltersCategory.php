@@ -29,16 +29,16 @@ if ($isPro) {
 	DispatcherWpf::doAction( 'addEditTabFilters', 'partEditTabFiltersSelectDefaultId');
 }
 ?>
-<div class="row-settings-block">
-	<div class="settings-block-label col-xs-4 col-sm-3 wpfTypeSwitchable" data-not-type="buttons">
+<div class="row-settings-block wpfTypeSwitchable" data-not-type="buttons">
+	<div class="settings-block-label col-xs-4 col-sm-3">
 		<?php esc_html_e('Show hierarchical', 'woo-product-filter'); ?>
 		<i class="fa fa-question woobewoo-tooltip no-tooltip" title="<?php echo esc_attr(__(' Show paternal and subsidiary categories (for checkbox list). If you display only some categories, make sure that the parent categories are selected .', 'woo-product-filter') . ' <a href="https://woobewoo.com/documentation/product-categories/" target="_blank">' . __('Learn More', 'woo-product-filter') . '</a>.'); ?>"></i>
 	</div>
 	<div class="sub-block-values col-xs-8 col-sm-9">
-		<div class="settings-value settings-w100 wpfTypeSwitchable" data-not-type="buttons">
+		<div class="settings-value settings-w100">
 			<?php HtmlWpf::checkboxToggle('f_show_hierarchical', array()); ?>
 		</div>
-		<div class="settings-value wpfTypeSwitchable" data-not-type="buttons" data-parent-switch="f_show_hierarchical">
+		<div class="settings-value" data-parent-switch="f_show_hierarchical">
 			<div class="settings-value-label">
 				<?php esc_html_e('Hide categories parent', 'woo-product-filter'); ?>
 				<i class="fa fa-question woobewoo-tooltip no-tooltip" title="<?php echo esc_attr__('Show only categories children.', 'woo-product-filter'); ?>"></i>
@@ -93,9 +93,9 @@ if ( $isPro ) {
 	</div>
 <?php } ?>
 
-<div class="row-settings-block">
-	<div class="settings-value settings-w100 wpfTypeSwitchable" data-type="list dropdown">
-		<div class="settings-block-label col-xs-4 col-sm-3 wpfTypeSwitchable" data-not-type="buttons">
+<div class="row-settings-block wpfTypeSwitchable" data-type="list dropdown">
+	<div class="settings-value settings-w100">
+		<div class="settings-block-label col-xs-4 col-sm-3">
 			<?php esc_html_e('Filter with children', 'woo-product-filter'); ?>
 			<i class="fa fa-question woobewoo-tooltip no-tooltip" title="<?php echo esc_attr(__(' If parent filter category was selected then extend filter result to child categories .', 'woo-product-filter') . ' <a href="https://woobewoo.com/documentation/product-categories/" target="_blank">' . __('Learn More', 'woo-product-filter') . '</a>.'); ?>"></i>
 		</div>
@@ -192,6 +192,13 @@ ViewWpf::display('woofiltersEditTabCustomTags');
 	<div class="settings-block-values col-xs-8 col-sm-9">
 		<div class="settings-value settings-w100">
 			<?php HtmlWpf::checkboxToggle('f_hide_empty', array()); ?>
+		</div>
+		<div class="settings-value settings-w100" data-parent="f_hide_empty">
+			<div class="settings-value-label">
+				<?php esc_html_e('Same behavior for active filter', 'woo-product-filter'); ?>
+				<i class="fa fa-question woobewoo-tooltip no-tooltip" title="<?php echo esc_attr(__('By default if a value is selected in the filter, items without products will still be displayed (this was done on purpose so that you can quickly switch between items).If the option is enabled, empty elements will be hidden regardless of the filter activity (this also applies to loading via ajax and when reloading the page with the parameters specified in the url).', 'woo-product-filter')); ?>"></i>
+			</div>
+			<?php HtmlWpf::checkboxToggle('f_hide_empty_active', array()); ?>
 		</div>
 	</div>
 </div>
@@ -322,4 +329,4 @@ ViewWpf::display('woofiltersEditTabCustomTags');
 		</div>
 	</div>
 </div>
-
+<?php DispatcherWpf::doAction('addEditTabFilters', 'partEditTabFiltersMaxShowMore'); ?>

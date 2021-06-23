@@ -9,21 +9,6 @@
 		<div class="settings-block-title">
 			<?php esc_html_e('Main settings', 'woo-product-filter'); ?>
 		</div>
-		<div class="row row-settings-block">
-			<div class="settings-block-label col-xs-4 col-lg-3">
-				<?php esc_html_e('Enable Ajax', 'woo-product-filter'); ?>
-				<i class="fa fa-question woobewoo-tooltip" title="<?php echo esc_attr(__('This option enables Ajax search. Product filtering and displaying results in a browser will be run in the background without full page reload. ', 'woo-product-filter') . ' <a href="https://woobewoo.com/documentation/enable-ajax/" target="_blank">' . __('Learn More', 'woo-product-filter') . '</a>.'); ?>"></i>
-			</div>
-			<div class="settings-block-values col-xs-6 col-sm-8 col-lg-9">
-				<div class="settings-value settings-w100">
-					<?php
-						HtmlWpf::checkboxToggle('settings[enable_ajax]', array(
-							'checked' => ( isset($this->settings['settings']['enable_ajax']) ? (int) $this->settings['settings']['enable_ajax'] : 1 )
-						));
-						?>
-				</div>
-			</div>
-		</div>
 		<?php
 		$displayOnPage = ( isset($this->settings['settings']['display_on_page']) ? $this->settings['settings']['display_on_page'] : 'both' );
 		$classHidden = 'specific' != $displayOnPage ? 'wpfHidden' : '';
@@ -67,6 +52,7 @@
 					}
 					?>
 				</div>
+
 				<?php $classHidden = 'custom_cats' != $displayOnPage ? 'wpfHidden' : ''; ?>
 				<div class="settings-value settings-w100 <?php echo esc_attr($classHidden); ?>" data-select="settings[display_on_page]" data-select-value="custom_cats">
 					<?php
@@ -85,6 +71,24 @@
 					}
 					?>
 				</div>
+
+				<div class="settings-value settings-w100 <?php echo esc_attr( $classHidden ); ?>" data-select="settings[display_on_page]" data-select-value="custom_cats">
+					<?php
+					if ( $isPro ) {
+						esc_html_e( 'Include child categories', 'woo-product-filter' );
+						?>
+						<i class="fa fa-question woobewoo-tooltip no-tooltip"
+						   title="<?php echo esc_attr( __( 'The filter will be displayed on all child categories', 'woo-product-filter' ) ); ?>"></i>
+						<?php
+						HtmlWpf::checkboxToggle( 'settings[display_child_cat]', array(
+							'checked' => $this->getFilterSetting($this->settings['settings'], 'display_child_cat', false)
+						) );
+					} else {
+						echo '<span class="wpfProLabel">' . esc_html__( 'PRO option', 'woo-product-filter' ) . '</span>';
+					}
+					?>
+				</div>
+
 			</div>
 		</div>
 
@@ -184,21 +188,6 @@
 		</div>
 		<div class="row row-settings-block">
 			<div class="settings-block-label col-xs-4 col-lg-3">
-				<?php esc_html_e('Remove actions before ajax filtering', 'woo-product-filter'); ?>
-				<i class="fa fa-question woobewoo-tooltip" title="<?php echo esc_attr(__('Enable this option when ajax filtering does not work as expected. For example, sorting does not work. Removes filters such as posts_orderby and pre_get_posts. ', 'woo-product-filter') . ' <a href="https://woobewoo.com/documentation/options-main-tab/" target="_blank">' . __('Learn More', 'woo-product-filter') . '</a>.'); ?>"></i>
-			</div>
-			<div class="settings-block-values col-xs-8 col-lg-9">
-				<div class="settings-value settings-w100">
-					<?php
-					HtmlWpf::checkboxToggle('settings[remove_actions]', array(
-						'checked' => ( isset($this->settings['settings']['remove_actions']) ? (int) $this->settings['settings']['remove_actions'] : '' )
-					));
-					?>
-				</div>
-			</div>
-		</div>
-		<div class="row row-settings-block">
-			<div class="settings-block-label col-xs-4 col-lg-3">
 				<?php esc_html_e('Set number of displayed products', 'woo-product-filter'); ?>
 				<i class="fa fa-question woobewoo-tooltip" title="<?php echo esc_attr__('Set number of displayed products. This number will only be shown after filter is applied! You must set the same number as in the basic store settings or in the basic filter <a href="' . $this->linkSetting . '" target="_blank">settings</a>.', 'woo-product-filter'); ?>"></i>
 			</div>
@@ -229,11 +218,40 @@
 				</div>
 			</div>
 		</div>
-
+		<?php
+			$settingValue = ( isset($this->settings['settings']['enable_ajax']) ? (int) $this->settings['settings']['enable_ajax'] : 1 );
+			$hiddenStyle = $settingValue ? '' : 'wpfHidden';
+		?>
 		<div class="row row-settings-block">
 			<div class="settings-block-label col-xs-4 col-lg-3">
+				<?php esc_html_e('Enable Ajax', 'woo-product-filter'); ?>
+				<i class="fa fa-question woobewoo-tooltip" title="<?php echo esc_attr(__('This option enables Ajax search. Product filtering and displaying results in a browser will be run in the background without full page reload. ', 'woo-product-filter') . ' <a href="https://woobewoo.com/documentation/enable-ajax/" target="_blank">' . __('Learn More', 'woo-product-filter') . '</a>.'); ?>"></i>
+			</div>
+			<div class="settings-block-values col-xs-6 col-sm-8 col-lg-9">
+				<div class="settings-value settings-w100">
+					<?php
+						HtmlWpf::checkboxToggle('settings[enable_ajax]', array(
+							'checked' => $settingValue
+						));
+						?>
+				</div>
+				<div class="settings-value settings-w100 <?php echo esc_attr($hiddenStyle); ?>" data-parent="settings[enable_ajax]">
+					<div class="settings-value-label">
+						<?php esc_html_e('Remove actions before filtering', 'woo-product-filter'); ?>
+						<i class="fa fa-question woobewoo-tooltip" title="<?php echo esc_attr(__('Enable this option when ajax filtering does not work as expected. For example, sorting does not work. Removes filters such as posts_orderby and pre_get_posts. ', 'woo-product-filter') . ' <a href="https://woobewoo.com/documentation/options-main-tab/" target="_blank">' . __('Learn More', 'woo-product-filter') . '</a>.'); ?>"></i>
+					</div>
+					<?php
+						HtmlWpf::checkboxToggle('settings[remove_actions]', array(
+							'checked' => ( isset($this->settings['settings']['remove_actions']) ? (int) $this->settings['settings']['remove_actions'] : '' )
+						));
+						?>
+				</div>
+			</div>
+		</div>
+		<div class="row row-settings-block <?php echo esc_attr($hiddenStyle); ?>" data-parent="settings[enable_ajax]">
+			<div class="settings-block-label col-xs-4 col-lg-3">
 				<?php esc_html_e('Product list / loader selector', 'woo-product-filter'); ?>
-				<i class="fa fa-question woobewoo-tooltip" title="<?php echo esc_attr(__('Custom selector for loading a loader and updating the product list', 'woo-product-filter')); ?>"></i>
+				<i class="fa fa-question woobewoo-tooltip" title="<?php echo esc_attr(__('Custom selector for loading a loader and updating the product list. The default product selector is `ul.products`. If the Filter after ajax filtering does not find the product block and cannot replace it with the filtered list of products, the page will reload. In this case, you need to specify the product block selector in this setting.', 'woo-product-filter')); ?>"></i>
 			</div>
 			<div class="settings-block-values col-xs-8 col-lg-9">
 				<div class="settings-value">
@@ -247,10 +265,10 @@
 			</div>
 		</div>
 
-		<div class="row row-settings-block">
+		<div class="row row-settings-block <?php echo esc_attr($hiddenStyle); ?>" data-parent="settings[enable_ajax]">
 			<div class="settings-block-label col-xs-4 col-lg-3">
 				<?php esc_html_e('Product container selector', 'woo-product-filter'); ?>
-				<i class="fa fa-question woobewoo-tooltip" title="<?php echo esc_attr(__('If there are several product shortcodes on the page, you can add a container selector that will limit the effect of this filter only inside it', 'woo-product-filter')); ?>"></i>
+				<i class="fa fa-question woobewoo-tooltip" title="<?php echo esc_attr(__('If there are several product shortcodes on the page, you can add a container selector that will limit the effect of this filter only inside it.', 'woo-product-filter')); ?>"></i>
 			</div>
 			<div class="settings-block-values col-xs-8 col-lg-9">
 				<div class="settings-value">
@@ -258,6 +276,21 @@
 						HtmlWpf::input('settings[product_container_selector]', array(
 							'value' => $this->getFilterSetting($this->settings['settings'], 'product_container_selector', ''),
 							'attrs' => 'class="woobewoo-flat-input"'
+						));
+						?>
+				</div>
+			</div>
+		</div>
+		<div class="row row-settings-block <?php echo esc_attr($hiddenStyle); ?>" data-parent="settings[enable_ajax]">
+			<div class="settings-block-label col-xs-4 col-lg-3">
+				<?php esc_html_e('Force theme templates', 'woo-product-filter'); ?>
+				<i class="fa fa-question woobewoo-tooltip" title="<?php echo esc_attr(__('If after ajax filtering there are differences in the styles of the list of products, pagination or count-block, then enable this option. Important: for correct operation, we recommend filling the Product container selector option.', 'woo-product-filter')); ?>"></i>
+			</div>
+			<div class="settings-block-values col-xs-8 col-lg-9">
+				<div class="settings-value settings-w100">
+					<?php 
+						HtmlWpf::checkboxToggle('settings[force_theme_templates]', array(
+							'checked' => ( isset($this->settings['settings']['force_theme_templates']) ? (int) $this->settings['settings']['force_theme_templates'] : '' )
 						));
 						?>
 				</div>
@@ -555,6 +588,15 @@
 					<span class="settings-value wpfProLabel"><?php esc_html_e( 'PRO option', 'woo-product-filter' ); ?></span>
 				</div>
 			</div>
+			<div class="row row-settings-block">
+				<div class="settings-block-label col-xs-4 col-lg-3">
+					<?php esc_html_e('Show category slugs in URL instead of IDs ', 'woo-product-filter'); ?>
+					<i class="fa fa-question woobewoo-tooltip" title="<?php echo esc_attr(__('Turn on only when necessary. Please note that "slug" should only contain lowercase Latin letters, numbers and hyphens. ', 'woo-product-filter') . ' <a href="https://woobewoo.com/documentation/content-options/" target="_blank">' . __('Learn More', 'woo-product-filter') . '</a>.'); ?>"></i>
+				</div>
+				<div class="settings-block-values col-xs-8 col-lg-9">
+					<span class="settings-value wpfProLabel"><?php esc_html_e( 'PRO option', 'woo-product-filter' ); ?></span>
+				</div>
+			</div>
 		<?php } ?>
 		<div class="row row-settings-block">
 			<div class="settings-block-label col-xs-4 col-lg-3">
@@ -602,8 +644,23 @@
 		</div>
 		<div class="row row-settings-block">
 			<div class="settings-block-label col-xs-4 col-lg-3">
-				<?php esc_html_e('Multiple categories logic', 'woo-product-filter'); ?>
-				<i class="fa fa-question woobewoo-tooltip" title="<?php echo esc_attr(__('Filter products by different filter categories by logic and/or. ', 'woo-product-filter') . ' <a href="https://woobewoo.com/documentation/content-options/" target="_blank">' . __('Learn More', 'woo-product-filter') . '</a>.'); ?>"></i>
+				<?php esc_html_e('Apply parameters from the address bar to display filter items', 'woo-product-filter'); ?>
+				<i class="fa fa-question woobewoo-tooltip" title="<?php echo esc_attr(__('ATTENTION!!! This option can greatly slow down page loading if you have a lot of products.')); ?>"></i>
+			</div>
+			<div class="settings-block-values col-xs-8 col-lg-9">
+				<div class="settings-value settings-w100">
+					<?php
+					HtmlWpf::checkboxToggle('settings[check_get_names]', array(
+						'checked' => $this->getFilterSetting($this->settings['settings'], 'check_get_names', 0),
+					));
+					?>
+				</div>
+			</div>
+		</div>
+		<div class="row row-settings-block">
+			<div class="settings-block-label col-xs-4 col-lg-3">
+				<?php esc_html_e('Multiblock taxonomy logic', 'woo-product-filter'); ?>
+				<i class="fa fa-question woobewoo-tooltip" title="<?php echo esc_attr(__('Filter products by different filter blocks of categories / tags / attributes by logic and / or. ', 'woo-product-filter') . ' <a href="https://woobewoo.com/documentation/content-options/" target="_blank">' . __('Learn More', 'woo-product-filter') . '</a>.'); ?>"></i>
 			</div>
 			<div class="settings-block-values col-xs-8 col-lg-9">
 				<div class="settings-value settings-w100">

@@ -209,7 +209,7 @@
 	margin: 20px;
     vertical-align: middle;
 }
-.wpfFilterWrapper i {
+.wpfFilterWrapper i, .wpfFilterWrapper svg {
 	display: inline-block;
 	float: right;
 }
@@ -370,7 +370,7 @@
     -webkit-appearance: none;
     margin: 0;
 }
-.wpfSearchHidden {
+.wpfSearchHidden, .wpfSelectCopies {
 	display: none !important;
 }
 .wpfFilterContent .ms-search {

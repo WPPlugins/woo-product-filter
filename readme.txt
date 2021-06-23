@@ -3,8 +3,8 @@ Contributors: woobewoo
 Donate link: https://woobewoo.com/product/woocommerce-filter/
 Tags: product filter, woocommerce product filter, shop filter, e-commerce filter, woocommerce filter, product, filter 
 Requires at least: 3.4.0
-Tested up to: 5.5
-Stable tag: 1.4.0
+Tested up to: 5.7
+Stable tag: 1.5.0
 
 Filter products by categories, attributes, prices, and more. 100% Elementor Compatibility. Shoppers easily find products with WooCommerce Product Filter
 
@@ -84,13 +84,14 @@ Press Activate button
 
 == Screenshots ==
 
-1. Product filter demo 
-2. Product filter example
-3. Product filter on Shop Page
-4. Product filter constructor. Price
-5. Product filter constructor. Attribute
-6. Product filter constructor. Rating
-7. Product filter admin panel. Design tab
+1. WooCommerce Product Filter FrontEnd
+2. Product filter demo 
+3. Product filter example
+4. Product filter on Shop Page
+5. Product filter constructor. Price
+6. Product filter constructor. Attribute
+7. Product filter constructor. Rating
+8. Product filter admin panel. Design tab
 
 == Frequently Asked Questions ==
 
@@ -142,7 +143,133 @@ If none of this advice helps you, contact us via [support form on our website](h
 = WooCommerce Product Filter plugin is not available in my language. What shall I do? =
 You may help us translate the plugin into your language and get the PRO version of the plugin for free as soon as it is released. If this method seems to be too complicated, please send us a request and we will let you know as soon as the WooBeWoo Filter plugin will be available in your localization.
 
-== Changelog ==
+== Changelog == 
+
+= 1.5.0 =
+ * Fixed ajax
+ * Minor code fixes 
+
+= 1.4.9 =
+ * Fix selection of variations after ajax filtering
+ * Switcher + Filter integration fix
+ * Fix product variation filter attributes
+ * Check enable mbstring
+ * Fix filter attributes & custom meta field
+ * Fix search by text
+ * Fix title block
+ * Fix format code
+ * Added indexes to attributes
+ * Fixed images not loading after filter action
+ * Added specific pagination formation for theme Themify Ultra
+ * Fix search
+ * Fixed condition for adding post_type
+ * Fixed filter selection by default together with woocommerce sorting
+ * Minor code fixes
+ 
+= 1.4.8 =
+ * Fix reload the page on click back button of the browser
+ * Added Collapse children on parent deselect in category filter
+ * Added hook addFilterExistsItemsArgs and params for js-hook wpfAjaxStart
+ * Fix slider price issue
+ * Fix checkbox color
+ * Fix error WP_Scripts::localize
+ * Fix dropdown display 
+ * Fix force numeric values bug
+ * Fix for php 8
+ * Keep open checked filters
+ * Add slider disable number formatting
+ * Minor code fixes
+ 
+= 1.4.7 =
+ * Fixed defaults for Stock Status Filter
+ * SQL optimization for large databases
+ * Fix for Elementor tabs
+
+= 1.4.6 =
+ * Reload the page on click back button of the browser fix
+ * SQL optimization for large databases
+ * Added the ability to replace category ids with slugs in the Url
+ * Calculate with the price with tax
+ * Fix slider attributes
+ * Remove notice undefined property
+ * Fixed pagination
+ * Fix prixe range
+ * Minor code fixes
+
+= 1.4.5 =
+ * Add Search for variable products by meta fields
+ * Add frontend type slider
+ * Fixed Show more
+ * Add check get parameter for filter items
+ * Fix for hidden product blocks
+ * Fix compatibility with Divi theme
+ * Fix filters creating empty space in widget area
+ * Fix rating and product variation accounting in address bar parameters
+ * Fix meta fields
+ * Ajax fields loading + search button
+ * Fix tooltip for option 'Move Sidebar To Top For Mobile'
+ * Added search shortcode inside the container
+ * Add use meta-fields search by text
+ * Fixed Attributes Color Filter
+ * Fixed preselects 
+ * Fixed autocomplete for search field
+ * Fixed slider styles
+ * Fixed dropdown filters for Safari
+ * Added label Clear All for selected parameters
+ * Add Connection between WooFilter and a brands page
+ * Add option single select for multiselect dropdown
+ * Added Integration with AJAX Search for WooCommerce
+ * Category filter that the children will be less distant from the parent
+ * Added finding the closest value in the slider
+
+= 1.4.4 =
+ * Fix for 833 line notice
+ * Minor code fixes
+
+= 1.4.3 =
+ * Added an option to use the selected filter value for other filters
+ * Old Pro error fix
+ * Minor code fixes
+
+= 1.4.2 =
+ * Fix shortcode overlapping arguments filters orderby
+ * Added compatibility with Currency Switcher for WooCommerce
+ * Fix price range does not take selected product category
+ * Fixed Attribute slider
+ * Fix for filtering by variations
+ * Add sort options 'title A to Z' and 'title Z to A'
+ * Fix new type filter custom meta field
+ * Added option Check page category
+ * Fix for theme ajax-loading
+ * If the oxygen plugin is activated then check if the javascript is already registered
+ * Fixed counter for custom taxonomy and custom meta
+ * Autoclosing on mobile fix
+ * Replaced .size () with .length
+ * Fixed count calculation for custom/meta attributes and categories without children
+ * Fixed orderby for shortcodes and Force theme templates
+ * Fix dosenot conculed children categories
+ * Add custom title for selected, featured
+ * Added compatibility with Infinite scroll
+ * Added DE translation
+ 
+= 1.4.1 =
+ * Fixed SortBy Filter
+ * Fix for OceanWP theme
+ * Fix mobile move sidebar for Jevelin Theme
+ * Fix for filtering and display variations
+ * Added compatible with Qty Increment Buttons for WooCommerce
+ * Fix for FontAwesome5 SVG
+ * Fixed ajax filtering for search page
+ * Fixed Elementor Widget Assets Loading
+ * Fix Mobile Move to top for Betheme
+ * Add new type filter custom meta field
+ * Fix Mobile Move to top for Rife
+ * Add change Color of the selected filter item
+ * Added option Force Theme templates
+ * Font Awesome SVG API
+ * Added auto Unfolding children
+ * Added hide empty terms for active filters
+ * Fixed Table List
 
 = 1.4.0 =
  * Added custom icon categories

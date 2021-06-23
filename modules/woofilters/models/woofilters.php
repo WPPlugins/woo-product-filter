@@ -156,7 +156,8 @@ class WoofiltersModelWpf extends ModelWpf {
 					'price' => esc_html__('Price: low to high', 'woo-product-filter'),
 					'price-desc' => esc_html__('Price: high to low', 'woo-product-filter'),
 					'rand' => esc_html__('Random', 'woo-product-filter'),
-					'title' => esc_html__('Name', 'woo-product-filter'),
+					'title' => esc_html__('Name A to Z', 'woo-product-filter'),
+					'title-desc' => esc_html__('Name Z to A', 'woo-product-filter'),
 					);
 				break;
 			case 'InStock':

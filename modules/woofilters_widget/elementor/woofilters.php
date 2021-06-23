@@ -18,44 +18,47 @@ class Woofilters_ElementorWidgetWpf extends Widget_Base {
 		
 		$isPro = FrameWpf::_()->isPro();
 		$modPath = FrameWpf::_()->getModule('woofilters')->getModPath();
-		FrameWpf::_()->getModule('templates')->loadCoreJs();
-		FrameWpf::_()->getModule('templates')->loadAdminCoreJs();
-		wp_enqueue_style( 'wp-color-picker' );
+		if (is_admin()) {
+			FrameWpf::_()->getModule('templates')->loadCoreJs();
+			FrameWpf::_()->getModule('templates')->loadAdminCoreJs();
+			wp_enqueue_style( 'wp-color-picker' );
 
-		FrameWpf::_()->getModule('templates')->loadCoreCss();
-		FrameWpf::_()->getModule('templates')->loadChosenSelects();
-		FrameWpf::_()->addScript('notify-js', WPF_JS_PATH . 'notify.js', array(), false, true);
-		FrameWpf::_()->addScript('chosen.order.jquery.min.js', $modPath . 'js/chosen.order.jquery.min.js');
-		FrameWpf::_()->addJSVar('wp-color-picker', 'wpColorPickerL10n', array());
-		FrameWpf::_()->addScript('admin.filters', $modPath . 'js/admin.woofilters.js', array('wp-color-picker'));
-		FrameWpf::_()->addScript('admin.wp.colorpicker.alhpa.js', WPF_JS_PATH . 'admin.wp.colorpicker.alpha.js', array('wp-color-picker'));
-		FrameWpf::_()->addScript('adminOptionsWpf', WPF_JS_PATH . 'admin.options.js', array(), false, true);
-		
-		FrameWpf::_()->addStyle('admin.filters', $modPath . 'css/admin.woofilters.css');
-		
-		FrameWpf::_()->getModule('woofilters')->getView()->addCommonAssets($modPath);
-		FrameWpf::_()->getModule('woofilters')->getView()->addPluginCustomStyles($modPath, true);
-		
-		FrameWpf::_()->addScript('jquery.slider.js.jshashtable', $modPath . 'js/jquery_slider/jshashtable-2.1_src.js');
-		FrameWpf::_()->addScript('jquery.slider.js.numberformatter', $modPath . 'js/jquery_slider/jquery.numberformatter-1.2.3.js');
-		FrameWpf::_()->addScript('jquery.slider.js.dependClass', $modPath . 'js/jquery_slider/jquery.dependClass-0.1.js');
-		FrameWpf::_()->addScript('jquery.slider.js.draggable', $modPath . 'js/jquery_slider/draggable-0.1.js');
-		FrameWpf::_()->addScript('jquery.slider.js', $modPath . 'js/jquery_slider/jquery.slider.js');
-		FrameWpf::_()->addStyle('jquery.slider.css', $modPath . 'css/jquery.slider.min.css');
-		
-		if ( $isPro ) {
-			FrameWpf::_()->getModule('woofilterpro')->addScriptsContent(true, array());
+			FrameWpf::_()->getModule('templates')->loadCoreCss();
+			FrameWpf::_()->getModule('templates')->loadChosenSelects();
+			FrameWpf::_()->addScript('notify-js', WPF_JS_PATH . 'notify.js', array(), false, true);
+			FrameWpf::_()->addScript('chosen.order.jquery.min.js', $modPath . 'js/chosen.order.jquery.min.js');
+			FrameWpf::_()->addJSVar('wp-color-picker', 'wpColorPickerL10n', array());
+			FrameWpf::_()->addScript('admin.filters', $modPath . 'js/admin.woofilters.js', array('wp-color-picker'));
+			FrameWpf::_()->addScript('admin.wp.colorpicker.alhpa.js', WPF_JS_PATH . 'admin.wp.colorpicker.alpha.js', array('wp-color-picker'));
+			FrameWpf::_()->addScript('adminOptionsWpf', WPF_JS_PATH . 'admin.options.js', array(), false, true);
+
+			FrameWpf::_()->addStyle('admin.filters', $modPath . 'css/admin.woofilters.css');
+			
+			FrameWpf::_()->getModule('woofilters')->getView()->addCommonAssets($modPath);
+			FrameWpf::_()->getModule('woofilters')->getView()->addPluginCustomStyles($modPath, true);
+			
+			FrameWpf::_()->addScript('jquery.slider.js.jshashtable', $modPath . 'js/jquery_slider/jshashtable-2.1_src.js');
+			FrameWpf::_()->addScript('jquery.slider.js.numberformatter', $modPath . 'js/jquery_slider/jquery.numberformatter-1.2.3.js');
+			FrameWpf::_()->addScript('jquery.slider.js.dependClass', $modPath . 'js/jquery_slider/jquery.dependClass-0.1.js');
+			FrameWpf::_()->addScript('jquery.slider.js.draggable', $modPath . 'js/jquery_slider/draggable-0.1.js');
+			FrameWpf::_()->addScript('jquery.slider.js', $modPath . 'js/jquery_slider/jquery.slider.js');
+			FrameWpf::_()->addStyle('jquery.slider.css', $modPath . 'css/jquery.slider.min.css');
+			
+			if ( $isPro ) {
+				FrameWpf::_()->getModule('woofilterpro')->addScriptsContent(true, array());
+			}
+			
+			FrameWpf::_()->addStyle('admin.woofilters.elementor', FrameWpf::_()->getModule('woofilters_widget')->getModPath() . 'css/admin.woofilters.elementor.css');
+			FrameWpf::_()->addScript('admin.woofilters.elementor', FrameWpf::_()->getModule('woofilters_widget')->getModPath() . 'js/admin.woofilters.elementor.js', array('admin.filters'), false, true);
+			
+			if ( \Elementor\Plugin::$instance->editor->is_edit_mode() ) {
+				FrameWpf::_()->addJSVar('admin.filters', 'isElementorEditMode', '1');
+			}
+			FrameWpf::_()->addJSVar('admin.filters', 'url', admin_url('admin-ajax.php'));
+			list( $filtersOpts, $filtersSettings ) = $this->getFiltersSettings();
+			FrameWpf::_()->addJSVar('admin.filters', 'filtersSettings', $filtersSettings);
+			FrameWpf::_()->addJSVar('admin.filters', 'wpfNonce', wp_create_nonce('wpf-save-nonce'));
 		}
-		
-		FrameWpf::_()->addStyle('admin.woofilters.elementor', FrameWpf::_()->getModule('woofilters_widget')->getModPath() . 'css/admin.woofilters.elementor.css');
-		FrameWpf::_()->addScript('admin.woofilters.elementor', FrameWpf::_()->getModule('woofilters_widget')->getModPath() . 'js/admin.woofilters.elementor.js', array('admin.filters'), false, true);
-		
-		if ( \Elementor\Plugin::$instance->editor->is_edit_mode() ) {
-			FrameWpf::_()->addJSVar('admin.filters', 'isElementorEditMode', '1');
-		}
-		FrameWpf::_()->addJSVar('admin.filters', 'url', admin_url('admin-ajax.php'));
-		list( $filtersOpts, $filtersSettings ) = $this->getFiltersSettings();
-		FrameWpf::_()->addJSVar('admin.filters', 'filtersSettings', $filtersSettings);
 		
 		if (!$isPro) {
 			static::$adPath = FrameWpf::_()->getModule('woofilters')->getModPath() . 'img/ad/';

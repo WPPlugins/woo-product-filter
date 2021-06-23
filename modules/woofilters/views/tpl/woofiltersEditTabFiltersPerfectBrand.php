@@ -132,6 +132,13 @@ if ($isPro) {
 		<div class="settings-value settings-w100">
 			<?php HtmlWpf::checkboxToggle('f_hide_empty', array()); ?>
 		</div>
+		<div class="settings-value settings-w100" data-parent="f_hide_empty">
+			<div class="settings-value-label">
+				<?php esc_html_e('Same behavior for active filter', 'woo-product-filter'); ?>
+				<i class="fa fa-question woobewoo-tooltip no-tooltip" title="<?php echo esc_attr(__('By default if a value is selected in the filter, items without products will still be displayed (this was done on purpose so that you can quickly switch between items).If the option is enabled, empty elements will be hidden regardless of the filter activity (this also applies to loading via ajax and when reloading the page with the parameters specified in the url).', 'woo-product-filter')); ?>"></i>
+			</div>
+			<?php HtmlWpf::checkboxToggle('f_hide_empty_active', array()); ?>
+		</div>
 	</div>
 </div>
 <div class="row-settings-block">
@@ -255,3 +262,22 @@ if ($isPro) {
 		</div>
 	</div>
 </div>
+<?php
+if ( $isPro ) {
+	DispatcherWpf::doAction( 'addEditTabFilters', 'partEditTabFiltersPerfectBrandDescription' );
+} else {
+	?>
+	<div class="row-settings-block">
+		<div class="settings-block-label settings-w100 col-xs-4 col-sm-3">
+			<?php esc_html_e( 'Display brand description', 'woo-product-filter' ); ?>
+			<i class="fa fa-question woobewoo-tooltip no-tooltip"
+			   title="<?php echo esc_attr__( 'Display brand description before product list', 'woo-product-filter' ); ?>"></i>
+		</div>
+		<div class="settings-block-values settings-w100 col-xs-8 col-sm-9">
+			<div class="settings-value settings-w100">
+				<span class="wpfProLabel"><?php esc_html_e( 'PRO option', 'woo-product-filter' ); ?></span>
+			</div>
+		</div>
+	</div>
+	<?php
+}

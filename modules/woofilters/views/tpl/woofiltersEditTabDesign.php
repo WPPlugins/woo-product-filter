@@ -112,6 +112,22 @@
 		</div>
 		<div class="row row-settings-block">
 			<div class="settings-block-label col-xs-4 col-sm-3">
+				<?php esc_html_e( 'Padding child list', 'woo-product-filter' ); ?>
+			</div>
+			<div class="settings-block-values col-xs-8 col-sm-9">
+				<div class="settings-value">
+					<?php
+					HtmlWpf::text( 'settings[padding_child_list]', array(
+						'value' => isset( $this->settings['settings']['padding_child_list'] ) ? $this->settings['settings']['padding_child_list'] : '',
+						'attrs' => 'class="woobewoo-flat-input woobewoo-number woobewoo-width60"'
+					) );
+					?>
+					<div class="settings-value-label">px</div>
+				</div>
+			</div>
+		</div>
+		<div class="row row-settings-block">
+			<div class="settings-block-label col-xs-4 col-sm-3">
 				<?php esc_html_e('CSS editor', 'woo-product-filter'); ?>
 				<i class="fa fa-question woobewoo-tooltip" title="<?php echo esc_attr__('Custom CSS', 'woo-product-filter'); ?>"></i>
 			</div>

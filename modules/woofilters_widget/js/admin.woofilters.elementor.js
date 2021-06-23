@@ -249,6 +249,7 @@
 				title: filterTitle,
 				duplicateId: typeof duplicateId !== 'undefined' ? duplicateId : ''
 			},
+			appendData: {wpfNonce: window.wpfNonce},
 			onSuccess: function(res) {
 				if (!res.error) {
 					_thisObj.filtersSettings[res.data.filter.id] = res.data.filterSettings;

@@ -57,6 +57,17 @@ ViewWpf::display('woofiltersEditTabCustomTags');
 		</div>
 	</div>
 </div>
+<div class="row-settings-block wpfTypeSwitchable" data-type="mul_dropdown">
+	<div class="settings-block-label settings-w100 col-xs-4 col-sm-3">
+		<?php esc_html_e('Single select mode', 'woo-product-filter'); ?>
+		<i class="fa fa-question woobewoo-tooltip no-tooltip" title="<?php echo esc_attr__('Allow only one item from the list to be selected at a time', 'woo-product-filter'); ?>"></i>
+	</div>
+	<div class="settings-block-values settings-values-w100 col-xs-8 col-sm-9">
+		<div class="settings-value settings-w100">
+			<?php HtmlWpf::checkboxToggle('f_single_select', array()); ?>
+		</div>
+	</div>
+</div>
 <div class="row-settings-block">
 	<div class="settings-block-label settings-w100 col-xs-4 col-sm-3">
 		<?php esc_html_e('Sort by', 'woo-product-filter'); ?>
@@ -115,6 +126,13 @@ ViewWpf::display('woofiltersEditTabCustomTags');
 	<div class="settings-block-values col-xs-8 col-sm-9">
 		<div class="settings-value settings-w100">
 			<?php HtmlWpf::checkboxToggle('f_hide_empty', array()); ?>
+		</div>
+		<div class="settings-value settings-w100" data-parent="f_hide_empty">
+			<div class="settings-value-label">
+				<?php esc_html_e('Same behavior for active filter', 'woo-product-filter'); ?>
+				<i class="fa fa-question woobewoo-tooltip no-tooltip" title="<?php echo esc_attr(__('By default if a value is selected in the filter, items without products will still be displayed (this was done on purpose so that you can quickly switch between items).If the option is enabled, empty elements will be hidden regardless of the filter activity (this also applies to loading via ajax and when reloading the page with the parameters specified in the url).', 'woo-product-filter')); ?>"></i>
+			</div>
+			<?php HtmlWpf::checkboxToggle('f_hide_empty_active', array()); ?>
 		</div>
 	</div>
 </div>

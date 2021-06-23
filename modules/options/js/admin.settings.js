@@ -7,6 +7,7 @@ jQuery(document).ready(function(){
 	jQuery('#wpfSettingsForm').submit(function(){
 		jQuery(this).sendFormWpf({
 			btn: jQuery('#wpfSettingsSaveBtn'),
+			appendData: {wpfNonce: window.wpfNonce},
 
 			onSuccess: function(res) {
 				if(res['messages'][0]) {

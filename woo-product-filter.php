@@ -3,13 +3,13 @@
  * Plugin Name: WooCommerce Product Filter by WooBeWoo
  * Plugin URI: https://woobewoo.com/product/woocommerce-filter/
  * Description: Filter products in your store in most efficient way
- * Version: 1.4.0
+ * Version: 1.5.0
  * Author: WooBeWoo
  * Author URI: https://woobewoo.com/
  * Text Domain: woo-product-filter
  * Domain Path: /languages
  * WC requires at least: 3.4.0
- * WC tested up to: 4.7.1
+ * WC tested up to: 5.4.1
  **/
 /**
  * Base config constants and functions

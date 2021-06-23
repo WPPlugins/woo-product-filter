@@ -3,6 +3,7 @@ class HtmlWpf {
 	public static $categoriesOptions = array();
 	public static $productsOptions = array();
 	public static function echoEscapedHtml( $html ) {
+		remove_all_filters( 'esc_html');
 		add_filter('esc_html', array('HtmlWpf', 'skipHtmlEscape'), 99, 2);
 		echo esc_html($html);
 		remove_filter('esc_html', array('HtmlWpf', 'skipHtmlEscape'), 99, 2);

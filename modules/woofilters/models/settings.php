@@ -30,28 +30,6 @@ class SettingsModelWpf extends ModelWpf {
 		return $settings;
 	}
 
-	// /**
-	//  * Get filters order in filter block
-	//  * Except filters order we have some settings specific to individual filters
-	//  * that we keep in order settings too
-	//  *
-	//  * @param int $filterId
-	//  *
-	//  * @return array
-	//  */
-	public function getOrder( $filterId ) {
-		$order = array();
-		$settings = $this->getSettings($filterId);
-
-		if (!$settings) {
-			return $order;
-		}
-
-		$order = UtilsWpf::jsonDecode($settings['settings']['filters']['order']);
-
-		return $order;
-	}
-
 	/**
 	 * Get filters order in filter block
 	 * Except filters order we have some settings specific to individual filters

@@ -6,6 +6,9 @@
 	.woocommerce-page #main-sidebar-container,
 	.woocommerce-page .theme-page-wrapper,
 	.woocommerce-page #content-area,
+	.theme-jevelin.woocommerce-page .woocomerce-styling,
+	.woocommerce-page .content_wrapper,
+	.woocommerce-page #col-mask,
 	#main-content .content-area
 	{
 		-js-display: flex;
@@ -24,6 +27,9 @@
 	.woocommerce-page .has-one-sidebar > section,
 	.woocommerce-page .theme-content,
 	.woocommerce-page #left-area,
+	.woocommerce-page #content,
+	.woocommerce-page .sections_group,
+	.woocommerce-page .content-box,
 	#main-sidebar-container #main
 	{
 		-webkit-box-ordinal-group: 2;
@@ -36,6 +42,7 @@
 	.woocommerce-page .has-one-sidebar > aside,
 	aside#mk-sidebar,
 	.woocommerce-page #sidebar,
+	.woocommerce-page .sidebar,
 	#main-sidebar-container #sidebar
 	{
 		-webkit-box-ordinal-group: 1;

@@ -139,7 +139,7 @@ class OptionsWpf extends ModuleWpf {
 							'label' => esc_html__(
 							'Move Sidebar To Top For Mobile',
 							'woo-product-filter'),
-							'desc' => esc_html__('Turn on if you want the sidebar to appear above content on mobile devices.', 'woo-product-filter'),
+							'desc' => esc_html__('Turn on if you want the sidebar to appear above content on mobile devices. Some themes do not have blocks required for this option', 'woo-product-filter'),
 							'def' => '0',
 							'html' => 'checkboxHiddenVal'
 						),

@@ -378,7 +378,24 @@ class FrameWpf {
 	public function addScripts() {
 		if (!empty($this->_scripts)) {
 			foreach ($this->_scripts as $s) {
-				wp_enqueue_script($s['handle'], $s['src'], $s['deps'], $s['ver'], $s['in_footer']);
+
+				if ( ! function_exists( 'is_plugin_active' ) ) {
+					require_once ABSPATH . 'wp-admin/includes/plugin.php';
+				}
+
+				$enqueue = true;
+
+				// if the oxygen plugin is activated then check if the script is already registered
+				if ( is_plugin_active( 'oxygen/functions.php' ) && 'jquery-ui-autocomplete' === $s['handle'] ) {
+					$wp_scripts = wp_scripts();
+					if ( isset( $wp_scripts->registered[ $s['handle'] ] ) ) {
+						$enqueue = false;
+					}
+				}
+
+				if ( $enqueue ) {
+					wp_enqueue_script( $s['handle'], $s['src'], $s['deps'], $s['ver'], $s['in_footer'] );
+				}
 
 				if ($s['vars'] || isset($this->_scriptsVars[$s['handle']])) {
 					$vars = array();
@@ -400,7 +417,12 @@ class FrameWpf {
 	}
 	public function addJSVar( $script, $name, $val ) {
 		if ($this->_scriptsInitialized) {
-			wp_localize_script($script, $name, $val);
+			if ( is_array( $val ) ) {
+				wp_localize_script( $script, $name, $val );
+			} else {
+				$code = "var {$name} = '{$val}';";
+				wp_add_inline_script( $script, $code, 'before' );
+			}
 		} else {
 			$this->_scriptsVars[$script][$name] = $val;
 		}
