@@ -27,6 +27,7 @@
 <?php
 if ($isPro) {
 	DispatcherWpf::doAction( 'addEditTabFilters', 'partEditTabFiltersSelectDefaultId');
+	DispatcherWpf::doAction( 'addEditTabFilters', 'partEditTabFiltersMultiSelect');
 }
 ?>
 <div class="row-settings-block wpfTypeSwitchable" data-not-type="buttons">

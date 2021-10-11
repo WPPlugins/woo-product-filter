@@ -92,6 +92,22 @@
 			</div>
 		</div>
 
+		<div class="row row-settings-block">
+			<div class="settings-block-label col-xs-4 col-lg-3">
+				<?php esc_html_e( 'Display on pages apply for shortcode', 'woo-product-filter' ); ?>
+				<i class="fa fa-question woobewoo-tooltip" title="<?php echo esc_attr( __( 'By default, the filter added by the shortcode is displayed everywhere. This option allows you to restrict the display to only those selected in "Display on pages"', 'woo-product-filter' ) ); ?>"></i>
+			</div>
+			<div class="settings-block-values col-xs-8 col-lg-9">
+				<div class="settings-value settings-w100">
+					<?php
+					HtmlWpf::checkboxToggle( 'settings[display_on_page_shortcode]', array(
+						'checked' => $this->getFilterSetting( $this->settings['settings'], 'display_on_page_shortcode', false )
+					) );
+					?>
+				</div>
+			</div>
+		</div>
+
 		<?php
 		if ($isPro) {
 			DispatcherWpf::doAction('addEditTabDesign', 'partEditTabOptionsMain', $this->settings);
@@ -296,6 +312,21 @@
 				</div>
 			</div>
 		</div>
+		<div class="row row-settings-block <?php echo esc_attr( $hiddenStyle ); ?>" data-parent="settings[enable_ajax]">
+			<div class="settings-block-label col-xs-4 col-lg-3">
+				<?php esc_html_e( 'Don\'t use shortcode settings', 'woo-product-filter' ); ?>
+				<i class="fa fa-question woobewoo-tooltip" title="<?php echo esc_attr( __( 'Do not use shortcut settings on standard WooCommers pages' ) ); ?>"></i>
+			</div>
+			<div class="settings-block-values col-xs-8 col-lg-9">
+				<div class="settings-value settings-w100">
+					<?php
+					HtmlWpf::checkboxToggle( 'settings[do_not_use_shortcut]', array(
+						'checked' => ( isset( $this->settings['settings']['do_not_use_shortcut'] ) ? (int) $this->settings['settings']['do_not_use_shortcut'] : '' )
+					) );
+					?>
+				</div>
+			</div>
+		</div>
 
 	</div>
 	<div class="col-xs-12 sub-tab-content" id="sub-tab-options-buttons">
@@ -306,7 +337,7 @@
 			$settingValue = ( isset($this->settings['settings']['show_filtering_button']) ? (int) $this->settings['settings']['show_filtering_button'] : 1 );
 			$hiddenStyle = $settingValue ? '' : 'wpfHidden';
 		?>
-		<div class="row row-settings-block">
+		<div class="row row-settings-block wpfTypeSwitchable">
 			<div class="settings-block-label col-xs-4 col-lg-3">
 				<?php esc_html_e('Filter activation type', 'woo-product-filter'); ?>
 				<i class="fa fa-question woobewoo-tooltip" title="<?php echo esc_attr(__('If "Filtering button" option was selected, the "Filter" button appears at the page. It allows users to set all necessary filter parameters before starting the filtering. If "Auto filtering" option was selected, filtering starts as soon as filter elements change and the data reloads automatically. ', 'woo-product-filter') . ' <a href="https://woobewoo.com/documentation/button-options/" target="_blank">' . __('Learn More', 'woo-product-filter') . '</a>.'); ?>"></i>
@@ -331,6 +362,20 @@
 							'attrs' => 'class="woobewoo-flat-input"'
 						));
 						?>
+				</div>
+				<?php
+				$settingValue = ( isset( $this->settings['settings']['auto_update_filter'] ) ? (int) $this->settings['settings']['auto_update_filter'] : '' );
+				?>
+
+
+				<div class="settings-value settings-w50 <?php echo esc_attr( $hiddenStyle ); ?>" data-select="settings[show_filtering_button]" data-select-value="1" data-parent-switch="settings[show_filtering_button]">
+					<?php esc_html_e( 'Automatically update the filter', 'woo-product-filter' ); ?>
+					<i class="fa fa-question woobewoo-tooltip" title="<?php echo esc_attr( __( 'When you select one filter element, the rest of the elements will be updated based on its', 'woo-product-filter' ) ); ?>"></i>
+					<?php
+					HtmlWpf::checkboxToggle( 'settings[auto_update_filter]', array(
+						'checked' => $settingValue
+					) );
+					?>
 				</div>
 			</div>
 		</div>
@@ -557,6 +602,40 @@
 			</div>
 		</div>
 		<?php 
+		if (FrameWpf::_()->proVersionCompare('1.4.8')) {
+			$settingValue = ( isset($this->settings['settings']['filtering_by_variations']) ? (int) $this->settings['settings']['filtering_by_variations'] : '' );
+			$hiddenStyle = $settingValue ? '' : 'wpfHidden';
+			?>
+			<div class="row row-settings-block">
+				<div class="settings-block-label col-xs-4 col-sm-3">
+					<?php esc_html_e('Filtering by variations attributes', 'woo-product-filter'); ?>
+					<i class="fa fa-question woobewoo-tooltip" title="<?php echo esc_attr__('After filtration will be display products with variations, what have filtered attributes', 'woo-product-filter'); ?>"></i>
+				</div>
+				<div class="settings-block-values settings-values-w100 col-xs-8 col-sm-9">
+					<div class="settings-value settings-w100">
+						<?php
+						HtmlWpf::checkboxToggle('settings[filtering_by_variations]', array(
+							'checked' => $settingValue
+						));
+						?>
+					</div>
+					<?php if ($isPro) {	?>
+						<div class="settings-value settings-w100 <?php echo esc_attr($hiddenStyle); ?>"  data-parent="settings[filtering_by_variations]">
+							<div class="settings-value-label">
+								<?php esc_html_e('Display variations instead of variable product', 'woo-product-filter'); ?>
+								<i class="fa fa-question woobewoo-tooltip" title="<?php echo esc_attr__('After filtration by attributes will be displayed product variation instead of main variable product', 'woo-product-filter'); ?>"></i>
+							</div>
+							<?php
+							HtmlWpf::checkboxToggle('settings[display_product_variations]', array(
+								'checked' => ( isset($this->settings['settings']['display_product_variations']) ? (int) $this->settings['settings']['display_product_variations'] : '' )
+							));
+							?>
+						</div>
+					<?php } ?>
+				</div>
+			</div>
+			<?php 
+		}
 		if ($isPro) {
 			DispatcherWpf::doAction('addEditTabDesign', 'partEditTabOptionsContent', $this->settings, $this->filter['id']);
 		} else { 

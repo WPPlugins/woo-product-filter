@@ -19,6 +19,7 @@ class FrameWpf {
 	private $_scriptsVars = array();
 	private $_mod = '';
 	private $_action = '';
+	private $_proVersion = null;
 	/**
 	 * Object with result of executing non-ajax module request
 	 */
@@ -132,7 +133,9 @@ class FrameWpf {
 		register_deactivation_hook(WPF_DIR . DS . WPF_MAIN_FILE, array( 'UtilsWpf', 'deactivatePlugin' ) );
 
 		add_action('init', array($this, 'connectLang'));
+		add_filter('the_content', array('WoofiltersWpf', 'getProductsShortcode'), -99999);
 	}
+
 	public function connectLang() {
 		global $langOK;
 		$langOK = load_plugin_textdomain('woo-product-filter', false, WPF_PLUG_NAME . '/languages/');
@@ -373,7 +376,7 @@ class FrameWpf {
 		}
 	}
 	/**
-	 * Add all scripts from _scripts array to worwpfess
+	 * Add all scripts from _scripts array to wordpress
 	 */
 	public function addScripts() {
 		if (!empty($this->_scripts)) {
@@ -503,5 +506,21 @@ class FrameWpf {
 	}
 	public function isPro() {
 		return $this->moduleExists('license') && $this->getModule('license') && $this->getModule('access');
+	}
+
+	public function proVersionCompare( $requires, $compare = '>', $notPro = true ) {
+		if ( is_null( $this->_proVersion ) ) {
+			if ( $this->isPro() && function_exists( 'getProPlugFullPathWpf' ) ) {
+				if ( ! function_exists( 'get_plugin_data' ) ) {
+					require_once( ABSPATH . 'wp-admin/includes/plugin.php' );
+				}
+				$plugin_data       = get_file_data( getProPlugFullPathWpf(), array( 'Version' => 'Version' ) );
+				$this->_proVersion = $plugin_data['Version'];
+			} else {
+				$this->_proVersion = false;
+			}
+		}
+
+		return ( ( $notPro && false === $this->_proVersion ) || version_compare( $this->_proVersion, $requires, $compare ) );
 	}
 }

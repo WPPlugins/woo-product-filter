@@ -102,8 +102,11 @@
 	margin-left: 0px;
 	margin-bottom: 0px;
 }
-.wpfValue{
+.wpfValue {
 	padding-left: 5px !important;
+}
+.wpfFilterWrapper[data-filter-type="wpfPriceRange"] .wpfValue {
+	padding-left: 10px !important;
 }
 .wpfFilterTaxImgWrapper {
 	display: inline-block;
@@ -275,9 +278,12 @@
 .wpfFilterWrapper ul li::before {
   display:none !important;
 }
+.wpfFilterWrapper ul li {
+	width: auto !important;
+}
 .wpfFilterWrapper ul:not(.wpfButtonsFilter) li {
-  padding-left: 0px !important;
-  margin-left: 0px !important;
+    padding-left: 0px !important;
+    margin-left: 0px !important;
 }
 .rtl .wpfFilterWrapper ul:not(.wpfButtonsFilter) li {
   padding-right: 0px !important;
@@ -346,6 +352,9 @@
 .wpfFilterContent {
     width: 100%;
     box-sizing: border-box;
+}
+.wpfFilterContent ul input[type="checkbox"] {
+    appearance: auto !important;
 }
 .wpfBlockAnimated {
 	overflow: hidden;

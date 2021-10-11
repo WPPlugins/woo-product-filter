@@ -9,7 +9,7 @@
 	function AdminPage() {
 		this.$obj = this;
 		this.$allowMultipleFilters = ['wpfAttribute', 'wpfBrand', 'wpfCustomMeta'];
-		this.$multiSelectFields = ['f_mlist[]'];
+		this.$multiSelectFields = ['f_mlist[]', 'f_cglist[][]'];
 		this.$noOptionsFilters = [''];
 		this.filtersSettings = [];
 		return this.$obj;
@@ -412,6 +412,15 @@
 		if (_thisObj.isElementorEditMode) {
 			settingsValues.find('input[type="checkbox"],select').trigger('wpf-change');
 		}
+
+		// remove unnecessary levels for brands
+		jQuery('div[data-filter="wpfBrand"] div[data-parent="f_custom_tags"]').each(function () {
+			var name  = jQuery('select', this).attr('name');
+			let level = /.*?(\d+)]$/.exec(name);
+			if (level !== null && level[1] > 1) {
+				jQuery(this).hide();
+			}
+		});
 	});
 
 	AdminPage.prototype.getPreviewAjax = (function (wait) {
@@ -468,6 +477,7 @@
 
 		jQuery('document').ready(function(){
 			jQuery(".chosen-choices").sortable();
+			jQuery('.color-group').trigger('color-group');
 		});
 
 
@@ -668,6 +678,16 @@
 			}
 		});
 
+		// resets the checkboxes if the value 0 is selected
+		jQuery('.wpfFiltersTabContents').on('change', '.wpfTypeSwitchable select', function (e) {
+			var el = $(this),
+				name = el.attr('name');
+			parent = el.closest('.wpfTypeSwitchable');
+			if (el.val() === "0") {
+				parent.find('div[data-parent-switch="' + name + '"] input[type="checkbox"]').prop('checked', false);
+			}
+		});
+
 		jQuery('.wpfFiltersBlock').on('change wpf-change', 'select[name="f_frontend_type"]', function(e){
 			e.preventDefault();
 			var el = $(this),
@@ -701,6 +721,10 @@
 			if(el.hasClass('wpfWithProAd')) {
 				filter.find('.wpfFilterTypePro').addClass('wpfHidden');
 				filter.find('.wpfFilterTypePro[data-type="'+value+'"]').removeClass('wpfHidden');
+			}
+
+			if (value==='colors') {
+				jQuery('.color-group', filter).trigger('color-group');
 			}
 		});
 
@@ -740,7 +764,89 @@
 			jQuery('.wpfAutomaticOrByHand').not('[data-value="'+_this.closest('.wpfAutomaticOrByHand').attr('data-value')+'"]').find('input').prop('checked', !checked);
 			jQuery('.wpfAutomaticOrByHand input[type="checkbox"]').trigger('wpf-change');
 		});
+
+		jQuery('.wpfFiltersBlock').on('color-group', '.color-group', function () {
+			var colorGroup = jQuery(this),
+				filterBlock = colorGroup.closest('.wpfFilter'),
+				frontendType = filterBlock.find('select[name="f_frontend_type"]').val();
+			if (frontendType !== 'colors') return;
+			var attrSlug = filterBlock.find('select[name="f_list"]').val();
+			if (attrSlug === '0') return;
+
+			try {
+				var filters = JSON.parse(jQuery('input[name="settings[filters][order]"]').val()),
+					terms = JSON.parse(jQuery('.wpfAttributesTerms input[name="attr-' + attrSlug + '"]').val());
+			} catch (e) {
+				return;
+			}
+			var	option = '',
+				li = '',
+			    settings = [],
+				cgIndex = null;
+
+			// display all attributes
+			jQuery.each(terms, function (i, v) {
+				option +='<option value="' + i + '">' + v + '</option>';
+			});
+			jQuery.each(terms, function (i, v) {
+				li += '<li><div class="settings-value woobewoo-width120">' + v + '</div><select multiple="multiple" data-id="' + i + '" name="f_cglist[' + i + '][]">' + option + '</select></li>';
+			});
+			colorGroup.html('<ul>' + li + '</ul>');
+
+			// removing ourselves from the selection list
+			jQuery('select', colorGroup).each(function () {
+				jQuery('option[value="' + jQuery(this).data('id') + '"]', this).hide();
+			});
+
+			// apply the saved state
+			jQuery.each(filters, function (i, v) {
+				if (v.uniqId === filterBlock.data('uniq-id')) {
+					jQuery.each(v.settings, function (i, v) {
+						cgIndex = i.match(/^f_cglist\[(\d+)\]/);
+						if ( cgIndex !== null && typeof cgIndex[1] !== 'undefined' && v!=='') {
+							var selectedArr = v.split(',');
+							jQuery.each(selectedArr, function (i, v) {
+								var select = jQuery('select[name="f_cglist[' + cgIndex[1] + '][]"]', colorGroup);
+								select.find("option[value='" + v + "']").prop("selected", true);
+								jQuery('select[name="f_cglist[' + v + '][]"]', colorGroup).closest('li').hide();
+							});
+							jQuery('select option[value="' + cgIndex[1] + '"]', colorGroup).hide();
+						}
+					});
+				}
+			});
+
+			// initialization and reaction to changes in selection
+			jQuery('select', colorGroup).chosen({width: "95%"}).change(function (e, action) {
+
+				if (action.selected !== undefined) {
+					jQuery('select[name="f_cglist[' + action.selected + '][]"]', colorGroup).closest('li').hide();
+					jQuery('select option[value="' + jQuery(this).data('id') + '"]', colorGroup).hide();
+					jQuery('select', colorGroup).trigger("chosen:updated");
+				}
+
+				if (action.deselected !== undefined) {
+					var selectedFromOthers = false;
+					jQuery('select', colorGroup).each(function () {
+						if (jQuery(this).val().includes(action.deselected)) {
+							selectedFromOthers = true;
+						}
+					});
+					if (!selectedFromOthers) {
+						jQuery('select[name="f_cglist[' + action.deselected + '][]"]', colorGroup).closest('li').show();
+					}
+
+					if (jQuery(this).val().length === 0) {
+						jQuery('select option[value="' + jQuery(this).data('id') + '"]', colorGroup).show();
+						jQuery('select', colorGroup).trigger("chosen:updated");
+					}
+				}
+			});
+
+		});
+
 	});
+
 
 	AdminPage.prototype.setAttrTerms = (function(mlist, slug){
 		var _this = this,
@@ -825,6 +931,9 @@
 
 		// temporarily disabled for custom meta field
 		var	frontendType = _this.closest('.wpfFilter').find('select[name="f_frontend_type"]');
+		if (frontendType.val() === 'colors') {
+			jQuery('.color-group', _this.closest('.wpfFilter')).trigger('color-group');
+		}
 		if (attrSlug === 'custom_meta_field_check' ) {
 			if (event === 'change') {
 				frontendType.val(frontendType.find('option:first').val());
@@ -1036,7 +1145,8 @@
 						items[elm.name] = elm.checked;
 					}
 				}else if(elm.type === 'select-multiple'){
-					if( _this.$multiSelectFields.includes(elm.name) ){
+					var elmNameClear = elm.name.replace(/\[(\d+)\]/g, "[]");
+					if( _this.$multiSelectFields.includes(elmNameClear) ){
 						//add more filter for this type
 						var arrayValues = $elm.getSelectionOrder();
 						if(arrayValues){

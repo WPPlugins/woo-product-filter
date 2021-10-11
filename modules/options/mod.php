@@ -143,6 +143,14 @@ class OptionsWpf extends ModuleWpf {
 							'def' => '0',
 							'html' => 'checkboxHiddenVal'
 						),
+						'not_found_products_message' => array(
+							'label' => esc_html__(
+							'Display a message about not found products',
+							'woo-product-filter'),
+							'desc' => esc_html__('If no products were found, display a message about it', 'woo-product-filter'),
+							'def' => '0',
+							'html' => 'checkboxHiddenVal'
+						),
 					),
 				),
 			));

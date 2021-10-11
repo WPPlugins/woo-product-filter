@@ -116,6 +116,7 @@
     left: 3px;
     top: 7px;
 }
+
 .ms-options-wrap > .ms-options > ul {
     margin-top:0px;
 }
@@ -130,4 +131,7 @@
     border-top-color: #666;
     margin-top: -3px;
     border-top-width: 6px;
+}
+.ms-options-wrap + .select2-container {
+    display: none !important;
 }

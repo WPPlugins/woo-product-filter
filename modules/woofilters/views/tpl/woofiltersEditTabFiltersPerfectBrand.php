@@ -10,13 +10,18 @@
 		<div class="settings-value settings-w100">
 			<?php 
 				HtmlWpf::selectbox('f_frontend_type', array(
-					'options' => array('list' => 'Radiobuttons list (single select)', 'dropdown' => 'Dropdown (single select)', 'multi' => 'Checkbox list (multiple select)' . $labelPro, 'buttons' => 'Buttons' . $labelPro, 'text' => 'Text' . $labelPro),
+					'options' => array('list' => 'Radiobuttons list (single select)', 'dropdown' => 'Dropdown (single select)', 'mul_dropdown' => 'Multiple Dropdown', 'multi' => 'Checkbox list (multiple select)' . $labelPro, 'buttons' => 'Buttons' . $labelPro, 'text' => 'Text' . $labelPro),
 					'attrs' => 'class="woobewoo-flat-input"'
 				));
 				?>
 		</div>
 	</div>
 </div>
+<?php
+if ($isPro) {
+	DispatcherWpf::doAction( 'addEditTabFilters', 'partEditTabFiltersMultiSelect');
+}
+?>
 <div class="row-settings-block">
 	<div class="settings-block-label col-xs-4 col-sm-3 wpfTypeSwitchable" data-not-type="buttons">
 		<?php esc_html_e('Show hierarchical', 'woo-product-filter'); ?>

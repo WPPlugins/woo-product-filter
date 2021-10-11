@@ -12,6 +12,7 @@
 				HtmlWpf::selectbox('f_frontend_type', array(
 					'options' => array(
 						'dropdown' => 'Dropdown (single select)',
+						'mul_dropdown' => 'Stylized Dropdown' . $labelPro,
 						'radio' => 'Radiobuttons list (single select)',
 					),
 					'attrs' => 'class="woobewoo-flat-input"'

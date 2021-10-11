@@ -43,6 +43,15 @@ class WoofiltersControllerWpf extends ControllerWpf {
 	}
 
 	public function save() {
+
+		if ( is_plugin_active( 'litespeed-cache/litespeed-cache.php' ) ) {
+			do_action( 'litespeed_purge_all' );
+		}
+
+		if ( is_plugin_active( 'wp-rocket/wp-rocket.php' ) && function_exists( 'rocket_clean_domain' ) ) {
+			rocket_clean_domain();
+		}
+
 		check_ajax_referer('wpf-save-nonce', 'wpfNonce');
 		if (!current_user_can('manage_options')) {
 			wp_die();
@@ -195,22 +204,28 @@ class WoofiltersControllerWpf extends ControllerWpf {
 
 		$calcParentCategory = null;
 		$showProducts = true;
-		if ($shopPageId == $currentPageId) {
-			$pageDisplay = get_option('woocommerce_shop_page_display', '');
-			if ( 'subcategories' == $pageDisplay || 'both' == $pageDisplay ) {
-				$calcParentCategory = 0;
-				if ('subcategories' == $pageDisplay) {
-					$showProducts = false;
+		if ( !isset($parts['query']) || '' === $parts['query'] || 'wpf_fbv=1' === $parts['query']) {
+			if ( $shopPageId == $currentPageId ) {
+				$pageDisplay = get_option( 'woocommerce_shop_page_display', '' );
+				if ( 'subcategories' == $pageDisplay || 'both' == $pageDisplay ) {
+					$calcParentCategory = 0;
+					if ( 'subcategories' == $pageDisplay ) {
+						$showProducts = false;
+					}
 				}
-			}
-		} else if ($categoryPageId) {
-			$archiveDisplay = get_option('woocommerce_category_archive_display', '');
-			$termProductCategory = get_term_by('id', $categoryPageId, 'product_cat');
+			} elseif ( $categoryPageId ) {
+				$archiveDisplay = get_term_meta( $categoryPageId, 'display_type', true );
+				if ( '' === $archiveDisplay ) {
+					$archiveDisplay = get_option( 'woocommerce_category_archive_display', '' );
+				}
 
-			if ( $termProductCategory && ( 'subcategories' == $archiveDisplay || 'both' == $archiveDisplay ) ) {
-				$calcParentCategory = $termProductCategory->term_id;
-				if ('subcategories' == $archiveDisplay) {
-					$showProducts = false;
+				$termProductCategory = get_term_by( 'id', $categoryPageId, 'product_cat' );
+
+				if ( $termProductCategory && ( 'subcategories' === $archiveDisplay || 'both' === $archiveDisplay ) ) {
+					$calcParentCategory = $termProductCategory->term_id;
+					if ( 'subcategories' === $archiveDisplay ) {
+						$showProducts = false;
+					}
 				}
 			}
 		}
@@ -233,7 +248,11 @@ class WoofiltersControllerWpf extends ControllerWpf {
 		if (!$recount) {
 			$taxonomies['count'] = array();
 		}
-		$args = DispatcherWpf::applyFilters('beforeFilterExistsTerms', $args, $filterSettings, $urlQuery);
+		if (FrameWpf::_()->proVersionCompare('1.4.8')) {
+			$args = $module->addBeforeFiltersFrontendArgs($args, $filterSettings, $urlQuery);
+		} else {
+			$args = DispatcherWpf::applyFilters('beforeFilterExistsTerms', $args, $filterSettings, $urlQuery);
+		}
 		$filterItems = $module->getFilterExistsItems($args, $taxonomies, $calcParentCategory, false, $generalSettings, true , $filterSettings);
 		if (false !== $filterItems) {
 			$jscript .=	'<script type="text/javascript">wpfShowHideFiltersAtts(' . json_encode($filterItems['exists']) . ', ' . json_encode($filterItems['existsUsers']) . ');</script>';
@@ -265,7 +284,11 @@ class WoofiltersControllerWpf extends ControllerWpf {
 			if ( $showProducts || empty($categoryHtml) ) {
 				
 				//get products
-				$loop = new WP_Query(DispatcherWpf::applyFilters('beforeFiltersFrontendArgs', $args, $filterSettings));
+				if (FrameWpf::_()->proVersionCompare('1.4.8')) {
+					$loop = new WP_Query($module->addBeforeFiltersFrontendArgs($args, $filterSettings));
+				} else {
+					$loop = new WP_Query(DispatcherWpf::applyFilters('beforeFiltersFrontendArgs', $args, $filterSettings));
+				}
 				$loopFoundPost = $loop->found_posts;
 				if ($loop->have_posts()) {
 					ob_start();
@@ -319,7 +342,7 @@ class WoofiltersControllerWpf extends ControllerWpf {
 				$fullBaseUrl .= ( strpos($fullBaseUrl, '?') === false ? '?' : '&' ) . $paginateBase . '=%#%';
 			}
 
-			$total = ceil($loopFoundPost / $queryvars['posts_per_page']);
+			$total = ceil( $loopFoundPost / $queryvars['posts_per_page'] ) ;
 			//after filtering we always start from 1 page
 			$args = array(
 				'base'         => $fullBaseUrl,
@@ -525,7 +548,12 @@ class WoofiltersControllerWpf extends ControllerWpf {
 					'include_children' => true
 				);
 			} elseif ($queryvars['vendors']) {
-				$args['author'] = $queryvars['vendors'];
+				$author = preg_replace( '|[^0-9,-]|', '', $queryvars['vendors'] );
+				if ( ! empty( $author ) ) {
+					$args['author'] = $queryvars['vendors'];
+				} else {
+					$args['author_name'] = $queryvars['vendors'];
+				}
 			} elseif (is_array($queryvars['tax_page'])) {
 				$args['tax_query'][] = array(
 					'taxonomy' => $queryvars['tax_page']['taxonomy'],
@@ -687,9 +715,8 @@ class WoofiltersControllerWpf extends ControllerWpf {
 						}
 						break;
 					case 'wpfAuthor':
-						$authorId = $setting['settings'][0];
-						if ($authorId) {
-							$args['author'] = $authorId;
+						if ( isset( $setting['settings'][0] ) && '' !== $setting['settings'][0] ) {
+							$args['author__in'] = $setting['settings'];
 						}
 						break;
 					case 'wpfFeatured':

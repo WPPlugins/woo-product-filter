@@ -1,4 +1,4 @@
-<div class="row-settings-block">
+<div class="row-settings-block" data-parent="f_list" data-no-values="custom_local_attribute_check" >
 	<div class="settings-block-label col-xs-4 col-sm-3">
 		<?php esc_html_e('Use Custom tags', 'woo-product-filter'); ?>
 		<i class="fa fa-question woobewoo-tooltip no-tooltip" title="<?php echo esc_attr(__('Choose tags for filter titles. Any settings you leave blank will default .', 'woo-product-filter') . ' <a href="https://woobewoo.com/documentation/product-tags/" target="_blank">' . __('Learn More', 'woo-product-filter') . '</a>.'); ?>"></i>

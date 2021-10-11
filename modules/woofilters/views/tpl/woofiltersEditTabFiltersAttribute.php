@@ -7,6 +7,7 @@
 		<div class="settings-value settings-w100">
 			<?php
 			$attrDisplay['custom_meta_field_check'] = 'Custom meta field' . $labelPro;
+			$attrDisplay['custom_local_attribute_check'] = 'Custom product attribute' . $labelPro;
 			HtmlWpf::selectbox( 'f_list', array(
 				'options' => $attrDisplay,
 				'attrs'   => 'class="woobewoo-flat-input"'
@@ -53,6 +54,7 @@ $attributesTypes = array(
 </div>
 <?php
 if ($isPro) {
+	DispatcherWpf::doAction( 'addEditTabFilters', 'partEditTabFiltersMultiSelect' );
 	DispatcherWpf::doAction('addEditTabFilters', 'partEditTabFiltersAttributeColors');
 } else {
 	foreach ($attributesTypes as $key => $value) {
@@ -103,19 +105,7 @@ ViewWpf::display('woofiltersEditTabCustomTags');
 		</div>
 	</div>
 </div>
-<div class="row-settings-block wpfTypeSwitchable" data-type="mul_dropdown">
-	<div class="settings-block-label settings-w100 col-xs-4 col-sm-3">
-		<?php esc_html_e( 'Single select mode', 'woo-product-filter' ); ?>
-		<i class="fa fa-question woobewoo-tooltip no-tooltip"
-		   title="<?php echo esc_attr__( 'Allow only one item from the list to be selected at a time', 'woo-product-filter' ); ?>"></i>
-	</div>
-	<div class="settings-block-values settings-values-w100 col-xs-8 col-sm-9">
-		<div class="settings-value settings-w100">
-			<?php HtmlWpf::checkboxToggle( 'f_single_select', array() ); ?>
-		</div>
-	</div>
-</div>
-<div class="row-settings-block" data-parent="f_list" data-no-values="custom_meta_field_check">
+<div class="row-settings-block" data-parent="f_list" data-no-values="custom_meta_field_check custom_local_attribute_check">
 	<div class="settings-block-label col-xs-4 col-sm-3">
 		<?php esc_html_e('Order by custom', 'woo-product-filter'); ?>
 		<i class="fa fa-question woobewoo-tooltip no-tooltip" title="<?php echo esc_attr(__(' Attributes are displayed according to the order of their selection in the input fields  .', 'woo-product-filter') . ' <a href="https://woobewoo.com/documentation/attribute-filter-settings/" target="_blank">' . __('Learn More', 'woo-product-filter') . '</a>.'); ?>"></i>
@@ -126,7 +116,7 @@ ViewWpf::display('woofiltersEditTabCustomTags');
 		</div>
 	</div>
 </div>
-<div class="row-settings-block" data-parent="f_list" data-no-values="custom_meta_field_check">
+<div class="row-settings-block" data-parent="f_list" data-no-values="custom_meta_field_check custom_local_attribute_check">
 	<div class="settings-block-label col-xs-4 col-sm-3">
 		<?php esc_html_e('Hide attributes without products', 'woo-product-filter'); ?>
 		<i class="fa fa-question woobewoo-tooltip no-tooltip" title="<?php echo esc_attr__('Hide attributes without products.', 'woo-product-filter'); ?>"></i>
@@ -155,7 +145,7 @@ ViewWpf::display('woofiltersEditTabCustomTags');
 		</div>
 	</div>
 </div>
-<div class="row-settings-block wpfHidden" data-parent="f_list" data-no-values="custom_meta_field_check">
+<div class="row-settings-block wpfHidden" data-parent="f_list" data-no-values="custom_meta_field_check custom_local_attribute_check">
 	<div class="settings-block-label settings-w100 col-xs-4 col-sm-3">
 		<?php esc_html_e('Attributes', 'woo-product-filter'); ?>
 		<i class="fa fa-question woobewoo-tooltip no-tooltip" title="<?php echo esc_attr(__(' Select attributes to be displayed on site from the list. If you want to select several attributes, hold the "Shift" button and click on names. Or you can hold "Ctrl" and click on names. Press "Ctrl" + "a" for checking all names .', 'woo-product-filter') . ' <a href="https://woobewoo.com/documentation/attribute-filter-settings/" target="_blank">' . __('Learn More', 'woo-product-filter') . '</a>.'); ?>"></i>
@@ -170,7 +160,7 @@ ViewWpf::display('woofiltersEditTabCustomTags');
 		</div>
 	</div>
 </div>
-<div class="row-settings-block" data-parent="f_list" data-no-values="custom_meta_field_check">
+<div class="row-settings-block" data-parent="f_list" data-no-values="custom_meta_field_check custom_local_attribute_check">
 	<div class="settings-block-label col-xs-4 col-sm-3">
 		<?php esc_html_e('Make selected attributes as default', 'woo-product-filter'); ?>
 		<i class="fa fa-question woobewoo-tooltip no-tooltip" title="<?php echo esc_attr(__(' Selected attributes will be marked as default  .', 'woo-product-filter') . ' <a href="https://woobewoo.com/documentation/attribute-filter-settings/" target="_blank">' . __('Learn More', 'woo-product-filter') . '</a>.'); ?>"></i>
@@ -181,7 +171,7 @@ ViewWpf::display('woofiltersEditTabCustomTags');
 		</div>
 	</div>
 </div>
-<div class="row-settings-block" data-parent="f_list" data-no-values="custom_meta_field_check">
+<div class="row-settings-block" data-parent="f_list" data-no-values="custom_meta_field_check custom_local_attribute_check">
 	<div class="settings-block-label col-xs-4 col-sm-3">
 		<?php esc_html_e('Logic', 'woo-product-filter'); ?>
 	</div>
@@ -225,7 +215,7 @@ ViewWpf::display('woofiltersEditTabCustomTags');
 		<?php } ?>
 	</div>
 </div>
-<div class="row-settings-block wpfTypeSwitchable" data-type="list radio" data-parent="f_list" data-no-values="custom_meta_field_check">
+<div class="row-settings-block wpfTypeSwitchable" data-type="list radio" data-parent="f_list" data-no-values="custom_meta_field_check custom_local_attribute_check">
 	<div class="settings-block-label col-xs-4 col-sm-3">
 		<?php esc_html_e('Show search', 'woo-product-filter'); ?>
 		<i class="fa fa-question woobewoo-tooltip no-tooltip" title="<?php echo esc_attr__('Show search.', 'woo-product-filter'); ?>"></i>
@@ -243,7 +233,7 @@ ViewWpf::display('woofiltersEditTabCustomTags');
 		<?php DispatcherWpf::doAction('addEditTabFilters', 'partEditTabFiltersSearchList'); ?>
 	</div>
 </div>
-<div class="row-settings-block" data-parent="f_list" data-no-values="custom_meta_field_check">
+<div class="row-settings-block" data-parent="f_list" data-no-values="custom_meta_field_check custom_local_attribute_check">
 	<div class="settings-block-label col-xs-4 col-sm-3">
 		<?php esc_html_e('Always display all attributes', 'woo-product-filter'); ?>
 		<i class="fa fa-question woobewoo-tooltip no-tooltip" title="<?php echo esc_attr(__(' If checked, the entire list of attributes will always be visible, otherwise only available for filtered items  .', 'woo-product-filter') . ' <a href="https://woobewoo.com/documentation/attribute-filter-settings/" target="_blank">' . __('Learn More', 'woo-product-filter') . '</a>.'); ?>"></i>

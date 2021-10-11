@@ -3,15 +3,15 @@ Contributors: woobewoo
 Donate link: https://woobewoo.com/product/woocommerce-filter/
 Tags: product filter, woocommerce product filter, shop filter, e-commerce filter, woocommerce filter, product, filter 
 Requires at least: 3.4.0
-Tested up to: 5.7
-Stable tag: 1.5.0
+Tested up to: 5.8
+Stable tag: 1.5.8
 
 Filter products by categories, attributes, prices, and more. 100% Elementor Compatibility. Shoppers easily find products with WooCommerce Product Filter
 
 == Description ==
 [WooCommerce Product Filter plugin](https://woobewoo.com/plugins/woocommerce-filter/?utm_source=wordpress&utm_medium=description&utm_campaign=filter "WooCommerce Product Filter plugin") allows customers to filter your products/items by price, categories, tags, taxonomy, and attributes. Each filter criteria customizable, giving you maximum control.
 100% Elementor Compatibility
-
+ 
 = WooCommerce Product Filter Main Features =
 
 **[Filters by any criteria](https://woobewoo.com/feature/filters-by-price-price-range-sort-categories-tags-and-attributes?utm_source=wordpress&utm_medium=criteria&utm_campaign=filter "Filters by any criteria")**
@@ -143,11 +143,96 @@ If none of this advice helps you, contact us via [support form on our website](h
 = WooCommerce Product Filter plugin is not available in my language. What shall I do? =
 You may help us translate the plugin into your language and get the PRO version of the plugin for free as soon as it is released. If this method seems to be too complicated, please send us a request and we will let you know as soon as the WooBeWoo Filter plugin will be available in your localization.
 
-== Changelog == 
+== Changelog ==
+
+= 1.5.8 =
+ * Fixed local attribute
+ * Fixed search by SKU in admin panel
+ * Fix for "search everything" plugin error
+ * Fixed checking shortcode class
+ * Added additional processing shortcodes if using the Divi theme
+ * Fixed behavior when the "auto_update_filter" option is selected & assigning post_per_page
+ * Added "Use custom tags" option in Product Brands
+
+= 1.5.7 =
+ * Add clean cache wp-rocket on save filter
+ * Fixed elementor widget
+ * Fixed wpfslug
+ * Added border color for checked checkbox
+ * Added support plugin dokan vendors
+ * Fixed Check page category
+ * Fixed price slider with multiple currencies
+ * Fixed behavior of redirect_only_click and auto_update_filter options
+ * Fixed price range with multiple currencies
+ * Fixed price and tax with multiple currencies
+ * Fixed select local attribute sql
+
+= 1.5.6 =
+ * Added support for the "sale_products" shortcode and the "on_sale" attribute
+ * Fix attributes filtering by variations
+ * Fixed action when changing filter for redirect
+ * Added trimming of the last # sign in the address bar for popups
+ * Fixed view dropdown
+ * Added a redirect condition to the browser history was not written
+ * Minor code fixes
+
+= 1.5.5 =
+ * CSS Fix for Categories and Brand filters
+
+= 1.5.4 =
+ * Added stylized dropdown in pro
+ * Added option "Display on pages apply for shortcode"
+ * Fixed js error for wpf-products shortcode when there is no filter on the page
+
+= 1.5.3 =
+ * Add automatically collapses the parent if all child categories collapse
+ * Added custom css loading condition
+ * Added do_not_use_shortcode option
+ * French lang update
+ * Added option not_found_products_message
+ * Fixed filter attributes
+ * Added search for the number of found products outside the selected block
+ * Added option auto_update_filter
+ * Added "show more" for color mode for attributes
+ * Fixed display shortcode filter
+ * Fixed clear button on top
+ * Find the filter shortcode in the text widget
+ * Fixed display of the widget in blocks
+ * Added litespeed cache is clear on filter save
+ * Add localization js
+ * Minor code fixes
+ 
+= 1.5.2 =
+ * Added filter sync with product shortcode
+ * Fix search
+ * Fixed Back button
+ * Fix stock_status
+ * Add hook isFiltered
+ * Fixed priceTax
+ * Added check for class in shortcode
+ * Fixed sql 5.7
+
+= 1.5.1 =
+ * Fixed Clear block
+ * Fixed search results by variations of a product
+ * Fixed external pagination if enabled "Force theme templates"
+ * Add group color attribute
+ * Fixed search sku
+ * Fixed added indexes to attributes
+ * Fixed behavior defaults when sorting woocommerce
+ * Fixed display subcategories
+ * Fixed view of titles for different devices
+ * Fixed display filter on search page
+ * Display Author name by Username (store name)
+ * Added setting hide_without_price
+ * Moved the option Filter by variations to the free version
+ * Added compatibility of product shortcode and filter shortcode
+ * Added check for product type
+ * Minor code fixes
 
 = 1.5.0 =
  * Fixed ajax
- * Minor code fixes 
+ * Minor code fixes
 
 = 1.4.9 =
  * Fix selection of variations after ajax filtering
