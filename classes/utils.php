@@ -710,4 +710,10 @@ class UtilsWpf {
 		$rgbArr = self::hexToRgb($hex);
 		return 'rgba(' . implode(',', $rgbArr) . ',' . $alpha . ')';
 	}
+	public static function controlNumericValues( $values, $field ) {
+		foreach ($values as $k => $val) {
+			$values[$k] = ( 'dec' == $field ? (float) $val : (int) $val );
+		}
+		return $values;
+	}
 }

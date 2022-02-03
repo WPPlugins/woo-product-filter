@@ -6,8 +6,7 @@ if (!$isPro) {
 	$labelPro = ' Pro';
 }
 
-$formLink = FrameWpf::_()->getModule('options')->getTabUrl( FrameWpf::_()->getModule('woofilters')->getView()->getCode() )
-
+$formLink = FrameWpf::_()->getModule('options')->getTabUrl( FrameWpf::_()->getModule('woofilters')->getView()->getCode() );
 ?>
 
 <div class="woobewoo-plugin containerWrapperElementor" id="containerWrapperElementorOptions">

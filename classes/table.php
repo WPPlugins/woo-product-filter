@@ -59,6 +59,9 @@ abstract class TableWpf {
 		}
 		return $instances[$table];
 	}
+	public function setEscape( $f ) {
+		$this->_escape = true;
+	}
 	public static function _( $table = '' ) {
 		return self::getInstance($table);
 	}
@@ -143,7 +146,7 @@ abstract class TableWpf {
 		}
 	}
 	public function setTable( $table ) {
-		$this->_table = $talbe;
+		$this->_table = $table;
 	}
 	/**
 	 * Get name of ID column
@@ -333,12 +336,14 @@ abstract class TableWpf {
 	 * @return query result
 	 */
 	public function delete( $where = '' ) {
-		$q = 'DELETE FROM ' . $this->_table;
 		if ($where) {
+			$q = 'DELETE FROM ' . $this->_table;
 			if (is_numeric($where)) {
 				$where = array($this->_id => $where);
 			}
 			$q .= ' WHERE ' . $this->_getQueryString($where, 'AND');
+		} else {
+			$q = 'TRUNCATE TABLE ' . $this->_table;
 		}
 		return DbWpf::query($q);
 	}
@@ -389,7 +394,7 @@ abstract class TableWpf {
 								$res .= $k . ' = \'' . $val . '\' ' . $delim . ' ';
 								break;
 						}
-					} else {
+					} else {					
 						$res .= $k . ' = \'' . $val . '\' ' . $delim . ' ';
 					}
 				} elseif ('additionalCondition' == $k) {    //just add some string to query

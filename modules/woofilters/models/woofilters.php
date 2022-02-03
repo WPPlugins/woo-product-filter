@@ -144,6 +144,37 @@ class WoofiltersModelWpf extends ModelWpf {
 		return DispatcherWpf::applyFilters('addFilterTypes', $filterTypes);
 	}
 
+	public function getSortByFilterLabels ( $params = [] ) {
+		$labels = $this->getFilterLabels('SortBy');
+		
+		if ( $params ) {
+			$newLabels = [];
+			$field = 'f_options[]';
+			
+			foreach ( $params as $key=>$value ) {
+				if ('wpfSortBy' == $value->id && isset($value->settings) ) {
+					foreach ( explode(',', $value->settings->{$field}) as $_key=>$_value ) {
+						if ( isset($labels[$_value]) ) {
+							$newLabels[$_value] = $labels[$_value];
+						}
+					}
+					break;
+				}
+			}
+			
+			if ($newLabels) {
+				if (count($newLabels) != count($labels) ) {
+					$diff = array_diff($labels, $newLabels);
+					if ($diff) {
+						$newLabels = array_merge($newLabels, $diff);
+					}
+				}
+				return $newLabels;
+			}
+		}
+		
+		return $labels;
+	}
 
 	public function getFilterLabels( $filter ) {
 		switch ($filter) {
@@ -236,8 +267,65 @@ class WoofiltersModelWpf extends ModelWpf {
 				$data['settings'][$key] = str_replace("'", '&#039;', str_replace("\'", "'", $v));
 			}
 		}
+		$metaKeys = $this->getDataFilterMetaKeys($data['settings']['filters']['order']);
+		$data['meta_keys'] = count($metaKeys) > 0 ? implode('|', $metaKeys) : '';
+
 		$settingData          = array('settings' => $data['settings']);
 		$data['setting_data'] = addslashes(serialize($settingData));
 		return $data;
+	}
+
+	public function getDataFilterMetaKeys( $filters, $save = true ) {
+		$filters = UtilsWpf::jsonDecode($filters);
+		$metaKeys = DispatcherWpf::applyFilters('addCustomMetaKeys', array(), $filters);
+		foreach ($metaKeys as $k => $key) {
+			$metaKeys[$k] = strtolower($key);
+		}
+		if ($save && count($metaKeys) > 0) {
+			$keysModel = FrameWpf::_()->getModule('meta')->getModel('meta_keys');
+			if (!$keysModel->addFilterMetaKeys($metaKeys)) {
+				$this->pushError($keysModel->getErrors());
+			}
+		}
+		return $metaKeys;
+	}
+
+	public function getFiltersMetaKeys( $id = 0, $deep = false ) {
+		$keys = array();
+		if (!$deep) {
+			if (!empty($id)) {
+				$this->addWhere(array('id' => $id));
+			}
+			$data = $this->setSelectFields('meta_keys')->addWhere("meta_keys is null OR meta_keys!=''")->getFromTbl(array('return' => 'col'));
+			
+			foreach ($data as $str) {
+				if (is_null($str)) {
+					$deep = true;
+					break;
+				}
+				$keys = array_merge($keys, explode('|', $str));
+			}
+		}
+		if ($deep) {
+			$keys = array();
+			if (!empty($id)) {
+				$this->addWhere(array('id' => $id));
+			}
+			$data = $this->setSelectFields('id, setting_data')->getFromTbl();
+			foreach ($data as $filter) {
+				$settings = unserialize($filter['setting_data']);
+				$metaKeys = $settings && !empty($settings['settings']['filters']['order']) ? $this->getDataFilterMetaKeys($settings['settings']['filters']['order'], false) : array();
+				$query = "UPDATE `@__filters` SET meta_keys='";
+				if (!empty($metaKeys)) {
+					$query .= implode('|', $metaKeys);
+					$keys = array_merge($keys, $metaKeys);
+				}
+				if (!DbWpf::query($query . "' WHERE id=" . $filter['id'])) {
+					$this->pushError(DbWpf::getError());
+					return false;
+				}
+			}
+		}
+		return $keys;	
 	}
 }

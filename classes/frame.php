@@ -133,7 +133,38 @@ class FrameWpf {
 		register_deactivation_hook(WPF_DIR . DS . WPF_MAIN_FILE, array( 'UtilsWpf', 'deactivatePlugin' ) );
 
 		add_action('init', array($this, 'connectLang'));
+		add_action('after_plugin_row_woofilter-pro/woofilter-pro.php', array($this, 'pluginRow'), 5, 3);
 		add_filter('the_content', array('WoofiltersWpf', 'getProductsShortcode'), -99999);
+	}
+
+	public function pluginRow( $plugin_file, $plugin_data, $status ) {
+		if ( !version_compare($plugin_data['Version'], WPF_PRO_REQUIRES, '>=') ) { 
+			$colspan = version_compare($GLOBALS['wp_version'], '5.5', '<') ? 3 : 4;
+			$active = is_plugin_active($plugin_file) ? ' active' : '';
+			?>
+			<style>
+				.plugins tr[data-slug="woo-product-filter-pro"] td,
+				.plugins tr[data-slug="woo-product-filter-pro"] th {
+					box-shadow:none;
+				}
+				<?php if ( isset($plugin_data['update']) && !empty($plugin_data['update']) ) { ?>
+				.plugins tr.wpf-pro-plugin-tr td{
+					box-shadow:none !important;
+				}
+				.plugins wpf-pro-plugin-tr .update-message{
+					margin-bottom:0;
+				}
+				<?php } ?>
+			</style>
+			<tr class="plugin-update-tr wpf-pro-plugin-tr<?php echo esc_attr($active); ?>">
+				<td colspan="<?php echo esc_attr($colspan); ?>" class="plugin-update colspanchange">
+					<div class="update-message notice inline notice-error notice-alt">
+						<p><?php echo 'Current version of Free (Base) plugin WooCommerce Product Filter by WooBeWoo requires version of Woo Product Filter PRO plugin at least ' . esc_html(WPF_PRO_REQUIRES) . '.'; ?></p>
+					</div>
+				</td>
+			</tr>
+		<?php
+		}
 	}
 
 	public function connectLang() {
@@ -410,7 +441,9 @@ class FrameWpf {
 					}
 					if ($vars) {
 						foreach ($vars as $k => $v) {
-							wp_localize_script($s['handle'], $k, $v);
+							if ( is_array( $v ) ) {
+								wp_localize_script( $s['handle'], $k, $v );
+							}
 						}
 					}
 				}

@@ -43,7 +43,7 @@
 			<table width="100%">
 				<tr>
 					<td><?php esc_html_e('Delete Plugin Data (options, setup data, database tables, etc.)', 'woo-product-filter'); ?>:</td>
-					<td><?php HtmlWpf::radiobuttons('deleteOptions', array('options' => array('No', 'Yes'))); ?></td>
+					<td><?php HtmlWpf::radiobuttons('deleteOptions', array('options' => array(esc_attr__( 'No', 'woo-product-filter' ), esc_attr__( 'Yes', 'woo-product-filter' )))); ?></td>
 				</tr>
 			</table>
 			<?php HtmlWpf::submit('toeGo', array('value' => esc_html__('Done', 'woo-product-filter'))); ?>

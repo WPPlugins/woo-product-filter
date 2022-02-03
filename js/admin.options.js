@@ -39,7 +39,7 @@ jQuery(document).ready(function(){
 			var optKey = jQuery(this).data('optkey')
 			,	descShell = jQuery('#wpfFormOptDetails_'+ optKey);
 			if(descShell.length) {
-				if(jQuery(this).attr('checked')) {
+				if(jQuery(this).is(':checked')) {
 					descShell.slideDown( 300 );
 				} else {
 					descShell.slideUp( 300 );

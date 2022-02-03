@@ -198,7 +198,8 @@ var wpfMultySelectedTraslate = typeof wpfMultySelectedTraslate !== 'undefined' ?
 
                         // show option if string exists
                         if( optText.toLowerCase().indexOf( search.val().toLowerCase() ) > -1 ) {
-                            $(this).show();
+                            //$(this).show();
+                            $(this).css('display', '');
                         }
                         // don't hide selected items
                         else if( !$(this).hasClass('selected') ) {

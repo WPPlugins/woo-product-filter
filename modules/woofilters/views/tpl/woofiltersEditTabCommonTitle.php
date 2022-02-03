@@ -10,7 +10,7 @@
 			</div>
 			<?php 
 				HtmlWpf::selectbox('f_enable_title', array(
-					'options' => array('no' => 'No', 'yes_close' => 'Yes, show as close', 'yes_open' => 'Yes, show as opened'),
+					'options' => array( 'no' => esc_attr__( 'No', 'woo-product-filter'), 'yes_close' => esc_attr__( 'Yes, show as close', 'woo-product-filter'), 'yes_open' => esc_attr__( 'Yes, show as opened', 'woo-product-filter') ),
 					'attrs' => 'class="woobewoo-flat-input"'
 				));
 				?>
@@ -21,7 +21,7 @@
 			</div>
 			<?php 
 				HtmlWpf::selectbox('f_enable_title_mobile', array(
-					'options' => array('no' => 'No', 'yes_close' => 'Yes, show as close', 'yes_open' => 'Yes, show as opened'),
+					'options' => array( 'no' => esc_attr__( 'No', 'woo-product-filter'), 'yes_close' => esc_attr__( 'Yes, show as close', 'woo-product-filter'), 'yes_open' => esc_attr__( 'Yes, show as opened', 'woo-product-filter') ),
 					'attrs' => 'class="woobewoo-flat-input"'
 				));
 				?>

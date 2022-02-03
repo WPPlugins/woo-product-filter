@@ -2,17 +2,17 @@
 ViewWpf::display('woofiltersEditTabCommonTitle');
 
 $skins = array(
-	'default' => 'default',
-	'flat' => 'Flat skin' . $labelPro,
-	'big' => 'Big skin' . $labelPro,
-	'modern' => 'Modern skin' . $labelPro,
-	'sharp' => 'Sharp skin' . $labelPro,
-	'round' => 'Round skin' . $labelPro,
-	'square' => 'Square skin' . $labelPro,
-	'compact' => 'Compact skin' . $labelPro,
-	'circle' => 'Circle skin' . $labelPro,
-	'rail' => 'Rail skin' . $labelPro,
-	'trolley' => 'Trolley skin' . $labelPro,
+	'default' => esc_attr__( 'default', 'woo-product-filter' ),
+	'flat' => esc_attr__( 'Flat skin', 'woo-product-filter' ) . $labelPro,
+	'big' => esc_attr__( 'Big skin', 'woo-product-filter' ) . $labelPro,
+	'modern' => esc_attr__( 'Modern skin', 'woo-product-filter' ) . $labelPro,
+	'sharp' => esc_attr__( 'Sharp skin', 'woo-product-filter' ) . $labelPro,
+	'round' => esc_attr__( 'Round skin', 'woo-product-filter' ) . $labelPro,
+	'square' => esc_attr__( 'Square skin', 'woo-product-filter' ) . $labelPro,
+	'compact' => esc_attr__( 'Compact skin', 'woo-product-filter' ) . $labelPro,
+	'circle' => esc_attr__( 'Circle skin', 'woo-product-filter' ) . $labelPro,
+	'rail' => esc_attr__( 'Rail skin', 'woo-product-filter' ) . $labelPro,
+	'trolley' => esc_attr__( 'Trolley skin', 'woo-product-filter' ) . $labelPro,
 );
 ?>
 <div class="row-settings-block">
@@ -20,20 +20,23 @@ $skins = array(
 		<?php esc_html_e('Filter skin', 'woo-product-filter'); ?>
 		<i class="fa fa-question woobewoo-tooltip no-tooltip" title="
 		<?php 
-		echo esc_attr(__('Select the price filter skin. ', 'woo-product-filter') . ' <a href="https://woobewoo.com/documentation/price-product-filter/" target="_blank">' . __('Learn More', 'woo-product-filter') . '</a>.')
+		echo esc_attr(__('Select the price filter skin.', 'woo-product-filter') . ' <a href="https://woobewoo.com/documentation/price-product-filter/" target="_blank">' . __('Learn More', 'woo-product-filter') . '</a>.')
 		; 
 		?>
 		"></i>
 	</div>
 	<div class="settings-block-values settings-w100 col-xs-8 col-sm-9">
 		<div class="settings-value settings-w100">
-			<?php 
-				HtmlWpf::selectbox('f_skin_type', array(
-					'options' => $skins,
-					'attrs' => 'class="woobewoo-flat-input' . ( $isPro ? '' : ' wpfWithProAd' ) . '"'
-				));
-				?>
+			<?php
+			HtmlWpf::selectbox( 'f_skin_type', array(
+				'options' => $skins,
+				'attrs'   => 'class="woobewoo-flat-input' . ( $isPro ? '' : ' wpfWithProAd' ) . '"'
+			) );
+			?>
 		</div>
+
+		<span class="wpfProLabel wpfHidden"><a href="<?php echo esc_url( $this->proLink . '?utm_source=&utm_medium=&utm_campaign=' ); ?>" target="_blank"><?php esc_html_e( 'PRO Option', 'woo-product-filter' ); ?></a></span>
+
 	</div>
 </div>
 <?php 
@@ -75,7 +78,7 @@ if ($isPro) {
 		<div class="settings-value settings-w100">
 			<?php 
 				HtmlWpf::selectbox('f_currency_position', array(
-					'options' => array('before' => 'Before', 'after' => 'After'),
+					'options' => array('before' => esc_attr__( 'Before', 'woo-product-filter' ), 'after' => esc_attr__( 'After', 'woo-product-filter' )),
 					'attrs' => 'class="woobewoo-flat-input"'
 				));
 				?>
@@ -90,13 +93,29 @@ if ($isPro) {
 		<div class="settings-value settings-w100">
 			<?php 
 				HtmlWpf::selectbox('f_currency_show_as', array(
-					'options' => array('symbol' => 'Symbol', 'code' => 'Code'),
+					'options' => array('symbol' => esc_attr__( 'Symbol', 'woo-product-filter' ), 'code' => esc_attr__( 'Code', 'woo-product-filter' )),
 					'attrs' => 'class="woobewoo-flat-input"'
 				));
 				?>
 		</div>
 	</div>
 </div>
+<?php
+if ($isPro) :
+	?>
+	<div class="row-settings-block js-block-show-currency-slider" id="jsBlockShowCurrencySlider">
+		<div class="settings-block-label col-xs-4 col-sm-3">
+			<?php esc_html_e('Show currency in slider', 'woo-product-filter'); ?>
+		</div>
+		<div class="settings-block-values settings-w100 col-xs-8 col-sm-9">
+			<div class="settings-value settings-w100">
+				<?php HtmlWpf::checkboxToggle('f_price_show_currency_slider', array('checked' => 0)); ?>
+			</div>
+		</div>
+	</div>
+<?php
+endif;
+?>
 <div class="row-settings-block f_show_inputs_enabled_tooltip">
 	<div class="settings-block-label col-xs-4 col-sm-3">
 		<?php esc_html_e('Use text tooltip instead of input fields', 'woo-product-filter'); ?>
@@ -108,7 +127,28 @@ if ($isPro) {
 	</div>
 </div>
 <?php
-if ($isPro) {
+if ($isPro) :
 	DispatcherWpf::doAction('addEditTabFilters', 'partEditTabFiltersPriceOptions');
-}
+else :
+?>
+	<div class="row-settings-block">
+		<div class="settings-block-label col-xs-4 col-sm-3">
+			<?php esc_html_e( 'Set min/max prices', 'woo-product-filter' ); ?>
+			<i class="fa fa-question woobewoo-tooltip no-tooltip" title="<?php echo esc_attr__( 'Set the price min/max value. Doesn\'t working with recount prices option!', 'woo-product-filter' ); ?>"></i>
+		</div>
+		<div class="settings-block-values settings-values-w100 col-xs-8 col-sm-9">
+			<span class="settings-value wpfProLabel"><a href="<?php echo esc_url( $this->proLink . '?utm_source=setmin/maxprices&utm_medium=filtersprice&utm_campaign=pluginfilter' ); ?>" target="_blank"><?php esc_html_e( 'PRO Option', 'woo-product-filter' ); ?></a></span>
+		</div>
+	</div>
+	<div class="row-settings-block">
+		<div class="settings-block-label col-xs-4 col-sm-3">
+			<?php esc_html_e( 'Set tax rates', 'woo-product-filter' ); ?>
+			<i class="fa fa-question woobewoo-tooltip no-tooltip" title="<?php echo esc_attr__( 'The values will be changed by the specified percentage', 'woo-product-filter' ); ?>"></i>
+		</div>
+		<div class="settings-block-values settings-values-w100 col-xs-8 col-sm-9">
+			<span class="settings-value wpfProLabel"><a href="<?php echo esc_url( $this->proLink . '?utm_source=settaxrates&utm_medium=filtersprice&utm_campaign=pluginfilter' ); ?>" target="_blank"><?php esc_html_e( 'PRO Option', 'woo-product-filter' ); ?></a></span>
+		</div>
+	</div>
+<?php
+	endif;
 ?>

@@ -10,7 +10,14 @@
 		<div class="settings-value settings-w100">
 			<?php 
 				HtmlWpf::selectbox('f_frontend_type', array(
-					'options' => array('list' => 'Radiobuttons list (single select)', 'dropdown' => 'Dropdown (single select)', 'mul_dropdown' => 'Multiple Dropdown', 'multi' => 'Checkbox list (multiple select)' . $labelPro, 'buttons' => 'Buttons' . $labelPro, 'text' => 'Text' . $labelPro),
+					'options' => array(
+						'list' => esc_attr__( 'Radiobuttons list (single select)', 'woo-product-filter' ),
+						'dropdown' => esc_attr__( 'Dropdown (single select)', 'woo-product-filter' ),
+						'mul_dropdown' => esc_attr__( 'Multiple Dropdown', 'woo-product-filter' ),
+						'multi' => esc_attr__( 'Checkbox list (multiple select)', 'woo-product-filter' ) . $labelPro,
+						'buttons' => esc_attr__( 'Buttons', 'woo-product-filter' ) . $labelPro,
+						'text' => esc_attr__( 'Text', 'woo-product-filter' ) . $labelPro
+					),
 					'attrs' => 'class="woobewoo-flat-input"'
 				));
 				?>
@@ -76,7 +83,11 @@ if ($isPro) {
 		<div class="settings-value settings-w100">
 			<?php 
 				HtmlWpf::selectbox('f_sort_by', array(
-					'options' => array('asc' => 'ASC', 'desc' => 'DESC', 'default' => 'Default' . $labelPro),
+					'options' => array(
+						'asc' => esc_attr__( 'ASC', 'woo-product-filter' ),
+						'desc' => esc_attr__( 'DESC', 'woo-product-filter' ),
+						'default' => esc_attr__( 'Default', 'woo-product-filter' ) . $labelPro
+					),
 					'attrs' => 'class="woobewoo-flat-input' . ( $isPro ? '' : ' wpfWithProAd' ) . '"'
 				));
 				?>
@@ -89,7 +100,7 @@ if ($isPro) {
 		<div class="row-settings-block" data-parent="f_sort_by" data-no-values="default">
 			<div class="settings-block-label col-xs-8 col-sm-6" >
 				<?php esc_html_e('Sort as numbers', 'woo-product-filter'); ?>
-				<span class="wpfProLabel"><?php esc_html_e('PRO option', 'woo-product-filter'); ?></span>
+				<span class="wpfProLabel"><a href="<?php echo esc_url($this->proLink . '?utm_source=&utm_medium=&utm_campaign='); ?>" target="_blank"><?php esc_html_e('PRO Option', 'woo-product-filter'); ?></a></span>
 			</div>
 		</div>
 		<?php } ?>
@@ -160,6 +171,12 @@ if ($isPro) {
 				));
 				?>
 		</div>
+		<div class="settings-value settings-w100">
+			<div class="settings-value-label">
+				<?php esc_html_e( 'Include children', 'woo-product-filter' ); ?>
+			</div>
+			<?php HtmlWpf::checkboxToggle( 'f_mlist_with_children', array() ); ?>
+		</div>
 	</div>
 </div>
 <div class="row-settings-block">
@@ -187,7 +204,7 @@ if ($isPro) {
 <div class="row-settings-block">
 	<div class="settings-block-label settings-w100 col-xs-4 col-sm-3">
 		<?php esc_html_e('Exclude terms ids', 'woo-product-filter'); ?>
-		<i class="fa fa-question woobewoo-tooltip no-tooltip" title="<?php echo esc_attr__('Exclude brand terms from filter by ids. Example input: 1,2,3 ', 'woo-product-filter'); ?>"></i>
+		<i class="fa fa-question woobewoo-tooltip no-tooltip" title="<?php echo esc_attr__('Exclude brand terms from filter by ids. Example input: 1,2,3.', 'woo-product-filter'); ?>"></i>
 	</div>
 	<div class="settings-block-values settings-w100 col-xs-8 col-sm-9">
 		<div class="settings-value settings-w100">
@@ -198,7 +215,7 @@ if ($isPro) {
 <div class="row-settings-block wpfTypeSwitchable" data-type="list">
 	<div class="settings-block-label col-xs-4 col-sm-3">
 		<?php esc_html_e('Show search', 'woo-product-filter'); ?>
-		<i class="fa fa-question woobewoo-tooltip no-tooltip" title="<?php echo esc_attr__('Show search display the bar for searching by brand name in the filter', 'woo-product-filter'); ?>"></i>
+		<i class="fa fa-question woobewoo-tooltip no-tooltip" title="<?php echo esc_attr__('Show search display the bar for searching by brand name in the filter.', 'woo-product-filter'); ?>"></i>
 	</div>
 	<div class="settings-block-values settings-values-w100 col-xs-8 col-sm-9">
 		<div class="settings-value settings-w100">
@@ -280,7 +297,7 @@ if ( $isPro ) {
 		</div>
 		<div class="settings-block-values settings-w100 col-xs-8 col-sm-9">
 			<div class="settings-value settings-w100">
-				<span class="wpfProLabel"><?php esc_html_e( 'PRO option', 'woo-product-filter' ); ?></span>
+				<span class="wpfProLabel"><a href="<?php echo esc_url($this->proLink . '?utm_source=&utm_medium=&utm_campaign='); ?>" target="_blank"><?php esc_html_e('PRO Option', 'woo-product-filter'); ?></a></span>
 			</div>
 		</div>
 	</div>

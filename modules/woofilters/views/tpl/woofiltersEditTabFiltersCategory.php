@@ -4,19 +4,19 @@
 <div class="row-settings-block">
 	<div class="settings-block-label settings-w100 col-xs-4 col-sm-3">
 		<?php esc_html_e('Show on frontend as', 'woo-product-filter'); ?>
-		<i class="fa fa-question woobewoo-tooltip no-tooltip" title="<?php echo esc_attr(__(' Depending on whether you need one or several categories to be available at the same time, you may show your categories list as checkbox or dropdown . ', 'woo-product-filter') . ' <a href="https://woobewoo.com/documentation/product-categories/" target="_blank">' . __('Learn More', 'woo-product-filter') . '</a>.'); ?>"></i>
+		<i class="fa fa-question woobewoo-tooltip no-tooltip" title="<?php echo esc_attr(__('Depending on whether you need one or several categories to be available at the same time, you may show your categories list as checkbox or dropdown.', 'woo-product-filter') . ' <a href="https://woobewoo.com/documentation/product-categories/" target="_blank">' . __('Learn More', 'woo-product-filter') . '</a>.'); ?>"></i>
 	</div>
 	<div class="settings-block-values settings-w100 col-xs-8 col-sm-9">
 		<div class="settings-value settings-w100">
 			<?php 
 				HtmlWpf::selectbox('f_frontend_type', array(
 					'options' => array(
-						'list' => 'Radiobuttons list (single select)',
-						'dropdown' => 'Dropdown (single select)',
-						'mul_dropdown' => 'Multiple Dropdown' . $labelPro,
-						'multi' => 'Checkbox list (multiple select)' . $labelPro,
-						'buttons' => 'Buttons' . $labelPro,
-						'text' => 'Text' . $labelPro
+						'list' => esc_attr__( 'Radiobuttons list (single select)', 'woo-product-filter' ),
+						'dropdown' => esc_attr__( 'Dropdown (single select)', 'woo-product-filter' ),
+						'mul_dropdown' => esc_attr__( 'Multiple Dropdown', 'woo-product-filter' ) . $labelPro,
+						'multi' => esc_attr__( 'Checkbox list (multiple select)', 'woo-product-filter' ) . $labelPro,
+						'buttons' => esc_attr__( 'Buttons', 'woo-product-filter' ) . $labelPro,
+						'text' => esc_attr__( 'Text', 'woo-product-filter' ) . $labelPro
 					),
 					'attrs' => 'class="woobewoo-flat-input"'
 				));
@@ -25,15 +25,45 @@
 	</div>
 </div>
 <?php
-if ($isPro) {
-	DispatcherWpf::doAction( 'addEditTabFilters', 'partEditTabFiltersSelectDefaultId');
-	DispatcherWpf::doAction( 'addEditTabFilters', 'partEditTabFiltersMultiSelect');
-}
+if ( $isPro ) :
+	DispatcherWpf::doAction( 'addEditTabFilters', 'partEditTabFiltersSelectDefaultId' );
+	DispatcherWpf::doAction( 'addEditTabFilters', 'partEditTabFiltersMultiSelect' );
+else :
+	?>
+	<div class="row-settings-block wpfTypeSwitchable dataParentIgnore" data-type="dropdown radio list" data-parent="f_list" data-no-values="custom_meta_field_check">
+		<div class="settings-block-label col-xs-4 col-sm-3">
+			<?php esc_html_e( 'Select default id', 'woo-product-filter' ); ?>
+			<i class="fa fa-question woobewoo-tooltip no-tooltip" title="<?php echo esc_attr__( 'Selects the default filter value by id', 'woo-product-filter' ); ?>"></i>
+		</div>
+		<div class="settings-value col-xs-8 col-sm-9">
+			<span class="wpfProLabel"><a href="<?php echo esc_url( $this->proLink . '?utm_source=selectdefaultid&utm_medium=&utm_campaign=pluginfilter' ); ?>" target="_blank"><?php esc_html_e( 'PRO Option', 'woo-product-filter' ); ?></a></span>
+		</div>
+	</div>
+	<div class="row-settings-block wpfTypeSwitchable" data-type="mul_dropdown">
+		<div class="settings-block-label settings-w100 col-xs-4 col-sm-3">
+			<?php esc_html_e( 'Single select mode', 'woo-product-filter' ); ?>
+			<i class="fa fa-question woobewoo-tooltip no-tooltip"
+			   title="<?php echo esc_attr__( 'Allow only one item from the list to be selected at a time', 'woo-product-filter' ); ?>"></i>
+		</div>
+		<div class="settings-value col-xs-8 col-sm-9">
+			<span class="wpfProLabel"><a href="<?php echo esc_url( $this->proLink . '?utm_source=&utm_medium=&utm_campaign=' ); ?>" target="_blank"><?php esc_html_e( 'PRO Option', 'woo-product-filter' ); ?></a></span>
+		</div>
+	</div>
+	<div class="row-settings-block wpfTypeSwitchable" data-type="mul_dropdown">
+		<div class="settings-block-label settings-w100 col-xs-4 col-sm-3">
+			<?php esc_html_e( 'Hide checkboxes', 'woo-product-filter' ); ?>
+		</div>
+		<div class="settings-value col-xs-8 col-sm-9">
+			<span class="wpfProLabel"><a href="<?php echo esc_url( $this->proLink . '?utm_source=&utm_medium=&utm_campaign=' ); ?>" target="_blank"><?php esc_html_e( 'PRO Option', 'woo-product-filter' ); ?></a></span>
+		</div>
+	</div>
+<?php
+endif;
 ?>
 <div class="row-settings-block wpfTypeSwitchable" data-not-type="buttons">
 	<div class="settings-block-label col-xs-4 col-sm-3">
 		<?php esc_html_e('Show hierarchical', 'woo-product-filter'); ?>
-		<i class="fa fa-question woobewoo-tooltip no-tooltip" title="<?php echo esc_attr(__(' Show paternal and subsidiary categories (for checkbox list). If you display only some categories, make sure that the parent categories are selected .', 'woo-product-filter') . ' <a href="https://woobewoo.com/documentation/product-categories/" target="_blank">' . __('Learn More', 'woo-product-filter') . '</a>.'); ?>"></i>
+		<i class="fa fa-question woobewoo-tooltip no-tooltip" title="<?php echo esc_attr(__('Show paternal and subsidiary categories (for checkbox list). If you display only some categories, make sure that the parent categories are selected.', 'woo-product-filter') . ' <a href="https://woobewoo.com/documentation/product-categories/" target="_blank">' . __('Learn More', 'woo-product-filter') . '</a>.'); ?>"></i>
 	</div>
 	<div class="sub-block-values col-xs-8 col-sm-9">
 		<div class="settings-value settings-w100">
@@ -47,24 +77,33 @@ if ($isPro) {
 			<?php HtmlWpf::checkboxToggle('f_hide_parent', array()); ?>
 		</div>
 		<?php
-		if ($isPro) {
+		if ($isPro) :
 			DispatcherWpf::doAction('addEditTabFilters', 'partEditTabFiltersHierarchicalOption');
-		} else {
+		else :
 			?>
 			<div class="settings-value wpfTypeSwitchable" data-type="multi list" data-parent-switch="f_show_hierarchical">
 				<div class="settings-value-label">
-					<span class="settings-value"><?php esc_html_e('Collapsible', 'woo-product-filter'); ?></span>
-					<i class="fa fa-question woobewoo-tooltip no-tooltip" title="<?php echo esc_attr__('If enabled, then show only parent elements, if there are children, they are minimized.', 'woo-product-filter'); ?>"></i>
-					<span class="settings-value wpfProLabel"><?php esc_html_e('PRO option', 'woo-product-filter'); ?></span>
+					<?php esc_html_e( 'Collapsible', 'woo-product-filter' ); ?>
+					<i class="fa fa-question woobewoo-tooltip no-tooltip" title="<?php echo esc_attr__( 'If enabled, then show only parent elements, if there are children, they are minimized.', 'woo-product-filter' ); ?>"></i>
 				</div>
+				<span class="wpfProLabel"><a href="<?php echo esc_url( $this->proLink . '?utm_source=&utm_medium=&utm_campaign=' ); ?>" target="_blank"><?php esc_html_e( 'PRO Option', 'woo-product-filter' ); ?></a></span>
+			</div>
+			<div class="settings-value wpfTypeSwitchable" data-type="multi" data-parent-switch="f_show_hierarchical">
+				<div class="settings-value-label">
+					<?php esc_html_e( 'Extend parent select', 'woo-product-filter' ); ?>
+					<i class="fa fa-question woobewoo-tooltip no-tooltip" title="<?php echo esc_attr__( 'If parent filter category was selected then extend selection to child categories.', 'woo-product-filter' ); ?>"></i>
+				</div>
+
+					<span class="wpfProLabel"><a href="<?php echo esc_url( $this->proLink . '?utm_source=&utm_medium=&utm_campaign=' ); ?>" target="_blank"><?php esc_html_e( 'PRO Option', 'woo-product-filter' ); ?></a></span>
+
 			</div>
 			<?php
-		}
+		endif;
 		?>
 		<div class="settings-value wpfTypeSwitchable" data-not-type="buttons list dropdown" data-parent-switch="f_show_hierarchical">
 			<div class="settings-value-label">
 				<?php esc_html_e('Product selection hierarchically', 'woo-product-filter'); ?>
-				<i class="fa fa-question woobewoo-tooltip no-tooltip" title="<?php echo esc_attr(__(' Restrict filtering result only to child categories or only to parent if both of them selected in the same time .', 'woo-product-filter') . ' <a href="https://woobewoo.com/documentation/product-categories/" target="_blank">' . __('Learn More', 'woo-product-filter') . '</a>.'); ?>"></i>
+				<i class="fa fa-question woobewoo-tooltip no-tooltip" title="<?php echo esc_attr(__('Restrict filtering result only to child categories or only to parent if both of them selected in the same time.', 'woo-product-filter') . ' <a href="https://woobewoo.com/documentation/product-categories/" target="_blank">' . __('Learn More', 'woo-product-filter') . '</a>.'); ?>"></i>
 			</div>
 			<?php
 				HtmlWpf::selectbox('f_multi_logic_hierarchical', array(
@@ -83,39 +122,79 @@ if ($isPro) {
 
 if ( $isPro ) {
 	DispatcherWpf::doAction('addEditTabFilters', 'partEditTabFiltersCollapseLevel');
-} else {
-	?>
-	<div class="row-settings-block">
-		<div class="settings-block-label col-xs-8 col-sm-6" >
-			<?php esc_html_e('Collapse level', 'woo-product-filter'); ?>
-			<i class="fa fa-question woobewoo-tooltip no-tooltip" title="<?php echo esc_attr(__('The level of child categories from which to start collapsing', 'woo-product-filter')); ?>"></i>
-			<span class="wpfProLabel"><?php esc_html_e('PRO option', 'woo-product-filter'); ?></span>
-		</div>
-	</div>
-<?php } ?>
-
+}
+?>
 <div class="row-settings-block wpfTypeSwitchable" data-type="list dropdown">
 	<div class="settings-value settings-w100">
 		<div class="settings-block-label col-xs-4 col-sm-3">
 			<?php esc_html_e('Filter with children', 'woo-product-filter'); ?>
-			<i class="fa fa-question woobewoo-tooltip no-tooltip" title="<?php echo esc_attr(__(' If parent filter category was selected then extend filter result to child categories .', 'woo-product-filter') . ' <a href="https://woobewoo.com/documentation/product-categories/" target="_blank">' . __('Learn More', 'woo-product-filter') . '</a>.'); ?>"></i>
+			<i class="fa fa-question woobewoo-tooltip no-tooltip" title="<?php echo esc_attr(__('If parent filter category was selected then extend filter result to child categories.', 'woo-product-filter') . ' <a href="https://woobewoo.com/documentation/product-categories/" target="_blank">' . __('Learn More', 'woo-product-filter') . '</a>.'); ?>"></i>
 		</div>
 		<div class="settings-block-values col-xs-8 col-sm-9">
 			<?php HtmlWpf::checkboxToggle('f_extend_parent_filtering', array('checked' => 1)); ?>
 		</div>
 	</div>
 </div>
-<?php 
-if ($isPro) {
-	DispatcherWpf::doAction('addEditTabFilters', 'partEditTabFiltersButtonsType');
-	DispatcherWpf::doAction('addEditTabFilters', 'partEditTabFiltersCategoryMulti');
-}
+<?php
+if ( $isPro ) :
+	DispatcherWpf::doAction( 'addEditTabFilters', 'partEditTabFiltersButtonsType' );
+	DispatcherWpf::doAction( 'addEditTabFilters', 'partEditTabFiltersCategoryMulti' );
+else :
+	?>
+	<div class="row-settings-block wpfButtonsTypeBlock wpfTypeSwitchable" data-type="buttons">
+		<div class="settings-block-label col-xs-4 col-sm-3">
+			<?php esc_html_e( 'Buttons Settings', 'woo-product-filter' ); ?>
+			<i class="fa fa-question woobewoo-tooltip no-tooltip" title="<?php echo esc_attr__( 'Buttons Settings', 'woo-product-filter' ); ?>"></i>
+		</div>
+		<div class="settings-block-values col-xs-8 col-sm-9">
+			<span class="settings-value wpfProLabel"><a href="<?php echo esc_url( $this->proLink . '?utm_source=&utm_medium=&utm_campaign=' ); ?>" target="_blank"><?php esc_html_e( 'PRO Option', 'woo-product-filter' ); ?></a></span>
+		</div>
+	</div>
+	<div class="row-settings-block wpfTypeSwitchable" data-type="multi mul_dropdown buttons text">
+		<div class="settings-block-label col-xs-4 col-sm-3">
+			<?php esc_html_e( 'Product selection', 'woo-product-filter' ); ?>
+			<i class="fa fa-question woobewoo-tooltip no-tooltip" title="<?php echo esc_attr__( 'Filter products by different categories using and/or logic.', 'woo-product-filter' ); ?>"></i>
+		</div>
+		<div class="settings-block-values col-xs-8 col-sm-9">
+			<span class="settings-value wpfProLabel"><a href="<?php echo esc_url( $this->proLink . '?utm_source=productselection&utm_medium=filterscategory&utm_campaign=pluginfilter' ); ?>" target="_blank"><?php esc_html_e( 'PRO Option', 'woo-product-filter' ); ?></a></span>
+		</div>
+	</div>
+
+	<div class="row-settings-block wpfTypeSwitchable" data-not-type="dropdown mul_dropdown">
+		<div class="settings-block-label col-xs-4 col-sm-3">
+			<?php esc_html_e( 'Show images', 'woo-product-filter' ); ?>
+			<i class="fa fa-question woobewoo-tooltip no-tooltip" title="<?php echo esc_attr__( 'Show element image. Not working with dropdown.', 'woo-product-filter' ); ?>"></i>
+		</div>
+		<div class="settings-block-values settings-values-w100 col-xs-8 col-sm-9">
+			<span class="settings-value wpfProLabel"><a href="<?php echo esc_url( $this->proLink . '?utm_source=showimages&utm_medium=filterscategory&utm_campaign=pluginfilter' ); ?>" target="_blank"><?php esc_html_e( 'PRO Option', 'woo-product-filter' ); ?></a></span>
+		</div>
+	</div>
+	<div class="row-settings-block wpfTypeSwitchable" data-type="list">
+		<div class="settings-block-label col-xs-4 col-sm-3">
+			<?php esc_html_e( 'Alphabetical index', 'woo-product-filter' ); ?>
+			<i class="fa fa-question woobewoo-tooltip no-tooltip" title="<?php echo esc_attr__( 'Show Alphabetical index. Works only for parent elements.', 'woo-product-filter' ); ?>"></i>
+		</div>
+		<div class="settings-block-values col-xs-8 col-sm-9">
+			<span class="settings-value wpfProLabel"><a href="<?php echo esc_url( $this->proLink . '?utm_source=&utm_medium=&utm_campaign=' ); ?>" target="_blank"><?php esc_html_e( 'PRO Option', 'woo-product-filter' ); ?></a></span>
+		</div>
+	</div>
+	<div class="row-settings-block wpfTypeSwitchable" data-type="mul_dropdown">
+		<div class="settings-block-label settings-w100 col-xs-4 col-sm-3">
+			<?php esc_html_e( 'Show search for dropdown', 'woo-product-filter' ); ?>
+			<i class="fa fa-question woobewoo-tooltip no-tooltip" title="<?php echo esc_attr__( 'Show search field in multiple dropdown box', 'woo-product-filter' ); ?>"></i>
+		</div>
+		<div class="settings-block-values settings-values-w100 col-xs-8 col-sm-9">
+			<span class="settings-value wpfProLabel"><a href="<?php echo esc_url( $this->proLink . '?utm_source=&utm_medium=&utm_campaign=' ); ?>" target="_blank"><?php esc_html_e( 'PRO Option', 'woo-product-filter' ); ?></a></span>
+		</div>
+	</div>
+<?php
+endif;
 ViewWpf::display('woofiltersEditTabCustomTags');
 ?>
 <div class="row-settings-block wpfTypeSwitchable" data-type="dropdown mul_dropdown">
 	<div class="settings-block-label settings-w100 col-xs-4 col-sm-3">
 		<?php esc_html_e('Dropdown label', 'woo-product-filter'); ?>
-		<i class="fa fa-question woobewoo-tooltip no-tooltip" title="<?php echo esc_attr(__(' Dropdown first option text.', 'woo-product-filter') . ' <a href="https://woobewoo.com/documentation/product-categories/" target="_blank">' . __('Learn More', 'woo-product-filter') . '</a>.'); ?>"></i>
+		<i class="fa fa-question woobewoo-tooltip no-tooltip" title="<?php echo esc_attr(__('Dropdown first option text.', 'woo-product-filter') . ' <a href="https://woobewoo.com/documentation/product-categories/" target="_blank">' . __('Learn More', 'woo-product-filter') . '</a>.'); ?>"></i>
 	</div>
 	<div class="settings-block-values settings-w100 col-xs-8 col-sm-9">
 		<div class="settings-value settings-w100">
@@ -131,7 +210,7 @@ ViewWpf::display('woofiltersEditTabCustomTags');
 <div class="row-settings-block">
 	<div class="settings-block-label settings-w100 col-xs-4 col-sm-3">
 		<?php esc_html_e('Sort by', 'woo-product-filter'); ?>
-		<i class="fa fa-question woobewoo-tooltip no-tooltip" title="<?php echo esc_attr(__(' Set categories sorting by ascendance or descendance.', 'woo-product-filter') . ' <a href="https://woobewoo.com/documentation/product-categories/" target="_blank">' . __('Learn More', 'woo-product-filter') . '</a>.'); ?>"></i>
+		<i class="fa fa-question woobewoo-tooltip no-tooltip" title="<?php echo esc_attr(__('Set categories sorting by ascendance or descendance.', 'woo-product-filter') . ' <a href="https://woobewoo.com/documentation/product-categories/" target="_blank">' . __('Learn More', 'woo-product-filter') . '</a>.'); ?>"></i>
 	</div>
 	<div class="settings-block-values settings-w100 col-xs-8 col-sm-9">
 		<div class="settings-value settings-w100">
@@ -143,23 +222,25 @@ ViewWpf::display('woofiltersEditTabCustomTags');
 				?>
 		</div>
 		<?php
-		if ($isPro) {
-			DispatcherWpf::doAction('addEditTabFilters', 'partEditTabFiltersSortAsNumbers');
-		} else {
+		if ( $isPro ) :
+			DispatcherWpf::doAction( 'addEditTabFilters', 'partEditTabFiltersSortAsNumbers' );
+		else :
 			?>
-		<div class="settings-value settings-w100" data-parent="f_sort_by" data-no-values="default">
-			<div class="settings-value-label" >
-				<?php esc_html_e('Sort as numbers', 'woo-product-filter'); ?>
-				<span class="wpfProLabel"><?php esc_html_e('PRO option', 'woo-product-filter'); ?></span>
+			<div class="settings-value settings-w100" data-parent="f_sort_by" data-no-values="default">
+				<div class="settings-value-label">
+					<?php esc_html_e( 'Sort as numbers', 'woo-product-filter' ); ?>
+					<i class="fa fa-question woobewoo-tooltip no-tooltip" title="<?php echo esc_attr__( 'Turn this on if you want to sort the values as numbers.', 'woo-product-filter' ); ?>"></i>
+				</div>
+				<span class="wpfProLabel"><a href="<?php echo esc_url( $this->proLink . '?utm_source=sortasnumbers&utm_medium=filterscategory&utm_campaign=pluginfilter' ); ?>" target="_blank"><?php esc_html_e( 'PRO Option', 'woo-product-filter' ); ?></a></span>
+
 			</div>
-		</div>
-		<?php } ?>
+		<?php endif; ?>
 	</div>
 </div>
 <div class="row-settings-block">
 	<div class="settings-block-label col-xs-4 col-sm-3">
 		<?php esc_html_e('Order by custom', 'woo-product-filter'); ?>
-		<i class="fa fa-question woobewoo-tooltip no-tooltip" title="<?php echo esc_attr(__(' Categories are displayed according to the order of their selection in the input fields .', 'woo-product-filter') . ' <a href="https://woobewoo.com/documentation/product-categories/" target="_blank">' . __('Learn More', 'woo-product-filter') . '</a>.'); ?>"></i>
+		<i class="fa fa-question woobewoo-tooltip no-tooltip" title="<?php echo esc_attr(__('Categories are displayed according to the order of their selection in the input fields.', 'woo-product-filter') . ' <a href="https://woobewoo.com/documentation/product-categories/" target="_blank">' . __('Learn More', 'woo-product-filter') . '</a>.'); ?>"></i>
 	</div>
 	<div class="settings-block-values col-xs-8 col-sm-9">
 		<div class="settings-value settings-w100">
@@ -170,7 +251,7 @@ ViewWpf::display('woofiltersEditTabCustomTags');
 <div class="row-settings-block">
 	<div class="settings-block-label col-xs-4 col-sm-3">
 		<?php esc_html_e('Show count', 'woo-product-filter'); ?>
-		<i class="fa fa-question woobewoo-tooltip no-tooltip" title="<?php echo esc_attr(__(' Show count display the number of products that have the appropriate parameter (attribute, category, tag).', 'woo-product-filter') . ' <a href="https://woobewoo.com/documentation/show-count-option/" target="_blank">' . __('Learn More', 'woo-product-filter') . '</a>.'); ?>"></i>
+		<i class="fa fa-question woobewoo-tooltip no-tooltip" title="<?php echo esc_attr(__('Show count display the number of products that have the appropriate parameter (attribute, category, tag).', 'woo-product-filter') . ' <a href="https://woobewoo.com/documentation/show-count-option/" target="_blank">' . __('Learn More', 'woo-product-filter') . '</a>.'); ?>"></i>
 	</div>
 	<div class="settings-block-values col-xs-8 col-sm-9">
 		<div class="settings-value settings-w100">
@@ -179,7 +260,7 @@ ViewWpf::display('woofiltersEditTabCustomTags');
 		<div class="settings-value settings-w100" data-parent="f_show_count">
 			<div class="settings-value-label">
 				<?php esc_html_e('Count parents with children', 'woo-product-filter'); ?>
-				<i class="fa fa-question woobewoo-tooltip no-tooltip" title="<?php echo esc_attr(__(' Count for parent category also her children count. <strong>Warning!</strong> If filtering will slow do uncheck this option .', 'woo-product-filter') . ' <a href="https://woobewoo.com/documentation/show-count-option/" target="_blank">' . __('Learn More', 'woo-product-filter') . '</a>.'); ?>"></i>
+				<i class="fa fa-question woobewoo-tooltip no-tooltip" title="<?php echo esc_attr(__('Count for parent category also her children count. <strong>Warning!</strong> If filtering will slow do uncheck this option.', 'woo-product-filter') . ' <a href="https://woobewoo.com/documentation/show-count-option/" target="_blank">' . __('Learn More', 'woo-product-filter') . '</a>.'); ?>"></i>
 			</div>
 			<?php HtmlWpf::checkboxToggle('f_show_count_parent_with_children', array()); ?>
 		</div>
@@ -188,7 +269,7 @@ ViewWpf::display('woofiltersEditTabCustomTags');
 <div class="row-settings-block">
 	<div class="settings-block-label col-xs-4 col-sm-3">
 		<?php esc_html_e('Hide categories without products', 'woo-product-filter'); ?>
-		<i class="fa fa-question woobewoo-tooltip no-tooltip" title="<?php echo esc_attr(__(' Hide categories without products.', 'woo-product-filter') . ' <a href="https://woobewoo.com/documentation/product-categories/" target="_blank">' . __('Learn More', 'woo-product-filter') . '</a>.'); ?>"></i>
+		<i class="fa fa-question woobewoo-tooltip no-tooltip" title="<?php echo esc_attr(__('Hide categories without products.', 'woo-product-filter') . ' <a href="https://woobewoo.com/documentation/product-categories/" target="_blank">' . __('Learn More', 'woo-product-filter') . '</a>.'); ?>"></i>
 	</div>
 	<div class="settings-block-values col-xs-8 col-sm-9">
 		<div class="settings-value settings-w100">
@@ -206,7 +287,7 @@ ViewWpf::display('woofiltersEditTabCustomTags');
 <div class="row-settings-block">
 	<div class="settings-block-label settings-w100 col-xs-4 col-sm-3">
 		<?php esc_html_e('Product categories', 'woo-product-filter'); ?>
-		<i class="fa fa-question woobewoo-tooltip no-tooltip" title="<?php echo esc_attr(__(' Select product categories to be displayed on site from the list. If you want to select several categories, hold the "Shift" button and click on category names. Or you can hold "Ctrl" and click on category names. Press "Ctrl" + "a" for checking all categories.', 'woo-product-filter') . ' <a href="https://woobewoo.com/documentation/product-categories/" target="_blank">' . __('Learn More', 'woo-product-filter') . '</a>.'); ?>"></i>
+		<i class="fa fa-question woobewoo-tooltip no-tooltip" title="<?php echo esc_attr(__('Select product categories to be displayed on site from the list. If you want to select several categories, hold the "Shift" button and click on category names. Or you can hold "Ctrl" and click on category names. Press "Ctrl" + "a" for checking all categories.', 'woo-product-filter') . ' <a href="https://woobewoo.com/documentation/product-categories/" target="_blank">' . __('Learn More', 'woo-product-filter') . '</a>.'); ?>"></i>
 	</div>
 	<div class="settings-block-values settings-w100 col-xs-8 col-sm-9">
 		<div class="settings-value woobewoo-width-full">
@@ -228,7 +309,7 @@ ViewWpf::display('woofiltersEditTabCustomTags');
 <div class="row-settings-block">
 	<div class="settings-block-label col-xs-4 col-sm-3">
 		<?php esc_html_e('Make selected categories as default', 'woo-product-filter'); ?>
-		<i class="fa fa-question woobewoo-tooltip no-tooltip" title="<?php echo esc_attr(__(' Selected categories will be marked as default and hidden on frontend . ', 'woo-product-filter') . ' <a href="https://woobewoo.com/documentation/product-categories/" target="_blank">' . __('Learn More', 'woo-product-filter') . '</a>.'); ?>"></i>
+		<i class="fa fa-question woobewoo-tooltip no-tooltip" title="<?php echo esc_attr(__('Selected categories will be marked as default and hidden on frontend.', 'woo-product-filter') . ' <a href="https://woobewoo.com/documentation/product-categories/" target="_blank">' . __('Learn More', 'woo-product-filter') . '</a>.'); ?>"></i>
 	</div>
 	<div class="settings-block-values col-xs-8 col-sm-9">
 		<div class="settings-value settings-w100">
@@ -239,7 +320,7 @@ ViewWpf::display('woofiltersEditTabCustomTags');
 <div class="row-settings-block">
 	<div class="settings-block-label col-xs-4 col-sm-3">
 		<?php esc_html_e('Restrict filtering results only to selected categories', 'woo-product-filter'); ?>
-		<i class="fa fa-question woobewoo-tooltip no-tooltip" title="<?php echo esc_attr(__(' When the filter is clear, he will be restrict filtered results only by selected items. Be careful when using with other filters in block! . ', 'woo-product-filter') . ' <a href="https://woobewoo.com/documentation/product-categories/" target="_blank">' . __('Learn More', 'woo-product-filter') . '</a>.'); ?>"></i>
+		<i class="fa fa-question woobewoo-tooltip no-tooltip" title="<?php echo esc_attr(__('When the filter is clear, he will be restrict filtered results only by selected items. Be careful when using with other filters in block!.', 'woo-product-filter') . ' <a href="https://woobewoo.com/documentation/product-categories/" target="_blank">' . __('Learn More', 'woo-product-filter') . '</a>.'); ?>"></i>
 	</div>
 	<div class="settings-block-values col-xs-8 col-sm-9">
 		<div class="settings-value settings-w100">
@@ -250,7 +331,7 @@ ViewWpf::display('woofiltersEditTabCustomTags');
 <div class="row-settings-block">
 	<div class="settings-block-label settings-w100 col-xs-4 col-sm-3">
 		<?php esc_html_e('Exclude terms ids', 'woo-product-filter'); ?>
-		<i class="fa fa-question woobewoo-tooltip no-tooltip" title="<?php echo esc_attr(__('Exclude category terms from filter by ids. Example input: 1,2,3 . ', 'woo-product-filter') . ' <a href="https://woobewoo.com/documentation/product-categories/" target="_blank">' . __('Learn More', 'woo-product-filter') . '</a>.'); ?>"></i>
+		<i class="fa fa-question woobewoo-tooltip no-tooltip" title="<?php echo esc_attr(__('Exclude category terms from filter by ids. Example input: 1,2,3.', 'woo-product-filter') . ' <a href="https://woobewoo.com/documentation/product-categories/" target="_blank">' . __('Learn More', 'woo-product-filter') . '</a>.'); ?>"></i>
 	</div>
 	<div class="settings-block-values settings-w100 col-xs-8 col-sm-9">
 		<div class="settings-value settings-w100">
@@ -261,7 +342,7 @@ ViewWpf::display('woofiltersEditTabCustomTags');
 <div class="row-settings-block wpfTypeSwitchable" data-type="list">
 	<div class="settings-block-label col-xs-4 col-sm-3">
 		<?php esc_html_e('Show search', 'woo-product-filter'); ?>
-		<i class="fa fa-question woobewoo-tooltip no-tooltip" title="<?php echo esc_attr(__('Show search display the bar for searching by category name in the filter . ', 'woo-product-filter') . ' <a href="https://woobewoo.com/documentation/product-categories/" target="_blank">' . __('Learn More', 'woo-product-filter') . '</a>.'); ?>"></i>
+		<i class="fa fa-question woobewoo-tooltip no-tooltip" title="<?php echo esc_attr(__('Show search display the bar for searching by category name in the filter.', 'woo-product-filter') . ' <a href="https://woobewoo.com/documentation/product-categories/" target="_blank">' . __('Learn More', 'woo-product-filter') . '</a>.'); ?>"></i>
 	</div>
 	<div class="settings-block-values col-xs-8 col-sm-9">
 		<div class="settings-value settings-w100">
@@ -289,7 +370,7 @@ ViewWpf::display('woofiltersEditTabCustomTags');
 <div class="row-settings-block">
 	<div class="settings-block-label col-xs-4 col-sm-3">
 		<?php esc_html_e('Always display all categories', 'woo-product-filter'); ?>
-		<i class="fa fa-question woobewoo-tooltip no-tooltip" title="<?php echo esc_attr(__('If checked, the entire list of categories will always be visible, otherwise only available for filtered items. ', 'woo-product-filter') . ' <a href="https://woobewoo.com/documentation/product-categories/" target="_blank">' . __('Learn More', 'woo-product-filter') . '</a>.'); ?>"></i>
+		<i class="fa fa-question woobewoo-tooltip no-tooltip" title="<?php echo esc_attr(__('If checked, the entire list of categories will always be visible, otherwise only available for filtered items.', 'woo-product-filter') . ' <a href="https://woobewoo.com/documentation/product-categories/" target="_blank">' . __('Learn More', 'woo-product-filter') . '</a>.'); ?>"></i>
 	</div>
 	<div class="settings-block-values col-xs-8 col-sm-9">
 		<div class="settings-value settings-w100">
@@ -300,7 +381,7 @@ ViewWpf::display('woofiltersEditTabCustomTags');
 <div class="row-settings-block wpfTypeSwitchable" data-not-type="dropdown mul_dropdown">
 	<div class="settings-block-label settings-w100 col-xs-4 col-sm-3">
 		<?php esc_html_e('Layout', 'woo-product-filter'); ?>
-		<i class="fa fa-question woobewoo-tooltip no-tooltip" title="<?php echo esc_attr(__('Select a vertical or horizontal layout and set the count of columns. ', 'woo-product-filter') . ' <a href="https://woobewoo.com/documentation/product-categories/" target="_blank">' . __('Learn More', 'woo-product-filter') . '</a>.'); ?>"></i>
+		<i class="fa fa-question woobewoo-tooltip no-tooltip" title="<?php echo esc_attr(__('Select a vertical or horizontal layout and set the count of columns.', 'woo-product-filter') . ' <a href="https://woobewoo.com/documentation/product-categories/" target="_blank">' . __('Learn More', 'woo-product-filter') . '</a>.'); ?>"></i>
 	</div>
 	<div class="settings-block-values settings-w100 col-xs-8 col-sm-9">
 		<div class="settings-value settings-w100">
@@ -322,7 +403,7 @@ ViewWpf::display('woofiltersEditTabCustomTags');
 <div class="row-settings-block wpfTypeSwitchable" data-not-type="dropdown mul_dropdown">
 	<div class="settings-block-label settings-w100 col-xs-4 col-sm-3">
 		<?php esc_html_e('Maximum height in frontend', 'woo-product-filter'); ?>
-		<i class="fa fa-question woobewoo-tooltip no-tooltip" title="<?php echo esc_attr(__(' Set maximum displayed height in frontend. ', 'woo-product-filter') . ' <a href="https://woobewoo.com/documentation/product-categories/" target="_blank">' . __('Learn More', 'woo-product-filter') . '</a>.'); ?>"></i>
+		<i class="fa fa-question woobewoo-tooltip no-tooltip" title="<?php echo esc_attr(__('Set maximum displayed height in frontend.', 'woo-product-filter') . ' <a href="https://woobewoo.com/documentation/product-categories/" target="_blank">' . __('Learn More', 'woo-product-filter') . '</a>.'); ?>"></i>
 	</div>
 	<div class="settings-block-values settings-w100 col-xs-8 col-sm-9">
 		<div class="settings-value settings-w100">
@@ -330,4 +411,19 @@ ViewWpf::display('woofiltersEditTabCustomTags');
 		</div>
 	</div>
 </div>
-<?php DispatcherWpf::doAction('addEditTabFilters', 'partEditTabFiltersMaxShowMore'); ?>
+<?php
+if ( $isPro ) :
+	DispatcherWpf::doAction( 'addEditTabFilters', 'partEditTabFiltersMaxShowMore' );
+else :
+	?>
+	<div class="row-settings-block wpfTypeSwitchable" data-not-type="dropdown mul_dropdown">
+		<div class="settings-block-label col-xs-4 col-sm-3">
+			<?php esc_html_e( 'Max terms show', 'woo-product-filter' ); ?>
+			<i class="fa fa-question woobewoo-tooltip no-tooltip" title="<?php echo esc_attr__( 'The maximum number of terms to be shown before Show more button', 'woo-product-filter' ); ?>"></i>
+		</div>
+		<div class="settings-block-values col-xs-8 col-sm-9">
+			<span class="settings-value wpfProLabel"><a href="<?php echo esc_url( $this->proLink . '?utm_source=maxtermsshow&utm_medium=filterscategory&utm_campaign=pluginfilter' ); ?>" target="_blank"><?php esc_html_e( 'PRO Option', 'woo-product-filter' ); ?></a></span>
+		</div>
+	</div>
+<?php
+endif;

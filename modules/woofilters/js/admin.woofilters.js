@@ -394,6 +394,31 @@
 				});
 				childrens.find('select,input[type="checkbox"]').trigger('wpf-change');
 			}
+			// for many parents
+			childrens = block.find('.row-settings-block[data-parents*="' + name + '"], .settings-value[data-parents="' + name + '"]');
+			if(childrens.length > 0){
+				childrens.each(function(){
+					var child = jQuery(this),
+						values = child.data('values'),
+						noValue = child.data('no-value'),
+						parentsNames = child.data('parents')
+					if (elem.prop('nodeName').toLowerCase() == 'select') {
+						var jq_selector = parentsNames // 'settings[display_hide_button] settings[display_hide_button_mobile]'
+								.split(' ')
+								.map(el_name => `select[name="${el_name}"]>option[value="${noValue}"]:checked`)
+								.join(',');
+						var all_no = jQuery(jq_selector).length === parentsNames.split(' ').length
+						if (all_no) {
+							child.addClass('wpfHidden');
+						} else {
+							child.removeClass('wpfHidden');
+						}
+					} else {
+						// here should be code for checkboxes and radio
+					}
+				});
+				childrens.find('select,input[type="checkbox"]').trigger('wpf-change');
+			}
 		});
 		settingsValues.on('change wpf-change', 'select', function () {
 			var elem = jQuery(this),
@@ -421,6 +446,7 @@
 				jQuery(this).hide();
 			}
 		});
+
 	});
 
 	AdminPage.prototype.getPreviewAjax = (function (wait) {
@@ -705,7 +731,7 @@
 						$(this).removeClass('wpfHidden');
 					}
 				} else {
-					if (!$(this).is('[data-parent]') || $(this).hasClass('dataParentIgnore')) {
+					if (!$(this).is('[data-parent]') || $(this).hasClass('dataParentIgnore') || value !== $(this).data('no-values')) {
 						$(this).removeClass('wpfHidden');
 					}
 				}
@@ -844,7 +870,6 @@
 			});
 
 		});
-
 	});
 
 
@@ -1086,9 +1111,21 @@
 			});
 			blockTemplate.find('select[name="f_skin_type"].wpfWithProAd').on('change', function(e){
 				e.preventDefault();
+				var proLabel = $(this).closest('.row-settings-block').find('.wpfProLabel'),
+					isPro = $('option:selected', this).text().match(/Pro$/);
+				if (isPro) {
+					proLabel.removeClass('wpfHidden');
+				} else {
+					proLabel.addClass('wpfHidden');
+				}
 				blockTemplate.find('.wpfPriceSkinPro').addClass('wpfHidden');
 				blockTemplate.find('.wpfPriceSkinPro[data-type="'+$(this).val()+'"]').removeClass('wpfHidden');
 			}).trigger('change');
+			
+		} else if(id == 'wpfSortBy') {
+			jQuery('#wpfContainerSortBy a.js-wpfMove').on('click', function(e) {
+				wpfSortBy_MoveRow(e, this);
+			});
 		}
 		if(typeof(_this.eventsFiltersPro) == 'function') {
 			_this.eventsFiltersPro(blockTemplate, settings);
@@ -1205,9 +1242,17 @@
 			valueToPush['uniqId'] = filterUniqId;
 			valueToPush['name'] = filterName;
 			valueToPush['settings'] = items;
+			
+			/*if (filterId == 'wpfSortBy') {
+				var list = wpfGetOrderElementsSortBy();
+				if (Object.keys(list).length > 0) {
+					valueToPush['settings_sortby_order_elements'] = list;
+				}
+			}*/
 			filtersArr.push(valueToPush);
 			i++;
 		});
+		
 		_this.filtersSettings = filtersArr;
 		var filtersJson = JSON.stringify(filtersArr);
 		jQuery('input[name="settings[filters][order]"]').val(filtersJson);
@@ -1220,5 +1265,48 @@
 		if(typeof(window.wpfAdminPagePro) == 'function') window.wpfAdminPagePro();
 		window.wpfAdminPage.init();
 	});
+	
+	function wpfGetOrderElementsSortBy()
+	{
+		var _container = document.getElementById('wpfContainerSortBy'), list = {};
+		
+		if(_container != undefined)
+		{
+			_container.querySelectorAll('input[type="text"].js-sortby-item').forEach((_item)=>
+			{
+				list[_item.getAttribute('data-name')] = _item.getAttribute('data-name');
+			});
+		}
 
+		return list;
+	}
+
+	function wpfSortBy_MoveRow(e, obj)
+	{
+		if(e != undefined)
+		{
+			e.preventDefault();
+		}
+
+		var $row = jQuery(obj).closest('.js-wpf-row-move'), _container = $row[0].parentNode, _insertBeforeElement = null, $element = null, strLastClass = 'js-last-item';
+
+		if(obj.classList.contains('wpfMoveUp'))
+		{
+			$element = $row.prev();
+			_insertBeforeElement =($element.length == 0) ? null : $element[0];
+		}
+		else
+		{
+			$element = $row.next();
+			($element.length > 0) ? $element = $element.next() : $row.addClass(strLastClass);
+
+			_insertBeforeElement = ($element.length == 0 && $row.hasClass(strLastClass)) ? _container.children[0] : $element[0];
+			($element.length == 0) ? $row.addClass(strLastClass) : '';
+		}
+
+		_container.insertBefore($row[0], _insertBeforeElement);
+		($row.next().length > 0) ? $row.removeClass(strLastClass) : $row.addClass(strLastClass);
+		$row = null, _container = null, _insertBeforeElement = null, $element = null;
+	}
+	
 }(window.jQuery, window.woobewoo));

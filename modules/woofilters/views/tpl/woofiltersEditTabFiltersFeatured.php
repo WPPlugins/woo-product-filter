@@ -10,7 +10,7 @@
 		<div class="settings-value settings-w100">
 			<?php 
 				HtmlWpf::selectbox('f_frontend_type', array(
-					'options' => array('list' => 'Checkbox', 'switch' => 'Toggle Switch' . $labelPro),
+					'options' => array('list' => esc_attr__( 'Checkbox', 'woo-product-filter' ), 'switch' => esc_attr__( 'Toggle Switch', 'woo-product-filter' ) . $labelPro),
 					'attrs' => 'class="woobewoo-flat-input"'
 				));
 				?>

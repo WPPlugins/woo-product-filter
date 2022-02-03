@@ -1,10 +1,10 @@
-=== WooCommerce Product Filter by WooBeWoo ===
+=== Product Filter by WooBeWoo ===
 Contributors: woobewoo
 Donate link: https://woobewoo.com/product/woocommerce-filter/
-Tags: product filter, woocommerce product filter, shop filter, e-commerce filter, woocommerce filter, product, filter 
+Tags: product filter, WooCommerce product filter, shop filter, e-commerce filter, WooCommerce filter, product, filter 
 Requires at least: 3.4.0
-Tested up to: 5.8
-Stable tag: 1.5.8
+Tested up to: 5.9
+Stable tag: 2.0.6
 
 Filter products by categories, attributes, prices, and more. 100% Elementor Compatibility. Shoppers easily find products with WooCommerce Product Filter
 
@@ -51,8 +51,6 @@ Recount the products by selected filters and display the exact number of product
 **[Fully responsive](https://woobewoo.com/feature/looks-and-works-great-on-all-devices?utm_source=wordpress&utm_medium=responsive&utm_campaign=filter "Looks and works great on all devices")** 
 The filter looks and works properly on different devices particularly mobile phones and tablets as well as desktops and laptops.
 
-** - Pro features
-
 = Support and suggestions for WooCommerce Product Filter Plugin =
 
 Ask your questions in the [support forum](https://wordpress.org/support/plugin/woo-product-filter/), or [contact us directly](https://woobewoo.com/contact-us/)
@@ -65,7 +63,7 @@ Extract files
 Copy the folder with the plugin
 Open via FTP folder \wp-content\plugins\
 Paste plugin folder into here
-Go to admin panel => Plugins => WooCommerce Product Filter by WooBeWoo press activate
+Go to admin panel => Plugins => WooCommerce Product Filter by WooBeWoo press activate 
 
 B) DIRECT UPLOAD VIA ADMIN AREA
 A download zip archive with plugin
@@ -145,6 +143,111 @@ You may help us translate the plugin into your language and get the PRO version 
 
 == Changelog ==
 
+= 2.0.6 =
+ * Fixed option Unfolding children
+ * Added style options for the selected item
+ * Fixed bug when using "apply parameters from the address bar" option
+ * Added "default id" options for views mul_dropdown, buttons, text
+ * Fixed price maxvalue && restore query
+ * Fixed selection filter parameters
+ * Added bold for selected items
+ * Added custom line-height style for blocks
+ * Added custom styling for Hide Button 
+ * Added tooltip to "Floating button on mobile" checkbox
+ * Minor code fixes
+
+= 2.0.5 =
+ * Fixed search in multy-dropdowm
+ * Optimized option Include children for category
+ * Fixed option "apply parameters from the address bar ..."
+ * Minor code fixes
+
+= 2.0.4 =
+ * Fixed table optimization after dropping indexes
+ * Fixed two category filters on one page
+ * Added integration infinite_scroll with `flatsome` theme
+ * Fixed search filter
+ * Added option Run in background for recalc indexing
+ * Fixed tax for Price filter
+ * Fixed vertical columns
+ * Added option 'unfolding all nesting levels' && collapse other radioboxes
+ * Fixed group colors for variations
+ * Removed post_status on ajax request
+ * Fixed replacement of filter parameters with "elementor pro" plugin
+ * Minor code fixes
+
+= 2.0.3 =
+ * Meta-indexing optimization for DB with many variable products and many attributes
+ * Added advertising of the pro version to the free version
+ * Fixed adding an event handler to the filter button
+ * Fixed bug with multiple blocks in force template
+ * Fixed query if active plugins essential-addons-for-elementor-lite
+
+= 2.0.2 =
+ * Fixed brand select
+ * Fixed db update
+ * Add show currency in slider
+ * Added option 'display only selected filter items'
+ * Fixed rounding after currency conversion
+ * Replaced themify builder action
+ * Added support for woocommerce block 'products by category'
+ * Added option in search filter 'disable auto filtering when focus out'
+ * Added option 'start indexing on a schedule'
+ * Fixed selection default value in the stock filter
+ * Added internal FontAwesome
+ * Plugin rename
+ * Minor code fixes
+
+= 2.0.1 =
+ * Added fusion-builder plugin support
+ * Fixed display of child filter items
+ * Fixed checked items of attribute filter not in latin
+ * Added new display mode "Brand Page"
+ * Fixed recalc meta tables after import and added option for disable auto recalculation
+ * Fixed ajax pagination
+ * Added ignoring of anchors in the link
+ * Fixed update after deactivation
+ * Added hook handling 'woocommerce_product_get_image'
+ * Fixed return meta_query
+ * Added Default for Sort Filter
+ * Fixed color group
+ * Added last check license errors
+ * Fixed output with empty parent categories
+ * Fixed installer
+ * Added fix for plugin: WooCommerce Load More Products
+ * Fixed load product grid
+ * Fixed Acf-select (single)
+ * Fixed condition for adding clausses
+ * Added sorting after filter cleaning
+ * Fixed indents controller.php
+ * Minor code fixes
+
+= 2.0.0 =
+ * Performance optimizations
+ * Added index products button in plugin settings
+ * Fixed use of "hide_without_price" option
+ * Fixed vendor detection
+ * Added option "Checkbox list (multiple select)" and "Layout" in Product Brands
+ * Fixed meta data filter
+ * Optimized DB speed
+ * Fixed output of 1 product in force_theme_templates mode
+ * Fixed filtering by variations
+ * Fixed admin message
+ * Fixed acf attributes
+ * Fixed if multidimensional array in address bar
+ * Fixed slug cleaning
+ * Added for search by variation option Not IN
+ * Fixed url formation when using acf
+ * Fixed color group with variations, etc
+ * Added option to recalculate filters when force theme template is enabled
+ * Fixed meta sliders
+ * Fixed loop when using search filter
+ * Fixed plugin list notification
+ * Added option "Generate HTML based on WCAG standards"
+ * Fixed untranslatable links "Show more" and "Show fewer" for German language
+ * Fixed use filter when "divi-bodyshop-woocommerce" plugin is enabled
+ * Added multiselect brand selection
+
 = 1.5.8 =
  * Fixed local attribute
  * Fixed search by SKU in admin panel
@@ -219,7 +322,7 @@ You may help us translate the plugin into your language and get the PRO version 
  * Add group color attribute
  * Fixed search sku
  * Fixed added indexes to attributes
- * Fixed behavior defaults when sorting woocommerce
+ * Fixed behavior defaults when sorting WooCommerce
  * Fixed display subcategories
  * Fixed view of titles for different devices
  * Fixed display filter on search page
@@ -248,7 +351,7 @@ You may help us translate the plugin into your language and get the PRO version 
  * Added specific pagination formation for theme Themify Ultra
  * Fix search
  * Fixed condition for adding post_type
- * Fixed filter selection by default together with woocommerce sorting
+ * Fixed filter selection by default together with WooCommerce sorting
  * Minor code fixes
  
 = 1.4.8 =
@@ -384,7 +487,7 @@ You may help us translate the plugin into your language and get the PRO version 
  * Fixes for admin view
  * Fix filter attribute slider type number of filtering options issue
  * Added option Force show only current filter on page
- * Fixes for price filter with outofstock woocommerce option
+ * Fixes for price filter with outofstock WooCommerce option
  * Fixes for two products block in elementor
  * Fixes for Text max_height
  * Add autocomplete for Searching by Text filter to category, tags and attribute options
@@ -437,7 +540,7 @@ You may help us translate the plugin into your language and get the PRO version 
 = 1.3.5 =
 * Fixes for WC vendors page filtering
 * Added search for multiple dropdown type
-* Fix filter display issue on an attribute and custom taxonomies woocommerce pages
+* Fix filter display issue on an attribute and custom taxonomies WooCommerce pages
 * Fixes for attr slider
 * Added price min/max options in PRO
 * Added floating btn options
@@ -594,7 +697,7 @@ You may help us translate the plugin into your language and get the PRO version 
 * Added option Show parameters without products as disabled
 * Added YITH WooCommerce Compare compatibility
 * Added new price slider skins and Step, Show labels options
-* Fixed default woocommerce ordering
+* Fixed default WooCommerce ordering
 * Added option Use theme styles
 * Fixed several filters on the page
 * Added Placeholder for Multiple Dropdown
@@ -616,7 +719,7 @@ You may help us translate the plugin into your language and get the PRO version 
 * Minor issues fix
 
 = 1.2.4 =
-* Updates for woocommerce 3.9.0
+* Updates for WooCommerce 3.9.0
 
 = 1.2.3 =
 * Fixed Ajax, recalculation count of products, load preview
@@ -652,7 +755,7 @@ You may help us translate the plugin into your language and get the PRO version 
 = 1.1.7 =
 * Fix for Elementor
 * Fix ion-slider
-* Add control Woocommerce option Hide out of stock items
+* Add control WooCommerce option Hide out of stock items
 * Fix price filter by URL reload
 * Fixes for pagination and filter tag
 * Fixed autorun by page load
@@ -745,7 +848,7 @@ You may help us translate the plugin into your language and get the PRO version 
 * Add stock status names issue
 = 1.1.0 =
 * Add no products text
-* Add woocommerce template category, shop fix
+* Add WooCommerce template category, shop fix
 * Fix CSS for Checkbox
 * Add child category filter fix
 * Fix for languages

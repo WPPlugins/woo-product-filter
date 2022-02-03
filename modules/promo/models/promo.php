@@ -159,13 +159,13 @@ class PromoModelWpf extends ModelWpf {
 	public function saveDeactivateData( $d ) {
 		$deactivateParams = array();
 		$reasonsLabels = array(
-			'not_working' => 'Not working',
-			'found_better' => 'Found better',
-			'not_need' => 'Not need',
-			'temporary' => 'Temporary',
-			'other' => 'Other',
+			'not_working' => esc_attr__( 'Not working', 'woo-product-filter' ),
+			'found_better' => esc_attr__( 'Found better', 'woo-product-filter' ),
+			'not_need' => esc_attr__( 'Not need', 'woo-product-filter' ),
+			'temporary' => esc_attr__( 'Temporary', 'woo-product-filter' ),
+			'other' => esc_attr__( 'Other', 'woo-product-filter' ),
 		);
-		$deactivateParams['Reason'] = isset($d['deactivate_reason']) && $d['deactivate_reason'] ? $reasonsLabels[ $d['deactivate_reason'] ] : 'No reason';
+		$deactivateParams['Reason'] = isset($d['deactivate_reason']) && $d['deactivate_reason'] ? $reasonsLabels[ $d['deactivate_reason'] ] : esc_attr__( 'No reason', 'woo-product-filter' );
 		if (isset($d['deactivate_reason']) && $d['deactivate_reason']) {
 			switch ($d['deactivate_reason']) {
 				case 'found_better':

@@ -571,6 +571,7 @@ input.wpfSmallInput{
 	font-weight: 700;
 	color: #0074a2;
 	border-bottom: 1px dashed #0074a2;
+	line-height: 18px;
 }
 .woobewoo-input-group .wpfProLabel {
 	margin: 0 10px;
@@ -623,4 +624,38 @@ input.wpfSmallInput{
 	select.woobewoo-flat-input[name="shortcode_example"] {
 		max-width: 80%;
 	}
+}
+
+.icon-move:before
+{
+    content: "\f047";
+}
+
+.wpfMoveWrap
+{
+    display: none;
+    flex-direction: column;
+    height: 25px;
+    width: 35px;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: -10px;
+}
+
+.settings-value:hover .wpfMoveWrap, .wpfMoveWrap.wpfMoveWrapMobile
+{
+    display: flex;
+}
+
+.wpfMove
+{
+    width: 13px;
+    height: 13px;
+    display: flex;
+    text-decoration: none;
+}
+
+.wpfMove:hover
+{
+    text-decoration: none;
 }

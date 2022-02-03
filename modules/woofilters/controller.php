@@ -31,8 +31,15 @@ class WoofiltersControllerWpf extends ControllerWpf {
 			if (!empty($data['settings']['js_editor'])) {
 				$data['settings']['js_editor'] = '';
 			}
-
+			if (!empty($data['settings']['filters']['order'])) {
+				$metaKeys = $this->getDataFilterMetaKeys(stripcslashes($data['settings']['filters']['order']));
+				if (count($metaKeys) > 0) {
+					FrameWpf::_()->getModule('meta')->calcNeededMetaValues();
+				}
+			}
+			
 			$html = FrameWpf::_()->getModule('woofilters')->render($data);
+
 			$html .= '<script type="text/javascript">window.wpfFrontendPage.init();' . ( $isPro ? 'window.wpfFrontendPage.eventsFrontendPro();' : '' ) . '</script>';
 			$res->setHtml($html);
 		} else {
@@ -149,6 +156,7 @@ class WoofiltersControllerWpf extends ControllerWpf {
 		}
 
 		$args = $this->createArgsForFilteringBySettings($filtersDataBackend, $queryvars, $filterSettings, $generalSettings, $woocommerceSettings, $shortcodeAttr);
+		
 		$parts = parse_url($curUrl);
 		$urlQuery = array();
 		if (!empty($parts['query'])) {
@@ -157,6 +165,12 @@ class WoofiltersControllerWpf extends ControllerWpf {
 				$args['s'] = $urlQuery['s'];
 			}
 		}
+		
+		if (isset($urlQuery['product_view'])) {
+			$_GET['product_view'] = $urlQuery['product_view'];
+			$_REQUEST['product_view'] = $urlQuery['product_view'];
+		}
+		
 		$cacheArgs = $args;
 		$categoryHtml = '';
 		$productsHtml = '';
@@ -285,7 +299,8 @@ class WoofiltersControllerWpf extends ControllerWpf {
 				
 				//get products
 				if (FrameWpf::_()->proVersionCompare('1.4.8')) {
-					$loop = new WP_Query($module->addBeforeFiltersFrontendArgs($args, $filterSettings));
+					//$loop = new WP_Query($module->addBeforeFiltersFrontendArgs($args, $filterSettings));
+					$loop = new WP_Query($args);
 				} else {
 					$loop = new WP_Query(DispatcherWpf::applyFilters('beforeFiltersFrontendArgs', $args, $filterSettings));
 				}
@@ -455,16 +470,16 @@ class WoofiltersControllerWpf extends ControllerWpf {
 	 *
 	 * @return array
 	 */
-	public function order_by_popularity_post_clauses_clone( $args ) {
+	/*public function order_by_popularity_post_clauses_clone( $args ) {
 		global $wpdb;
 		$args['orderby'] = "$wpdb->postmeta.meta_value+0 DESC, $wpdb->posts.post_date DESC";
 		return $args;
-	}
+	}*/
 
 	public function getTaxonomyTerms() {
+
 		$res = new ResponseWpf();
 		$slug = ReqWpf::getVar('slug');
-
 		$terms = array();
 		$keys = array();
 		if (!is_null($slug)) {
@@ -505,15 +520,16 @@ class WoofiltersControllerWpf extends ControllerWpf {
 				}
 			}
 		}
+		$module = $this->getModule();
 		$args = array(
-			'post_status' => 'publish',
 			'post_type' => 'product',
 			'paged' => 1,
 			'posts_per_page' => $queryvars['posts_per_page'],
 			'ignore_sticky_posts' => true,
-			'tax_query' => array()
+			'wpf_query' => 1,
+			'tax_query' => array('wpf_tax' => 1)
 		);
-		$args['tax_query'] = $this->getModule()->addHiddenFilterQuery($args['tax_query']);
+		$args['tax_query'] = $module->addHiddenFilterQuery($args['tax_query']);
 
 
 		$isAllProductsFiltering = $filterSettings['all_products_filtering'] && $filtersDataBackend;
@@ -548,8 +564,7 @@ class WoofiltersControllerWpf extends ControllerWpf {
 					'include_children' => true
 				);
 			} elseif ($queryvars['vendors']) {
-				$author = preg_replace( '|[^0-9,-]|', '', $queryvars['vendors'] );
-				if ( ! empty( $author ) ) {
+				if ( is_numeric( $queryvars['vendors'] ) ) {
 					$args['author'] = $queryvars['vendors'];
 				} else {
 					$args['author_name'] = $queryvars['vendors'];
@@ -577,21 +592,22 @@ class WoofiltersControllerWpf extends ControllerWpf {
 				'settings' => $woocommerceSettings['woocommercefSortBy'],
 			);
 		}
-
+		
 		$temp = array();
 		foreach ($filtersDataBackend as $setting) {
 			if (!empty($setting['settings'])) {
-				$metaQuery = DispatcherWpf::applyFilters('getFilterArgsPro', array(), $setting);
+				$metaQuery = DispatcherWpf::applyFilters('addAjaxCustomMetaQueryPro', array(), $setting, $filterSettings);
 				if (!empty($metaQuery)) {
 					$args['meta_query'][] = $metaQuery;
 					continue;
 				}
-
+				
 				switch ($setting['id']) {
 					case 'wpfPrice':
 						$priceStr = $setting['settings'][0];
 						$priceVal = explode(',', $priceStr);
-						if ( ( false !== $priceVal[0] ) && $priceVal[1] ) {
+						
+						if ( $priceVal[0] >= 0 && $priceVal[1] >= 0 ) {
 							$temp['wpfPrice']['min_price'] = $priceVal[0];
 							$temp['wpfPrice']['max_price'] = $priceVal[1];
 						}
@@ -692,7 +708,9 @@ class WoofiltersControllerWpf extends ControllerWpf {
 						break;
 					case 'wpfAttribute':
 						$attrIds = $setting['settings'];
-						if ($attrIds) {
+						$customPrefixes = DispatcherWpf::applyFilters('getCustomPrefixes', array(), false);
+						$pos = strpos($setting['name'], '-');
+						if (!$pos || !in_array( substr($setting['name'], 0, $pos + 1), $customPrefixes )) {
 							$taxonomy = '';
 							foreach ($attrIds as $attr) {
 								$term = get_term( $attr );
@@ -703,7 +721,7 @@ class WoofiltersControllerWpf extends ControllerWpf {
 							}
 							if ( '' !== $taxonomy ) {
 								$logic                  = isset( $setting['logic'] ) ? $setting['logic'] : 'and';
-								$logics                 = $this->getModule()->getAttrFilterLogic( 'loop' );
+								$logics                 = $module->getAttrFilterLogic( 'loop' );
 								$operator               = array_key_exists( $logic, $logics ) ? $logics[ $logic ] : ( 'not' == $logic ? 'NOT IN' : 'IN' );
 								$temp['wpfAttribute'][] = array(
 									'taxonomy' => $taxonomy,
@@ -739,11 +757,17 @@ class WoofiltersControllerWpf extends ControllerWpf {
 					case 'wpfInStock':
 						$stockstatus = $setting['settings'];
 						if ($stockstatus) {
-							$metaQuery = array(
-								'key' => '_stock_status',
-								'value' => $stockstatus,
-								'compare' => 'IN'
-							);
+							$metaKeyId = $module->getMetaKeyId('_stock_status');
+							if ($metaKeyId) {
+								$values = FrameWpf::_()->getModule('meta')->getModel('meta_values')->getMetaValueIds($metaKeyId, $stockstatus);
+								$module->addWpfMetaClauses(array('keyId' => $metaKeyId, 'isAnd' => false, 'values' => $values, 'field' => 'id'));
+							} else {
+								$metaQuery = array(
+									'key' => '_stock_status',
+									'value' => $stockstatus,
+									'compare' => 'IN'
+								);
+							}
 							$args['meta_query'][] = $metaQuery;
 						}
 						break;
@@ -757,22 +781,30 @@ class WoofiltersControllerWpf extends ControllerWpf {
 							if (isset($range[1]) && intval($range[1]) !== 5) {
 								$range[1] = $range[1] - 0.001;
 							}
-							if ($range[0] && isset($range[1]) && $range[1]) {
-								$metaQuery = array(
-									'key' => '_wc_average_rating',
-									'value' => array($range[0], $range[1]),
-									'type' => 'DECIMAL',
-									'compare' => 'BETWEEN'
-								);
-								$args['meta_query'][] = $metaQuery;
-							} elseif ($range[0]) {
-								$metaQuery = array(
-									'key' => '_wc_average_rating',
-									'value' => $range[0],
-									'type' => 'DECIMAL',
-									'compare' => '='
-								);
-								$args['meta_query'][] = $metaQuery;
+							if ($range[0]) {
+								$isBetween = isset($range[1]) && $range[1];
+								$metaKeyId = $module->getMetaKeyId('_wc_average_rating');
+								if ($metaKeyId) {
+									$module->addWpfMetaClauses(array('keyId' => $metaKeyId, 'isAnd' => ( $isBetween ? 'BETWEEN' : false ), 'values' => $range, 'field' => 'int'));
+								} else {
+									if ($isBetween) {
+										$metaQuery = array(
+											'key' => '_wc_average_rating',
+											'value' => array($range[0], $range[1]),
+											'type' => 'DECIMAL',
+											'compare' => 'BETWEEN'
+										);
+										$args['meta_query'][] = $metaQuery;
+									} else {
+										$metaQuery = array(
+											'key' => '_wc_average_rating',
+											'value' => $range[0],
+											'type' => 'DECIMAL',
+											'compare' => '='
+										);
+										$args['meta_query'][] = $metaQuery;
+									}
+								}
 							}
 						}
 						break;
@@ -796,7 +828,7 @@ class WoofiltersControllerWpf extends ControllerWpf {
 				}
 			}
 		}
-		DispatcherWpf::doAction('addArgsForFilteringBySettings', $filtersDataBackend);
+		//DispatcherWpf::doAction('addArgsForFilteringBySettings', $filtersDataBackend);
 
 		if (isset($temp['wpfCategory'])) {
 			$temp['wpfCategory']['relation'] = strtoupper($MultiLogic);
@@ -814,11 +846,11 @@ class WoofiltersControllerWpf extends ControllerWpf {
 			$args['tax_query']['relation'] = 'AND';
 		}
 		if (isset($temp['wpfPrice'])) {
-			$args['meta_query'][] = $this->getModule()->preparePriceFilter($temp['wpfPrice']['min_price'], $temp['wpfPrice']['max_price']);
+			$args['meta_query'][] = $module->preparePriceFilter($temp['wpfPrice']['min_price'], $temp['wpfPrice']['max_price']);
 		}
 		$sortByTitle = !empty( $filterSettings['sort_by_title'] ) ? $filterSettings['sort_by_title'] : false;
-		if ( $sortByTitle && count($filtersDataBackend) > 0 ) {
-			$args = $this->getModule()->addCustomOrder($args, 'title');
+		if ( $sortByTitle ) {
+			$args = $module->addCustomOrder($args, 'title');
 		}
 		if (empty($args['orderby'])) {
 			$WC_Query = new WC_Query();
@@ -845,12 +877,11 @@ class WoofiltersControllerWpf extends ControllerWpf {
 				}
 			}
 		}
-		$args = $this->getModule()->addWooOptions($args);
+		$args = $module->addWooOptions($args);
 
 		if ($shortcodeAttr) {
 			$args = $this->addShortcodeAttrToArgs($args, $shortcodeAttr, $filterSettings);
 		}
-
 		return $args;
 	}
 

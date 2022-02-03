@@ -34,7 +34,8 @@ class InstallerWpf {
 				(NULL, 'admin_nav',1,1,'admin_nav'),			  
 				(NULL, 'woofilters',1,1,'woofilters'),
 				(NULL, 'woofilters_widget',1,1,'woofilters_widget'),
-				(NULL, 'mail',1,1,'mail');");
+				(NULL, 'mail',1,1,'mail'),
+				(NULL, 'meta',1,1,'meta');");
 		}
 		/**
 		 *  Table modules_type 
@@ -78,7 +79,83 @@ class InstallerWpf {
 			) DEFAULT CHARSET=utf8"));
 			DbWpf::query("INSERT INTO `@__usage_stat` (code, visits) VALUES ('installed', 1)");
 		}
-		InstallerDbUpdaterWpf::runUpdate();
+		/**
+		 *  Table meta_keys 
+		 */
+		if (!DbWpf::exist('@__meta_keys')) {
+			dbDelta(DbWpf::prepareQuery('CREATE TABLE IF NOT EXISTS `@__meta_keys` (
+			  `id` INT(11) NOT NULL AUTO_INCREMENT,
+			  `meta_mode` smallint(3) NOT NULL,
+			  `meta_key` varchar(255) NOT NULL,
+			  `taxonomy` varchar(255) NOT NULL,
+			  `meta_like` smallint(3) NOT NULL,
+			  `parent` INT(11) NOT NULL,
+			  `meta_type` smallint(3) NOT NULL,
+			  `status` smallint(3) NOT NULL,
+			  `added` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+			  `updated` TIMESTAMP,
+			  `locked` TIMESTAMP,
+			  `calculated` TIMESTAMP,
+			  PRIMARY KEY (`id`),
+			  UNIQUE INDEX `meta_key` (`meta_key`)
+			) DEFAULT CHARSET=utf8;'));
+			DbWpf::query("INSERT INTO `@__meta_keys` VALUES
+				(NULL,0,'_wpf_product_type','',0,0,0,0,CURRENT_TIMESTAMP,NULL,NULL,NULL),
+				(NULL,0,'_product_attributes','',0,0,8,0,CURRENT_TIMESTAMP,NULL,NULL,NULL),
+				(NULL,0,'attribute_%','',1,0,0,0,CURRENT_TIMESTAMP,NULL,NULL,NULL),
+				(NULL,0,'_wc_average_rating','',0,0,3,0,CURRENT_TIMESTAMP,NULL,NULL,NULL),
+				(NULL,0,'_stock_status','',0,0,0,0,CURRENT_TIMESTAMP,NULL,NULL,NULL),
+				(NULL,0,'_price','',0,0,1,0,CURRENT_TIMESTAMP,NULL,NULL,NULL),
+				(NULL,0,'_sale_price','',0,0,1,0,CURRENT_TIMESTAMP,NULL,NULL,NULL);");
+		}
+		/**
+		 *  Table meta_data 
+		 */
+		if (!DbWpf::exist('@__meta_data')) {
+			dbDelta(DbWpf::prepareQuery('CREATE TABLE IF NOT EXISTS `@__meta_data` (
+			  `id` bigint NOT NULL AUTO_INCREMENT,
+			  `product_id` bigint NOT NULL,
+			  `is_var` smallint(3) NOT NULL DEFAULT 0,
+			  `key_id` INT(11) NOT NULL,
+			  `val_int` bigint,
+			  `val_dec` decimal(19,4),
+			  `val_id` bigint,
+			  `updated` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+			  PRIMARY KEY (`id`)
+			) DEFAULT CHARSET=utf8;'));
+		}
+		/**
+		 *  Table meta_values 
+		 */
+		if (!DbWpf::exist('@__meta_values')) {
+			dbDelta(DbWpf::prepareQuery('CREATE TABLE IF NOT EXISTS `@__meta_values` (
+			  `id` bigint NOT NULL AUTO_INCREMENT,
+			  `key_id` INT(11) NOT NULL,
+			  `key2` varchar(32) CHARACTER SET utf8 COLLATE utf8_bin NOT NULL,
+			  `key3` varchar(32) CHARACTER SET utf8 COLLATE utf8_bin NOT NULL,
+			  `key4` varchar(32) CHARACTER SET utf8 COLLATE utf8_bin NOT NULL,
+			  `value` varchar(150) CHARACTER SET utf8 COLLATE utf8_bin,
+			  `product_cnt` INT(11) NOT NULL DEFAULT 0,
+			  `variation_cnt` INT(11) NOT NULL DEFAULT 0,
+			  PRIMARY KEY (`id`)
+			) DEFAULT CHARSET=utf8;'));
+		}
+		/**
+		 *  Table meta_values_bk
+		 */
+		if (!DbWpf::exist('@__meta_values_bk')) {
+			dbDelta(DbWpf::prepareQuery('CREATE TABLE IF NOT EXISTS `@__meta_values_bk` (
+			  `id` bigint NOT NULL,
+			  `key_id` INT(11) NOT NULL,
+			  `key2` varchar(32) NOT NULL,
+			  `key3` varchar(32) NOT NULL,
+			  `key4` varchar(32) NOT NULL,
+			  `value` varchar(150),
+			  PRIMARY KEY (`id`),
+			  INDEX `key_id` (`key_id`)
+			) DEFAULT CHARSET=utf8;'));
+		}
+		InstallerDbUpdaterWpf::runUpdate($current_version);
 		if ($current_version && !self::$_firstTimeActivated) {
 			self::setUsed();
 			// For users that just updated our plugin - don't need tp show step-by-step tutorial
@@ -86,6 +163,9 @@ class InstallerWpf {
 		}
 		update_option($wpPrefix . WPF_DB_PREF . 'db_version', WPF_VERSION);
 		add_option($wpPrefix . WPF_DB_PREF . 'db_installed', 1);
+		if ( !wp_next_scheduled( 'wpf_calc_meta_indexing' ) ) {
+			wp_schedule_single_event( time() + 5, 'wpf_calc_meta_indexing' );
+		}		
 	}
 	public static function setUsed() {
 		update_option(WPF_DB_PREF . 'plug_was_used', 1);
@@ -100,6 +180,7 @@ class InstallerWpf {
 		$wpdb->query('DROP TABLE IF EXISTS `' . $wpdb->prefix . esc_sql(WPF_DB_PREF) . 'modules`');
 		$wpdb->query('DROP TABLE IF EXISTS `' . $wpdb->prefix . esc_sql(WPF_DB_PREF) . 'modules_type`');
 		$wpdb->query('DROP TABLE IF EXISTS `' . $wpdb->prefix . esc_sql(WPF_DB_PREF) . 'usage_stat`');
+		$wpdb->query('DROP TABLE IF EXISTS `' . $wpdb->prefix . esc_sql(WPF_DB_PREF) . 'meta_data`');
 		delete_option($wpPrefix . WPF_DB_PREF . 'db_version');
 		delete_option($wpPrefix . WPF_DB_PREF . 'db_installed');
 	}

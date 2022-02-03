@@ -2,7 +2,7 @@
 abstract class ModelWpf extends BaseObjectWpf {
 	protected $_data = array();
 	protected $_code = '';
-	
+
 	protected $_orderBy = '';
 	protected $_sortOrder = '';
 	protected $_groupBy = '';
@@ -13,6 +13,7 @@ abstract class ModelWpf extends BaseObjectWpf {
 	protected $_tbl = '';
 	protected $_lastGetCount = 0;
 	protected $_idField = 'id';
+	protected $_indexes = array();
 
 	public function setCode( $code ) {
 		$this->_code = $code;
@@ -23,13 +24,16 @@ abstract class ModelWpf extends BaseObjectWpf {
 	public function getModule() {
 		return FrameWpf::_()->getModule( $this->_code );
 	}
-	
+
 	protected function _setTbl( $tbl ) {
 		$this->_tbl = $tbl;
-	}	
+	}
 	public function setOrderBy( $orderBy ) {
 		$this->_orderBy = $orderBy;
 		return $this;
+	}
+	public function setIndexes( $indexes ) {
+		$this->_indexes = $indexes;
 	}
 	/**
 	 * ASC, DESC
@@ -229,5 +233,60 @@ abstract class ModelWpf extends BaseObjectWpf {
 	 */
 	public function setSimpleGetFields() {
 		return $this;
+	}
+	public function dropIndexes( $withPrimary = false ) {
+		$table = $this->_tbl;
+		$indexes = DbWpf::get('SHOW INDEX FROM `@__' . $table . '`');
+		if (!$indexes) {
+			$this->pushError(DbWpf::getError());
+			return false;
+		}
+
+		$drop = array();
+		foreach ($indexes as $index) {
+			$name = $index['Key_name'];
+			if ($withPrimary || 'PRIMARY' != $name) {
+				$drop[] = ' DROP INDEX ' . $name;
+			}
+		}
+		if (!empty($drop)) {
+			if (!DbWpf::query('ALTER TABLE `@__' . $table . '`' . implode(',', array_unique($drop)))) {
+				$this->pushError(DbWpf::getError());
+				return false;
+			}
+		}
+		return true;
+	}
+	public function addIndexes( $delete = true ) {
+		if (empty($this->_indexes)) {
+			return true;
+		}
+		$table = $this->_tbl;
+		$indexes = DbWpf::get('SHOW INDEX FROM `@__' . $table . '`');
+		if (!$indexes) {
+			$this->pushError(DbWpf::getError());
+			return false;
+		}
+		$exists = array();
+		foreach ($indexes as $index) {
+			$exists[] = $index['Key_name'];
+		}
+
+		$alter = '';
+		foreach ($this->_indexes as $name => $index) {
+			if (!in_array($name, $exists)) {
+				$alter .= ' ADD ' . $index . ',';
+			}
+		}
+		if (!empty($alter)) {
+			if (!DbWpf::query('ALTER TABLE `@__' . $table . '`' . substr($alter, 0, -1))) {
+				$this->pushError(DbWpf::getError());
+				if ($delete) {
+					$this->delete();
+				}
+				return false;
+			}
+		}
+		return true;
 	}
 }

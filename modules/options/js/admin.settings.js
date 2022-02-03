@@ -138,4 +138,26 @@ jQuery(document).ready(function(){
 		$container.dialog('open');
 		return false;
 	}
+	jQuery('#wpfFormOptDetails_start_indexing').show();
+
+	jQuery('#wpfStartMetaIndexing').click(function(){
+		jQuery.sendFormWpf({
+			data: {
+			mod: 'meta',
+			action: 'doMetaIndexing',
+			},
+			btn: jQuery('#wpfStartMetaIndexing'),
+			appendData: {wpfNonce: window.wpfNonce, inCron: jQuery('#wpfStartIndexingCron').is(':checked') ? 1 : 0},
+			onSuccess: function(res) {
+				if (!res.error && res['messages'] && res['messages'].length) {
+					jQuery.sNotify({
+						'icon': 'fa fa-check',
+						'content': ' <span> '+res['messages'][0]+'</span>',
+						'delay' : 2500
+					});
+				}
+			}
+		});
+		return false;
+	});
 });

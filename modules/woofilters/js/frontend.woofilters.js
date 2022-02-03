@@ -3,7 +3,7 @@
 	function WpfFrontendPage() {
 		this.$obj = this;
 		this.noWoo = this.$obj.checkNoWooPage();
-		this.readyFuncs = ['.berocket_load_more_preload', 'woocommerce-product-bundle-hide', 'show_variation', '.variations_form', 'yith_infs_start'];
+		this.readyFuncs = ['.berocket_load_more_preload', 'woocommerce-product-bundle-hide', 'show_variation', '.variations_form', 'yith_infs_start', 'flatsome_infinite_scroll'];
 		this.isSafari = navigator.vendor && navigator.vendor.indexOf('Apple') > -1 && navigator.userAgent && navigator.userAgent.indexOf('CriOS') == -1 && navigator.userAgent.indexOf('FxiOS') == -1;
 		return this.$obj;
 	}
@@ -30,6 +30,10 @@
 		_thisObj.resizeWindow();
 		_thisObj.changeOrderBy();
 		_thisObj.copySelectsForSafari();
+
+		jQuery('.wpfMainWrapper').each(function() {
+			_thisObj.markCheckboxSelected(jQuery(this));
+		});
 	});
 
 	WpfFrontendPage.prototype.changeOrderBy = (function () {
@@ -413,6 +417,12 @@
 		var _thisObj = this.$obj,
 			searchParams = jQuery.toQueryParams(window.location.search);
 
+		//Mark selected
+		jQuery('.wpfFilterWrapper input').on('change', function(e) {
+			_thisObj.markCheckboxSelected(jQuery(this).closest('.wpfFilterWrapper'));
+		});
+
+
 		//for Impreza LoadMore Pagination
 		if (searchParams['all_products_filtering'] && searchParams['all_products_filtering'] == '1') {
 			jQuery( document ).ajaxSend(function( event, jqxhr, settings ) {
@@ -489,12 +499,26 @@
 		}
 
 		//Start filtering
-		jQuery('.wpfFilterButton').on('click', function(e) {
+		jQuery('body').on('mousedown', '.wpfFilterButton, .js-wpfFilterButtonSearch', function (e) {
 			e.preventDefault();
-			_thisObj.setCurrentLocation();
-			_thisObj.filterClick = true;
-			_thisObj.filtering(jQuery(this).closest('.wpfMainWrapper'));
+			var $this = jQuery(this),
+				mainWrapper = $this.closest('.wpfMainWrapper');
+			if (mainWrapper.find('.js-passiveFilterSearch').val() !== '') {
+				mainWrapper.find('.wpfFilterWrapper[data-filter-type="wpfSearchText"]').removeClass('wpfNotActive');
+			}
+			applyFilter(_thisObj, $this);
 		});
+
+		jQuery('input.js-passiveFilterSearch').on('keydown', function (e) {
+			var char_code = e.which;
+			if (parseInt(char_code) == 13) {
+				e.preventDefault();
+				var $this = jQuery(this);
+				$this.closest('.wpfFilterWrapper').removeClass('wpfNotActive');
+				applyFilter(_thisObj, $this);
+			}
+		});
+
 
 		//Clear filters
 		jQuery('.wpfClearButton').on('click', function(e){
@@ -721,13 +745,27 @@
 			_thisObj.setPagination(0);
 		});
 
+		var prevLocation = location.href.split('#').shift();
 		jQuery(window).on('popstate', function (e) {
+
+			var currentLocation = location.href.split('#').shift();
+			if (location.href.split('#').length > 1 && prevLocation === currentLocation) {
+				return;
+			}
+
 			if (typeof window.wpfAdminPage === 'undefined') {
 				location.reload();
 			}
 		});
 
 	});
+        
+	function applyFilter(_thisObj, $this)
+	{
+		_thisObj.setCurrentLocation();
+		_thisObj.filterClick = true;
+		_thisObj.filtering($this.closest('.wpfMainWrapper'));
+	}
 
 	WpfFrontendPage.prototype.filterOptionsForDevices = (function () {
 		var _thisObj = this.$obj;
@@ -1053,7 +1091,6 @@
 				'filter_recount': $generalSettings['settings']['filter_recount'] && ($generalSettings['settings']['filter_recount'] == '1') ? true : false,
 				'filter_recount_price': $generalSettings['settings']['filter_recount_price'] && ($generalSettings['settings']['filter_recount_price'] == '1') ? true : false,
 				'text_no_products': $generalSettings['settings']['text_no_products'] ? $generalSettings['settings']['text_no_products'] : '',
-				'sort_by_title': $filtersDataBackend.length && $generalSettings['settings']['sort_by_title'] && ($generalSettings['settings']['sort_by_title'] == '1') ? true : false,
 				'count_product_shop': $generalSettings['settings']['count_product_shop'] ? parseInt($generalSettings['settings']['count_product_shop']) : 0,
 				'f_multi_logic': $generalSettings['settings']['f_multi_logic'] ? $generalSettings['settings']['f_multi_logic'] : 'and',
 				'remove_actions': $generalSettings['settings']['remove_actions'] && ($generalSettings['settings']['remove_actions'] == '1') ? true : false,
@@ -1066,7 +1103,8 @@
 				'auto_update_filter' : Number($generalSettings['settings']['auto_update_filter']),
 				'redirect_only_click' : Number($generalSettings['settings']['redirect_only_click']),
 			};
-
+			$filterSettings['sort_by_title'] = ($generalSettings['settings']['sort_by_title'] != undefined && $generalSettings['settings']['sort_by_title'] == '1' ? true : false);
+                        
 			// find woocommerce product loop type ( shorcode, loop )
 			var productContainerSelector = _thisObj.fixSelector($filterSettings['product_container_selector'], ''),
 				productContainerElem = (productContainerSelector !== '')
@@ -1223,6 +1261,8 @@
 				_thisObj.QStringWork('all_products_filtering', '', noWooPage, $filterWrapper, 'remove');
 			}
 		});
+
+		_thisObj.markCheckboxSelected(filter);
 	});
 
 	WpfFrontendPage.prototype.getFilterMainSettings = (function ($selector) {
@@ -1247,32 +1287,17 @@
 		var paramValue = null,
 			_thisObj = this.$obj,
 			mainSettings = _thisObj.getFilterMainSettings(mainWrapper),
-			filterOder = _thisObj.getFilterOrderInMainWrapper(paramSlug, mainWrapper, filterWrapper);
-
-		if (mainSettings.settings.filters.order && filterOder) {
-			var filtersOderList = JSON.parse(mainSettings.settings.filters.order),
-				filterParamList = filtersOderList[filterOder-1].settings;
-
-			if ( typeof filterParamList[paramSlug] !== undefined ) {
-				paramValue = filterParamList[paramSlug];
+			orderKey = filterWrapper.attr('data-order-key');
+		if (mainSettings.settings.filters.order && typeof orderKey !== undefined) {
+			var filtersOderList = JSON.parse(mainSettings.settings.filters.order);
+			if ( typeof filtersOderList[orderKey] !== undefined ) {
+				var filterParamList = filtersOderList[orderKey].settings;
+				if ( typeof filterParamList[paramSlug] !== undefined ) {
+					paramValue = filterParamList[paramSlug];
+				}
 			}
 		}
-
 		return paramValue;
-	});
-
-	WpfFrontendPage.prototype.getFilterOrderInMainWrapper = (function (paramSlug, mainWrapper, filterWrapper) {
-		var i  = 1,
-			order = 0;
-		// get filter order in filter main  wrapper
-		mainWrapper.find('.wpfFilterWrapper').each(function() {
-			if (jQuery(this).attr('id') == filterWrapper.attr('id')) {
-				order = i;
-			}
-			i++;
-		});
-
-		return order;
 	});
 
 	WpfFrontendPage.prototype.checkNoWooPage = (function () {
@@ -1659,6 +1684,7 @@
 							}
 							if (isLeerPagination) {
 								wooPagination.css({'display': 'none'});
+								wooPagination.empty();
 							} else {
 								wooPagination.replaceWith(newPagination);
 							}
@@ -1719,47 +1745,58 @@
 					return;
 				}
 				_thisObj.currentProductBlock = pageBlock.selector;
-				if (!foundContainer) {
-					block = block.eq(0).parent();
-					//pageBlock = pageBlock.eq(0).parent();
-					pageBlock = pageBlock.parent();
-				}
 
-				pageBlock.html(block.eq(0).html().replace(/wpf_skip=1/g, '').replace(/&amp;&amp;/g, '&amp;'));
+				block.each(function (index, value) {
+					var blockWhere = pageBlock.eq(index),
+						blockWhat = jQuery(value);
 
-				// if pagination is not in the block to be replaced, we will try to find and replace it
-				var paginationPageBlock = jQuery(pageBlock).find('.woocommerce-pagination');
-				if (!paginationPageBlock.length) {
-					var paginationPage = jQuery('.woocommerce-pagination');
-					var paginationResponse = jQuery(data).find('.woocommerce-pagination');
-					if (paginationResponse.length) {
-						paginationResponse = paginationResponse.eq(0).html().replace(/wpf_skip=1/g, '').replace(/&amp;&amp;/g, '&amp;');
-						if (paginationPage.length) {
-							paginationPage.html(paginationResponse);
-						} else {
-							jQuery(pageBlock).parent().after('<nav class="woocommerce-pagination">' + paginationResponse + '</nav>');
+					if (!foundContainer) {
+						blockWhere = blockWhere.parent();
+						blockWhat = blockWhat.parent();
+					}
+					blockWhere.html(blockWhat.html().replace(/wpf_skip=1/g, '').replace(/&amp;&amp;/g, '&amp;'));
+
+					// if pagination is not in the block to be replaced, we will try to find and replace it
+					var paginationPageBlock = jQuery(blockWhere).find('.woocommerce-pagination');
+					if (!paginationPageBlock.length) {
+						var paginationPage = jQuery('.woocommerce-pagination');
+						var paginationResponse = jQuery(data).find('.woocommerce-pagination');
+						if (paginationResponse.length) {
+							paginationResponse = paginationResponse.eq(0).html().replace(/wpf_skip=1/g, '').replace(/&amp;&amp;/g, '&amp;');
+							if (paginationPage.length) {
+								paginationPage.html(paginationResponse);
+							} else {
+								jQuery(blockWhere).parent().after('<nav class="woocommerce-pagination">' + paginationResponse + '</nav>');
+							}
+						} else if (paginationPage.length) {
+							paginationPage.remove();
 						}
-					} else if (paginationPage.length) {
-						paginationPage.remove();
 					}
-				}
 
-				// if result count is not in the block to be replaced, we will try to find and replace it
-				var resultCountBlock = jQuery(pageBlock).find('.woocommerce-result-count');
-				var resultCountResponse = jQuery(data).find('.woocommerce-result-count');
-				if (!resultCountBlock.length && resultCountResponse.length) {
-					var resultCount = jQuery('.woocommerce-result-count');
-					if (resultCount.length) {
-						resultCount.replaceWith(resultCountResponse);
+					// if result count is not in the block to be replaced, we will try to find and replace it
+					var resultCountBlock = jQuery(blockWhere).find('.woocommerce-result-count');
+					var resultCountResponse = jQuery(data).find('.woocommerce-result-count');
+					if (!resultCountBlock.length && resultCountResponse.length) {
+						var resultCount = jQuery('.woocommerce-result-count');
+						if (resultCount.length) {
+							resultCount.replaceWith(resultCountResponse);
+						}
 					}
-				}
+				});
 
 				_thisObj.afterAjaxFiltering($wrapperSettings);
 				_thisObj.runReadyList();
+				if ($wrapperSettings.recalculate_filters === '1') {
+					var existsTermsJS = jQuery(data).find('.wpfExistsTermsJS').html();
+					_thisObj.setAjaxJScript(existsTermsJS);
+				}
+
     		}
 		});
 
-		_thisObj.ajaxOnlyRecount(requestData);
+		if ($wrapperSettings.recalculate_filters !== '1') {
+			_thisObj.ajaxOnlyRecount(requestData);
+		}
 
 		return false;
 	});
@@ -1936,8 +1973,20 @@
 					if(skin === 'default'){
 						var sliderWrapper = $filter.find("#wpfSliderRange");
 					}else{
+						var sliderCurBefore = ($filter.attr('data-slider-currency-before') != undefined) ? $filter.attr('data-slider-currency-before') : '';
+						var sliderCurAfter = ($filter.attr('data-slider-currency-after') != undefined) ? $filter.attr('data-slider-currency-after') : '';
 						var sliderWrapper = $filter.find('.ion-range-slider').data('ionRangeSlider');
 						$filter.addClass('wpfNotActiveSlider');
+						
+						if (sliderCurBefore || sliderCurAfter) {
+							setTimeout(function()
+							{
+								$filter.find('span.irs-min:first').html(sliderCurBefore + sliderWrapper['result'].min_pretty + sliderCurAfter);
+								$filter.find('span.irs-max:first').html(sliderCurBefore + sliderWrapper['result'].max_pretty + sliderCurAfter);
+								$filter.find('span.irs-from:first').html(sliderCurBefore + sliderWrapper['result'].from_pretty + sliderCurAfter);
+								$filter.find('span.irs-to:first').html(sliderCurBefore + sliderWrapper['result'].to_pretty + sliderCurAfter);
+							}, 500);
+						}
 					}
 					if(minPrice && maxPrice){
 						if(skin === 'default'){
@@ -2673,6 +2722,27 @@
 		return (selector.search(/\.|#/) === -1) ? '.' + selector.replace(/(\s+)(\w+)/g, ' .$2')	: selector ;
 	});
 
+	WpfFrontendPage.prototype.markCheckboxSelected = (function ($filter) {
+		if ($filter.length) {
+			var settings = this.getFilterMainSettings($filter.closest('.wpfMainWrapper'));
+			if(settings) {
+				if (settings.settings.checked_items_bold == '1') {
+					var wpfMainWrapper = $filter.closest('.wpfMainWrapper');
+					wpfMainWrapper.find('.wpfDisplay').css('font-weight', '');
+					wpfMainWrapper.find('.wpfAttrLabel').css('font-weight', '');
+
+					wpfMainWrapper.find('input:checked').each(function () {
+						var wpfDisplay = jQuery(this).closest('.wpfLiLabel').find('.wpfDisplay'),
+							wpfAttrLabel = jQuery(this).closest('.wpfColorsColBlock').find('.wpfAttrLabel');
+
+						wpfDisplay.css('font-weight', 'bold');
+						wpfAttrLabel.css('font-weight', 'bold');
+					});
+				}
+			}
+		}
+	});
+
 	jQuery(document).ready(function () {
 		window.wpfFrontendPage = new WpfFrontendPage();
 		window.wpfFrontendPage.init();
@@ -2736,6 +2806,23 @@
 			});
 		});
 	}
+
+	// added for plugin: WooCommerce Load More Products
+	jQuery(document).ready(function () {
+		if (jQuery('a.lmp_button').length > 0) {
+			document.addEventListener('wpfAjaxSuccess', function (event) {
+				if (typeof load_next_page == 'function') {
+					load_next_page(true, decodeURIComponent(location.href));
+				}
+			});
+		}
+	});
+	
+	// plugin event woocommerce-product-search
+	// https://docs.woocommerce.com/documentation/plugins/woocommerce/woocommerce-extensions/woocommerce-product-search/
+	jQuery(document).on('ixProductFilterRequestProcessed', function (event) {
+		window.wpfFrontendPage.filtering();
+	});
 
 }(window.jQuery, window));
 
@@ -2837,7 +2924,7 @@ function getParameterByName(name, searchUrl) {
 function getCurrentUrlPartsWpf() {
 	var parts = window.wpfNewUrl.split('?'),
 		s = (parts[1] || '');
-	return {href: window.wpfNewUrl, path: parts[0].replace(/#$/, ''), search: (s.length ? '?' + s : '')};
+	return {href: window.wpfNewUrl, path: parts[0].replace(/#.*$/, ''), search: (s.length ? '?' + s : '')};
 }
 
 //Add or modify querystring
@@ -2994,6 +3081,7 @@ jQuery.toQueryParams = function(str, separator) {
 	return obj;
 }
 function wpfChangeFiltersCount (wpfExistTerms) {
+
 	jQuery("body").find(".wpfShowCount").find(".wpfCount").html("(0)");
 	jQuery("body").find(".wpfShowCount select:not([multiple]) option[data-count]").each(function(){
 		var attr = jQuery(this).attr("data-term-name");
@@ -3019,7 +3107,7 @@ function wpfChangeFiltersCount (wpfExistTerms) {
 
 					jQuery.each(wpfExistTerms[taxonomy].relation, function (index, value) {
 						jQuery.each(htmlArray, function (i, v) {
-							if (v === value && i!==index) {
+							if (v === value && i !== index) {
 								wpfExistTerms[taxonomy][i] = wpfExistTerms[taxonomy][index];
 								delete wpfExistTerms[taxonomy][index];
 							}
@@ -3027,44 +3115,46 @@ function wpfChangeFiltersCount (wpfExistTerms) {
 					});
 				}
 
-				jQuery.each(wpfExistTerms[taxonomy], function( index, value ){
+				jQuery.each(wpfExistTerms[taxonomy], function (index, value) {
 					var oIndex = index;
 					index = index.toLowerCase();
-					var els = jQuery('body').find('div.wpfShowCount[data-taxonomy="'+taxonomy+'"] [data-term-id="'+oIndex+'"]');
+					var els = jQuery('body').find('div.wpfShowCount[data-taxonomy="' + taxonomy + '"] [data-term-id="' + oIndex + '"]');
 					if (els.length === 0) {
-						els = jQuery('body').find('div.wpfShowCount[data-slug="'+taxonomy+'"] [data-term-id="'+oIndex+'"]');
+						els = jQuery('body').find('div.wpfShowCount[data-slug="' + taxonomy + '"] [data-term-id="' + oIndex + '"]');
 					}
 					if (els.length === 0) {
-						els = jQuery('body').find('div.wpfShowCount[data-taxonomy="'+taxonomy+'"] [data-term-id="'+index+'"]');
+						els = jQuery('body').find('div.wpfShowCount[data-taxonomy="' + taxonomy + '"] [data-term-id="' + index + '"]');
 					}
 					if (els.length === 0) {
-						els = jQuery('body').find('div.wpfShowCount[data-slug="'+taxonomy+'"] [data-term-id="'+index+'"]');
+						els = jQuery('body').find('div.wpfShowCount[data-slug="' + taxonomy + '"] [data-term-id="' + index + '"]');
 					}
-					if(els.length > 0) {
-						els.each(function() {
+					if (els.length > 0) {
+						els.each(function () {
 							var el = jQuery(this);
 							if (el.find('.wpfCount').length > 0) {
-								el.find('.wpfCount:first').html('('+value+')');
+								el.find('.wpfCount:first').html('(' + value + ')');
 							} else if (el.parent().attr('class') == 'wpfColorsColBlock') {
-								el.parent().find('.wpfCount').html('('+value+')');
+								el.parent().find('.wpfCount').html('(' + value + ')');
 							} else {
 								var attrname = el.attr('data-term-name');
 								var tooltipstered = el.siblings('.tooltipstered');
 								if (tooltipstered.length) {
 									attrname = tooltipstered.attr('data-term-name');
-									tooltipstered.tooltipster('content', ''+attrname+' ('+value+')');
+									tooltipstered.tooltipster('content', '' + attrname + ' (' + value + ')');
 								} else if (attrname !== undefined) {
-									el.html(''+attrname+' ('+value+')');
+									el.html('' + attrname + ' (' + value + ')');
 								} else {
-									el.html(''+index+' ('+value+')');
+									el.html('' + index + ' (' + value + ')');
 								}
 							}
-							if(el.is('option')) {
+							if (el.is('option')) {
 								el.attr('data-count', value);
 							}
 						});
 					}
 				});
+
+				delete wpfExistTerms[taxonomy];
 			}
 		}
 	});
@@ -3210,7 +3300,7 @@ function hideFilterLoader( wrapper ) {
 		position: ''
 	});
 	wrapper.find('.wpfFilterWrapper').css({
-		visibility: 'visible'
+		visibility: 'inherit'
 	});
 }
 

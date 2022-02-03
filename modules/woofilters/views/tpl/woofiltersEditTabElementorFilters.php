@@ -35,8 +35,7 @@ if (taxonomy_exists('pwb-brand')) {
 	}
 }
 
-$formLink = FrameWpf::_()->getModule('options')->getTabUrl( FrameWpf::_()->getModule('woofilters')->getView()->getCode() )
-
+$formLink = FrameWpf::_()->getModule('options')->getTabUrl( FrameWpf::_()->getModule('woofilters')->getView()->getCode() );
 ?>
 
 <div class="woobewoo-plugin" id="containerWrapperElementor">

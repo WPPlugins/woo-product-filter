@@ -388,4 +388,8 @@ class HtmlWpf {
 	public static function selectIcon( $name, $params ) {
 		echo '<div class="button chooseLoaderIcon">' . esc_html__('Choose Icon', 'woo-product-filter') . '</div>';
 	}
+
+	public static function startMetaButton( $name, $params ) {
+		echo '<button id="wpfStartMetaIndexing" class="button button-primary"><i class="fa fa-play" aria-hidden="true"></i></button>';
+	}
 }

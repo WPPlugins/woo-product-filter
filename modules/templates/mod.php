@@ -152,7 +152,8 @@ class TemplatesWpf extends ModuleWpf {
 		}
 	}
 	public function loadFontAwesome() {
-		FrameWpf::_()->addStyle('font-awesomeWpf', DispatcherWpf::applyFilters('externalCdnUrl', 'https://maxcdn.bootstrapcdn.com/font-awesome/4.7.0/css/font-awesome.min.css'));
+		//FrameWpf::_()->addStyle('font-awesomeWpf', DispatcherWpf::applyFilters('externalCdnUrl', 'https://maxcdn.bootstrapcdn.com/font-awesome/4.7.0/css/font-awesome.min.css'));
+		FrameWpf::_()->addStyle('font-awesomeWpf', FrameWpf::_()->getModule('templates')->getModPath() . 'css/font-awesome.min.css');
 	}
 	public function loadChosenSelects() {
 		FrameWpf::_()->addStyle('jquery.chosen', FrameWpf::_()->getModule('templates')->getModPath() . 'lib/chosen/chosen.min.css');

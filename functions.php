@@ -288,3 +288,44 @@ if ( ! function_exists( 'trueRequestWpf' ) ) {
 		return $request;
 	}
 }
+add_action('admin_notices', 'woofilterInstallBaseMsg');
+if (!function_exists('woofilterInstallBaseMsg')) {
+	function woofilterInstallBaseMsg() {
+		if ( class_exists('FrameWpf') ) {
+			if ( !FrameWpf::_()->proVersionCompare(WPF_PRO_REQUIRES, '>=') ) {
+				$plugName = 'WooCommerce Product Filter by WooBeWoo';
+				$plugWpUrl = 'https://wordpress.org/plugins/woo-product-filter/';
+				echo '<div class="notice error is-dismissible"><p><strong>
+					Please install latest PRO version of ' . esc_html($plugName) . ' plugin (requires at least ' . esc_html(WPF_PRO_REQUIRES) . ').
+					In this way you will have full and upgraded PRO version of ' . esc_html($plugName) . '.</strong></p></div>';
+			} else if (FrameWpf::_()->getModule('options')->getModel()->get('start_indexing') == 2) {
+				$plugName = 'WooCommerce Product Filter by WooBeWoo';
+				$plugWpUrl = 'https://wordpress.org/plugins/woo-product-filter/';
+				echo '<div class="notice error is-dismissible"><p><strong>
+					The plugin ' . esc_html($plugName) . ' started indexing the product database metadata.
+					If you have a large database, this may take a while, but in the future it will significantly increase your filtering speed.</strong></p></div>';
+			}
+		}
+	}
+}
+add_action( 'admin_init', 'woofilterProDeactivate' );
+if (!function_exists('woofilterProDeactivate')) {
+	function woofilterProDeactivate() {
+		if (class_exists('FrameWpf') && function_exists('getProPlugFullPathWpf')) {
+			$pathPro = getProPlugFullPathWpf();
+			$proPlugin = plugin_basename($pathPro);
+			if (is_plugin_active($proPlugin)) {
+				$pluginData = get_file_data( $pathPro, array( 'Version' => 'Version' ) );
+				$isProActive = FrameWpf::_()->moduleActive('access');
+				if ( !version_compare($pluginData['Version'], WPF_PRO_REQUIRES, '>=') ) { 
+					//deactivate_plugins($proPlugin);
+					if ($isProActive) {
+						call_user_func_array(array('ModInstallerWpf', 'deactivate'), array(array('license')));
+					}
+				} elseif (!$isProActive) {
+					call_user_func_array(array('ModInstallerWpf', 'activate'), array(true));
+				}
+			}
+		}
+	}
+}

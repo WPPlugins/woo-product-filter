@@ -92,11 +92,14 @@ class ModInstallerWpf {
 	private static function _getPluginLocations() {
 		$locations = array();
 		$plug = ReqWpf::getVar('plugin');
-		if (empty($plug)) {
-			$plug = ReqWpf::getVar('checked');
-			$plug = $plug[0];
+		if ( empty( $plug ) ) {
+			$plug = ReqWpf::getVar( 'checked' );
+			if ( isset( $plug[0] ) ) {
+				$plug = $plug[0];
+			}
 		}
-		$locations['plugPath'] = plugin_basename( trim( $plug ) );
+
+		$locations['plugPath'] = empty($plug) && function_exists('getProPlugFullPathWpf') ? plugin_basename(getProPlugFullPathWpf()) : plugin_basename( trim( $plug ) );
 		$locations['plugDir'] = dirname(WP_PLUGIN_DIR . DS . $locations['plugPath']);
 		$locations['plugMainFile'] = WP_PLUGIN_DIR . DS . $locations['plugPath'];
 		$locations['xmlPath'] = $locations['plugDir'] . DS . 'install.xml';
@@ -185,12 +188,15 @@ class ModInstallerWpf {
 	/**
 	 * Deactivate module after deactivating external plugin
 	 */
-	public static function deactivate() {
+	public static function deactivate( $exclude = array() ) {
 		$locations = self::_getPluginLocations();
 		$modules = self::_getModulesFromXml($locations['xmlPath']);
+		if (empty($exclude)) {
+			$exclude = array();
+		}
 
 		foreach ($modules as $modDataArr) {
-			if (FrameWpf::_()->moduleActive($modDataArr['code'])) { //If module is active - then deacivate it
+			if (FrameWpf::_()->moduleActive($modDataArr['code']) && !in_array($modDataArr['code'], $exclude)) { //If module is active - then deacivate it
 				if (FrameWpf::_()->getModule('options')->getModel('modules')->put(array(
 					'id' => FrameWpf::_()->getModule($modDataArr['code'])->getID(),
 					'active' => 0,

@@ -34,17 +34,17 @@ class DbWpf {
 				$res = $wpdb->get_results($wpdb->wpf_prepared_query, $outputType);
 				break;
 		}
-		return $res;
+		return empty($wpdb->last_error) ? $res : false;
 	}
 	/**
 	 * Execute one query
 	 *
 	 * @return query results
 	 */
-	public static function query( $query ) {
+	public static function query( $query, $affected = false ) {
 		global $wpdb;
 		$wpdb->wpf_prepared_query = self::prepareQuery($query);
-		return ( $wpdb->query($wpdb->wpf_prepared_query) === false ? false : true );
+		return $affected ? $wpdb->query($wpdb->wpf_prepared_query) : ( $wpdb->query($wpdb->wpf_prepared_query) === false ? false : true );
 	}
 	/**
 	 * Get last insert ID
@@ -78,6 +78,10 @@ class DbWpf {
 				array('#__', '^__', '@__'), 
 				array($wpdb->prefix, WPF_DB_PREF, $wpdb->prefix . WPF_DB_PREF),
 				$query);
+	}
+	public static function getTableName( $name ) {
+		global $wpdb;
+		return $wpdb->prefix . WPF_DB_PREF . $name;
 	}
 	public static function getError() {
 		global $wpdb;
@@ -149,5 +153,8 @@ class DbWpf {
 	}
 	public static function setAutoIncrement( $table, $autoIncrement ) {
 		return self::query('ALTER TABLE `' . $table . '` AUTO_INCREMENT = ' . $autoIncrement . ';');
+	}
+	public static function existsTableColumn( $table, $column ) {
+		return self::get("SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS WHERE table_name='" . $table . "' AND table_schema=DATABASE( ) AND column_name='" . $column . "'", 'one') == 1;
 	}
 }

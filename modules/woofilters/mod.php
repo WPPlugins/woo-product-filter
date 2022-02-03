@@ -15,6 +15,14 @@ class WoofiltersWpf extends ModuleWpf {
 	public static $loadShortcode = array();
 	public static $currentElementorClass = '';
 	public $clauses = array();
+	public $clausesLight = array();
+	public $hookedClauses = false;
+	public $isLightMode = false;
+	public $tempFilterTable = 'wpf_temp_table';
+	public $tempVarTable = 'wpf_temp_var_table';
+	public $tempTables = array();
+	public $metaKeys = null;
+	public $originalWCQuery = null;
 
 	public function init() {
 		DispatcherWpf::addFilter('mainAdminTabs', array($this, 'addAdminTab'));
@@ -31,6 +39,10 @@ class WoofiltersWpf extends ModuleWpf {
 			add_filter( 'yith_wapo_disable_jqueryui', function ( $d ) {
 				return true;
 			}, 999 );
+		} else {
+			add_filter( 'woocommerce_redirect_single_search_result', function () {
+				return false;
+			} );
 		}
 
 		FrameWpf::_()->addScript('jquery-ui-autocomplete', '', array('jquery'), false, true);
@@ -58,6 +70,181 @@ class WoofiltersWpf extends ModuleWpf {
 		add_action('elementor/widget/before_render_content', array($this, 'getElementorClass'));
 		add_action('woocommerce_is_filtered', array($this, 'isFiltered'));
 		add_action('shortcode_atts_products', array($this, 'shortcodeAttsProducts'), 999, 3);
+		$this->setFilterClauses();
+		if ( ! function_exists( 'is_plugin_active' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/plugin.php';
+		}
+		if ( is_plugin_active( 'divi-bodycommerce/divi-bodyshop-woocommerce.php' ) ) {
+			add_filter( 'db_archive_module_args', array( $this, 'replaceArgsIfBuilderUsed' ) );
+		}
+		if ( is_plugin_active( 'fusion-builder/fusion-builder.php' ) ) {
+			add_filter( 'fusion_post_cards_shortcode_query_args', array( $this, 'replaceArgsIfBuilderUsed' ) );
+		}
+		if ( is_plugin_active( 'show-products-by-attributes-variations/addify_show_variation_single_product.php' ) ) {
+			remove_all_actions( 'woocommerce_product_query', 100 );
+		}
+
+		add_action( 'pre_get_posts', array( $this, 'forceProductFilter' ), 9999 );
+		add_filter( 'woocommerce_blocks_product_grid_is_cacheable', function () {
+			return false;
+		} );
+	}
+
+	public function forceProductFilter( $query ) {
+		$forced = false;
+		if ( isset( $query->query_vars['post_type'] ) && 'product' === $query->query_vars['post_type'] && function_exists( 'debug_backtrace' ) ) {
+			$backtrace = debug_backtrace( DEBUG_BACKTRACE_IGNORE_ARGS, 10 ); //phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_debug_backtrace
+			if ( is_array( $backtrace ) ) {
+				$isBlocks             = ( isset( $backtrace[5]['class'] ) && 'Automattic\WooCommerce\Blocks\BlockTypes\AbstractProductGrid' === $backtrace[5]['class'] );
+				$isAddons             = ( isset( $backtrace[7]['class'] ) && 'Essential_Addons_Elementor\Elements\Product_Grid' === $backtrace[7]['class'] );
+				$isElementorPostQuery = ( isset( $backtrace[7]['class'] ) && 'ElementorPro\Modules\QueryControl\Classes\Elementor_Post_Query' === $backtrace[7]['class'] );
+				if ( $isBlocks || $isAddons || $isElementorPostQuery) {
+					if ( '' !== $this->mainWCQueryFiltered ) {
+						$query->query_vars = $this->mainWCQueryFiltered;
+					} else {
+						$this->loadProductsFilter( $query );
+					}
+					$forced = true;
+				}
+			}
+		}
+
+		if ( ! $forced && $query->is_main_query() && ! empty( $query->query_vars['wpf_query'] ) ) {
+			$taxQuery = $query->get( 'tax_query' );
+			if ( empty( $taxQuery['wpf_tax'] ) ) {
+				$this->loadProductsFilter( $query );
+			}
+		}
+
+		return $query;
+	}
+
+	public function replaceArgsIfBuilderUsed( $args ) {
+		if ( isset( $this->mainWCQueryFiltered ) && ! empty( $this->mainWCQueryFiltered ) ) {
+			$args = $this->mainWCQueryFiltered;
+		}
+
+		return $args;
+	}
+
+	public function getTempTable( $table ) {
+		return empty($this->tempTables[$table]) ? false : $this->tempTables[$table];
+	}
+
+	public function addFilterClauses( $clauses, $isLight = false ) {
+		if (empty($clauses)) {
+			return;
+		}
+		$saved = $isLight ? $this->clausesLight : $this->clauses;
+		$lastI = 0;
+		if (empty($saved)) {
+			$saved = array('join' => array(), 'where' => array());
+		} else {
+			foreach ($saved as $key => $arr) {
+				foreach ($arr as $i => $str) {
+					if ($i > $lastI) {
+						$lastI = $i;
+					}
+				}
+			}
+		}
+
+		if (!empty($clauses['join'])) {
+
+			foreach ($clauses['join'] as $i => $str) {
+				if (!empty($str)) {
+					$where = isset($clauses['where'][$i]) ? $clauses['where'][$i] : '';
+					$jw = $str . $where;
+					$found = false;
+					foreach ($saved['join'] as $e => $s) {
+						if ( $s . ( isset($saved['where'][$e]) ? $saved['where'][$e] : '' ) == $jw ) {
+							$found = true;
+							break;
+						}
+					}
+					if (!$found) {
+						$lastI++;
+						$saved['join'][$lastI] = $str;
+						if (!empty($where)) {
+							$saved['where'][$lastI] = $where;
+							unset($clauses['where'][$i]);
+						}
+					}
+				}
+			}
+			unset($clauses['join']);
+		}
+		foreach ($clauses as $key => $arr) {
+			foreach ($arr as $i => $str) {
+				if (!isset($saved[$key])) {
+					$saved[$key] = array();
+				}
+				if (!in_array($str, $saved[$key])) {
+					$lastI++;
+					$saved[$key][$lastI] = $str;
+				}
+			}
+		}
+
+		if ($isLight) {
+			$this->clausesLight = $saved;
+		} else {
+			$this->clauses = $saved;
+		}
+	}
+
+	public function setFilterClauses() {
+		if (!$this->hookedClauses) {
+			add_filter( 'posts_clauses_request', array( $this, 'addFilterClausesRequest' ), 10, 2 );
+			$this->hookedClauses = true;
+		}
+	}
+
+	public function addFilterClausesRequest( $clauses, $wp_query ) {
+		if ( ( ! empty( $wp_query->query_vars['wpf_query'] ) && $this->validPostType( $wp_query ) ) || ( $wp_query->is_main_query() && isset( $wp_query->query_vars['wc_query'] ) && ! empty( $wp_query->query_vars['wc_query'] ) && 'product_query' === $wp_query->query_vars['wc_query'] ) ) {
+			$filterClauses = $this->isLightMode ? $this->clausesLight : $this->clauses;
+
+			global $wpdb;
+			foreach ( $filterClauses as $key => $data ) {
+				foreach ( $data as $i => $str ) {
+					if ( 'limits' === $key && '' === $str ) {
+						$clauses[ $key ] = '';
+					} elseif ( ! empty( $str ) ) {
+						$sql = str_replace( '__#i', '_' . $i, $str );
+						if ( false === strpos( $clauses[ $key ], $sql ) ) {
+							$clauses[ $key ]    .= " $sql";
+							$clauses['groupby'] = "{$wpdb->posts}.ID";
+						}
+					}
+				}
+			}
+		}
+
+		return $clauses;
+	}
+
+	public function validPostType( $wp_query ) {
+
+		if ( ! isset( $wp_query->query_vars['post_type'] ) ) {
+			return false;
+		}
+
+		if ( ! in_array( 'product', (array) $wp_query->query_vars['post_type'] ) ) {
+			return false;
+		}
+
+		return true;
+	}
+
+	public function getMetaKeyId( $key, $field = 'id' ) {
+		$key = strtolower($key);
+		if (is_null($this->metaKeys)) {
+			$this->metaKeys = FrameWpf::_()->getModule('meta')->getModel('meta_keys')->getKeysWithCalcControl();
+		}
+		return isset($this->metaKeys[$key]) && ( 1 == $this->metaKeys[$key]['status'] ) ? $this->metaKeys[$key][$field] : false;
+	}
+	public function resetMetaKeys() {
+		$this->metaKeys = null;
 	}
 
 	public function isFiltered( $filtered ) {
@@ -79,35 +266,24 @@ class WoofiltersWpf extends ModuleWpf {
 	public function addWooOptions( $args ) {
 		if (get_option('woocommerce_hide_out_of_stock_items') == 'yes') {
 			$args['meta_query'][] = array(
-				array(
 					'key'     => '_stock_status',
 					'value'   => 'outofstock',
 					'compare' => '!='
-				)
 			);
 		}
 
 		$options = FrameWpf::_()->getModule( 'options' )->getModel( 'options' )->getAll();
 		if ( isset($options['hide_without_price']) && '1' === $options['hide_without_price']['value'] ) {
 			$args['meta_query'][] = array(
-				'relation' => 'OR',
-				array(
 					'key'     => '_price',
-					'value'   => '',
-					'type'    => 'numeric',
-					'compare' => '!='
-				),
-				array(
-					'key'     => '_price',
-					'value'   => 0,
-					'type'    => 'numeric',
-					'compare' => '!='
-				)
+					'value'   => array('', 0),
+					'compare' => 'NOT IN'
 			);
 		}
 
 		return $args;
 	}
+
 	public function addScriptsLisener() {
 		$js = 'var v = jQuery.fn.jquery;
 			if (v && parseInt(v) >= 3 && window.self === window.top) {
@@ -145,6 +321,7 @@ class WoofiltersWpf extends ModuleWpf {
 				$sidebarsWidgets = wp_get_sidebars_widgets();
 				$preselects = array();
 				$filters = array();
+
 				if ( is_array($sidebarsWidgets) && !empty($widgetOpions) ) {
 					foreach ($sidebarsWidgets as $sidebar => $widgets) {
 						if ( ( 'wp_inactive_widgets' === $sidebar || 'orphaned_widgets' === substr($sidebar, 0, 16) ) ) {
@@ -248,18 +425,18 @@ class WoofiltersWpf extends ModuleWpf {
 	}
 
 	public function searchValueQuery( $arrQuery, $key, $value, $delete = false ) {
-		if (empty($arrQuery)) {
-			return false;
-		}
-		foreach ($arrQuery as $i => $q) {
-			if (is_array($q) && isset($q[$key]) && $value == $q[$key]) {
-				if ($delete) {
-					unset($arrQuery[$i]);
-				} else {
-					return $i;
+		if ( ! empty( $arrQuery ) ) {
+			foreach ( $arrQuery as $i => $q ) {
+				if ( is_array( $q ) && isset( $q[ $key ] ) && $value == $q[ $key ] ) {
+					if ( $delete ) {
+						unset( $arrQuery[ $i ] );
+					} else {
+						return $i;
+					}
 				}
 			}
 		}
+
 		return $arrQuery;
 	}
 
@@ -305,11 +482,15 @@ class WoofiltersWpf extends ModuleWpf {
 		if (!is_array($metaQuery)) {
 			$metaQuery = array();
 		}
-		
+
 		if (count($data) == 0) {
 			return $metaQuery;
 		}
-		$price = $this->preparePriceFilter(empty($data['min_price']) ? null : $data['min_price'], empty($data['max_price']) ? null : $data['max_price']);
+
+		$minPrice = ( isset($data['min_price']) ) ? $data['min_price'] : null;
+		$maxPrice = ( isset($data['max_price']) ) ? $data['max_price'] : null;
+		$price = $this->preparePriceFilter($minPrice, $maxPrice);
+
 		if (false != $price) {
 			$metaQuery = array_merge($metaQuery, $price);
 			remove_filter('posts_clauses', array(WC()->query, 'price_filter_post_clauses' ), 10, 2);
@@ -318,12 +499,18 @@ class WoofiltersWpf extends ModuleWpf {
 			$slugs = explode('|', $data['pr_stock']);
 			if ($slugs) {
 				$metaQuery = $this->searchValueQuery($metaQuery, 'key', '_stock_status', true);
-				$metaQuery[] = array(
-					'key' => '_stock_status',
-					'value' => $slugs,
-					'compare' => 'IN'
-				);
-			}			
+				$metaKeyId = $this->getMetaKeyId('_stock_status');
+				if ($metaKeyId) {
+					$values = FrameWpf::_()->getModule('meta')->getModel('meta_values')->getMetaValueIds($metaKeyId, $slugs);
+					$this->addWpfMetaClauses(array('keyId' => $metaKeyId, 'isAnd' => false, 'values' => $values, 'field' => 'id', 'isLight' => 'preselect' == $mode));
+				} else {
+					$metaQuery[] = array(
+						'key' => '_stock_status',
+						'value' => $slugs,
+						'compare' => 'IN'
+					);
+				}
+			}
 		}
 		if (!empty($data['pr_rating'])) {
 			$ratingRange = $data['pr_rating'];
@@ -331,22 +518,29 @@ class WoofiltersWpf extends ModuleWpf {
 			if (isset($range[1]) && intval($range[1]) !== 5) {
 				$range[1] = $range[1] - 0.001;
 			}
-			if ($range[0] && isset($range[1]) && $range[1]) {
+			if ($range[0]) {
 				$metaQuery = $this->searchValueQuery($metaQuery, 'key', '_wc_average_rating', true);
-				$metaQuery[] = array(
-					'key' => '_wc_average_rating',
-					'value' => array($range[0], $range[1]),
-					'type' => 'DECIMAL',
-					'compare' => 'BETWEEN'
-				);
-			} elseif ($range[0]) {
-				$metaQuery = $this->searchValueQuery($metaQuery, 'key', '_wc_average_rating', true);
-				$metaQuery[] = array(
-					'key' => '_wc_average_rating',
-					'value' => $range[0],
-					'type' => 'DECIMAL',
-					'compare' => '='
-				);
+				$isBetween = isset($range[1]) && $range[1];
+				$metaKeyId = $this->getMetaKeyId('_wc_average_rating');
+				if ($metaKeyId) {
+					$this->addWpfMetaClauses(array('keyId' => $metaKeyId, 'isAnd' => ( $isBetween ? 'BETWEEN' : false ), 'values' => $range, 'field' => 'int', 'isLight' => 'preselect' == $mode));
+				} else {
+					if ($isBetween) {
+						$metaQuery[] = array(
+							'key' => '_wc_average_rating',
+							'value' => array($range[0], $range[1]),
+							'type' => 'DECIMAL',
+							'compare' => 'BETWEEN'
+						);
+					} else {
+						$metaQuery[] = array(
+							'key' => '_wc_average_rating',
+							'value' => $range[0],
+							'type' => 'DECIMAL',
+							'compare' => '='
+						);
+					}
+				}
 			}
 		}
 		$metaQuery = DispatcherWpf::applyFilters('addCustomMetaQueryPro', $metaQuery, $data, $mode);
@@ -358,7 +552,7 @@ class WoofiltersWpf extends ModuleWpf {
 		if (!is_array($taxQuery)) {
 			$taxQuery = array();
 		}
-		
+
 		$isSlugs = ( 'url' == $mode );
 		$isPreselect = ( 'preselect' == $mode );
 		// custom tahonomy attr block
@@ -385,7 +579,7 @@ class WoofiltersWpf extends ModuleWpf {
 		if (count($data) == 0) {
 			return $taxQuery;
 		}
-		
+
 		foreach ($data as $key => $param) {
 			if ( is_string( $param ) ) {
 				$isNot = ( substr( $param, 0, 1 ) === '!' );
@@ -477,6 +671,7 @@ class WoofiltersWpf extends ModuleWpf {
 						if ( ! empty( $logic['delimetr'][ $exeptionalLogic ] ) ) {
 							$ids        = explode( $logic['delimetr'][ $exeptionalLogic ], $param );
 							$taxonomy   = str_replace( 'pr_filter_', 'pa_', $key );
+							$taxonomy  = preg_replace( '/_\d{1,}/', '', $taxonomy );
 							$taxQuery[] = array(
 								'taxonomy' => $taxonomy,
 								'field'    => 'slug',
@@ -537,10 +732,21 @@ class WoofiltersWpf extends ModuleWpf {
 		return $taxQuery;
 	}
 
+	public function restoreOriginalQuery( $widget ) {
+		global $wp_query;
+		if ( 'WC_Widget_Layered_Nav_Filters' === $widget ) {
+			$wp_query->set( 'product_cat', $this->originalWCQuery->query['product_cat'] );
+		}
+	}
+
 	public function loadProductsFilter( $q ) {
 		$this->addPreselectedParams();
 
 		if (ReqWpf::getVar('all_products_filtering')) {
+
+			$this->originalWCQuery=$q;
+			add_action('the_widget', array($this, 'restoreOriginalQuery'));
+
 			$exclude = array('paged', 'posts_per_page', 'post_type', 'wc_query', 'orderby', 'order', 'fields');
 			foreach ($q->query as $queryVarKey => $queryVarValue) {
 				if (!in_array($queryVarKey, $exclude)) {
@@ -561,6 +767,10 @@ class WoofiltersWpf extends ModuleWpf {
 
 		$metaQuery = $q->get('meta_query');
 		$taxQuery = $q->get('tax_query');
+		if (!is_array($taxQuery)) {
+			$taxQuery = array();
+		}
+		$taxQuery['wpf_tax'] = 1;
 
 		// set preselects
 		$mode = 'preselect';
@@ -579,6 +789,7 @@ class WoofiltersWpf extends ModuleWpf {
 		if ( empty( $q->get( 'meta_query' ) ) || 'product_query' === $q->get( 'wc_query' ) ) {
 			$q->set( 'post_type', 'product' );
 		}
+		$q->set('wpf_query', 1);
 		$this->mainWCQuery = $q->query_vars;
 
 		$this->fields    = array();
@@ -600,8 +811,11 @@ class WoofiltersWpf extends ModuleWpf {
 			$filterSettings = array();
 			$params = array();
 			if (ReqWpf::getVar('wpf_fbv')) {
-				$filterSettings = array( 'filtering_by_variations' => 1 );
+				$filterSettings['filtering_by_variations'] = 1;
 				$params = ReqWpf::get('get');
+			}
+			if ( ReqWpf::getVar( 'wpf_dpv' ) ) {
+				$filterSettings['display_product_variations'] = 1;
 			}
 			$args = array(
 				'tax_query'  => $q->get('tax_query'),
@@ -650,6 +864,14 @@ class WoofiltersWpf extends ModuleWpf {
 			$params = DispatcherWpf::applyFilters( 'getDefaultFilterParams', $params );
 		}
 
+		if ( ! isset( $args['tax_query'] ) ) {
+			$args['tax_query'] = array();
+		}
+
+		if ( ! isset( $args['meta_query'] ) ) {
+			$args['meta_query'] = array();
+		}
+
 		if ( count( $params ) > 0 ) {
 			$taxQuery     = $this->addCustomTaxQuery( $args['tax_query'], $params, $mode );
 			$params       = array_merge( $this->preselects, $params );
@@ -668,17 +890,20 @@ class WoofiltersWpf extends ModuleWpf {
 
 		return $args;
 	}
-	
+
 	public function loadProductsFilterForProductGrid( $q ) {
-		if ('product' == $q->get('post_type')) {
+		if ( 'product' == $q->get( 'post_type' ) ) {
 			global $paged;
-			$this->loadProductsFilter($q);
-			if ($paged && $paged > 1) {
-				$q->set('paginate', true);
-				$q->set('paged', $paged);
+			remove_filter( 'pre_get_posts', array( $this, 'loadProductsFilterForProductGrid' ), 999 );
+			if ( '' !== $this->mainWCQueryFiltered ) {
+				$q->query_vars = $this->mainWCQueryFiltered;
+			} else {
+				$this->loadProductsFilter( $q );
 			}
-			//$q->set('tax_query', $this->addCustomTaxQuery($this->mainWCQuery->get('tax_query') ));
-			//$this->mainWCQuery = $q;
+			if ( $paged && $paged > 1 ) {
+				$q->set( 'paginate', true );
+				$q->set( 'paged', $paged );
+			}
 		}
 	}
 
@@ -687,14 +912,31 @@ class WoofiltersWpf extends ModuleWpf {
 		$filterKey = ( empty( $attributes['class'] ) ) ? ( ( empty( self::$currentElementorClass ) ) ? '-' : self::$currentElementorClass ) : $attributes['class'];
 
 		if ( ! key_exists( $hash, self::$loadShortcode ) || 'products' !== $type ) {
+			$filterId = null;
+			if ( '-' !== $filterKey ) {
+				preg_match( '/wpf-filter-(\d+)/', $filterKey, $matches );
+				if ( isset( $matches[1] ) ) {
+					$filterId = $matches[1];
+					$filterKey = "wpf-filter-{$filterId}";
+				} else {
+					$filterKey = '-';
+				}
+			}
+			$isClassFilterId = ! is_null( $filterId );
+			if ($isClassFilterId) {
+				$this->setCurrentFilter($filterId, false);
+			}
+
 			$this->addPreselectedParams();
 
 			$metaQuery = isset( $args['meta_query'] ) ? $args['meta_query'] : array();
 			$taxQuery  = isset( $args['tax_query'] ) ? $args['tax_query'] : array();
+			$taxQuery['wpf_tax'] = 1;
 
 			// set preselects
 			$mode       = 'preselect';
 			$preselects = $this->getPreselectedValue();
+
 			if ( ! isset( $preselects['pr_onsale'] ) && isset( $attributes['on_sale'] ) && 'true' === $attributes['on_sale'] ) {
 				$preselects['pr_onsale'] = 1;
 			}
@@ -711,41 +953,24 @@ class WoofiltersWpf extends ModuleWpf {
 				$args['post_type'] = 'product';
 			}
 
-			$filterId = null;
-			if ( '-' !== $filterKey ) {
-				preg_match( '/wpf-filter-(\d+)/', $filterKey, $matches );
-				if ( isset( $matches[1] ) ) {
-					$filterId = $matches[1];
-					$filterKey = "wpf-filter-{$filterId}";
-				} else {
-					$filterKey = '-';
-				}
-			}
-			$isClassFilterId = ! is_null( $filterId );
+			$args['wpf_query'] = 1;
 
 			$this->shortcodeWCQuery[ $filterKey ] = $args;
 
 			$params = ReqWpf::get( 'get' );
 			if ( ! $isClassFilterId || ( isset( $params['wpf_id'] ) && $filterId === $params['wpf_id'] ) ) {
 				$args = $this->getQueryVars( $args );
-				if ( ReqWpf::getVar( 'orderby' ) ) {
-					remove_all_filters( 'posts_orderby' );
-					remove_all_filters( 'woocommerce_get_catalog_ordering_args' );
-					$WC_Query = new WC_Query();
-					$fields   = $WC_Query->get_catalog_ordering_args( ReqWpf::getVar( 'orderby' ) );
-					if ( is_array( $fields ) ) {
-						$args = array_merge( $args, $fields );
-					}
-				}
 
 				if ( ReqWpf::getVar( 'wpf_order' ) ) {
 					$args['order']   = $this->getWpfOrderParam( ReqWpf::getVar( 'wpf_order' ) );
 					$args['orderby'] = 'title';
 				}
-
 				$filterSettings = array();
 				if ( ReqWpf::getVar( 'wpf_fbv' ) ) {
-					$filterSettings = array( 'filtering_by_variations' => 1 );
+					$filterSettings['filtering_by_variations'] = 1;
+				}
+				if ( ReqWpf::getVar( 'wpf_dpv' ) ) {
+					$filterSettings['display_product_variations'] = 1;
 				}
 				if ( FrameWpf::_()->proVersionCompare( '1.4.8' ) ) {
 					$args = $this->addBeforeFiltersFrontendArgs( $args, $filterSettings, $params );
@@ -756,42 +981,41 @@ class WoofiltersWpf extends ModuleWpf {
 					$this->shortcodeWCQueryFiltered[ $filterKey ] = $args;
 				}
 			}
+			$args = DispatcherWpf::applyFilters('loadShortcodeProductsFilterPro', $args);
 			self::$loadShortcode[ $hash ] = $args;
 		} else {
 			$args = self::$loadShortcode[ $hash ];
 		}
-
 		return $args;
 
 	}
 
 	public function addBeforeFiltersFrontendArgs( $args, $filterSettings = array(), $urlQuery = array() ) {
-		$vars = ( ! empty( $urlQuery ) ) ? $urlQuery : ReqWpf::get( 'get' );
 
-		if ( ! empty( $args ) ) {
+		$args = DispatcherWpf::applyFilters( 'checkBeforeFiltersFrontendArgs', $args, $filterSettings, $urlQuery );
+
+		if (!empty($args)) {
 			global $wpdb;
 			$args['post_type'] = array( 'product' );
 			$settingsFilteringByVariations = ! empty( $filterSettings ) && isset( $filterSettings['filtering_by_variations'] ) ? $filterSettings['filtering_by_variations'] : false;
-			if ( $settingsFilteringByVariations && ! isset( $args['variations'] ) ) {
-				$args['post_type'][] = 'product_variation';
-				if ( isset( $args['tax_query'] ) && ! empty( $args['tax_query'] ) ) {
-					$allAttributes   = $this->getWcAttributeTaxonomies();
-					$logicInnerOrAll = true;
-					$clauses         = array();
-					$select          = array();
-					$countBlock      = 0;
-					$logic           = 'AND';
-					$postIds         = empty( $args['post__in'] ) ? '' : ' AND p.ID IN(' . implode( ',', $args['post__in'] ) . ')';
-					$taxonomies = array();
 
+			if ( $settingsFilteringByVariations && ! isset( $args['variations'] ) ) {
+				$join = '';
+				$where = '';
+				$having = '';
+				$whereNot = '';
+				$i = 0;
+				$categories = array();
+				$whAnd = ' AND ';
+				$modelMetaValues = FrameWpf::_()->getModule('meta')->getModel('meta_values');
+				if ( isset( $args['tax_query'] ) && ! empty( $args['tax_query'] ) ) {
+					$metaDataTable = DbWpf::getTableName('meta_data');
+					$metaDataValues = DbWpf::getTableName('meta_values');
 					foreach ( $args['tax_query'] as $keyTax => &$tax_query ) {
 						if ( ! is_array( $tax_query ) ) {
 							continue;
 						}
-
-						if ( isset( $tax_query['relation'] ) ) {
-							$logic = $tax_query['relation'];
-						}
+						$logic = isset( $tax_query['relation'] ) ? $tax_query['relation'] : 'OR';
 
 						if ( isset( $tax_query['taxonomy'] ) ) {
 							$tax_query = array( $tax_query );
@@ -799,7 +1023,8 @@ class WoofiltersWpf extends ModuleWpf {
 
 						$countTerm = 0;
 						$deleteTerm = 0;
-						foreach ( $tax_query as $key => $tax_item ) {
+						$whAnd = ( 'AND' === $logic ? ' AND ' : ' OR ' );
+						foreach ( $tax_query as $k => $tax_item ) {
 
 							if ( ! is_array( $tax_item ) || empty( $tax_item['taxonomy'] ) ) {
 								continue;
@@ -808,196 +1033,134 @@ class WoofiltersWpf extends ModuleWpf {
 							$countTerm ++;
 
 							$taxonomy = $tax_item['taxonomy'];
+							/*if ('product_cat' == $taxonomy) {
+								$categories[] = $tax_item;
+								continue;
+							}*/
+							$metaKeyId = $this->getMetaKeyId('attribute_' . $taxonomy);
 
-							if ( in_array( $taxonomy, $allAttributes, true ) ) {
-								$countBlock ++;
+							if ($metaKeyId) {
+								$isSlug = ( isset($tax_item['field']) && 'slug' === $tax_item['field'] );
+								$values = $isSlug ? $tax_item['terms'] : get_terms($taxonomy, array('include' => $tax_item['terms'], 'taxonomy' => $taxonomy, 'fields' => 'id=>slug'));
 
-								$isSlug          = ( isset( $tax_item['field'] ) && 'slug' === $tax_item['field'] );
-								$countItem       = 0;
-								$termTtaxonomyId = array();
-								$metaValue       = array();
-								foreach ( $tax_item['terms'] as $keyTerm => $termId ) {
-									$term = $isSlug ? get_term_by( 'slug', $termId, $taxonomy ) : get_term( $termId );
-									if ( $term ) {
-										$countItem ++;
-										$termTtaxonomyId[] = $term->term_taxonomy_id;
-										$metaValue[]       = "'{$term->slug}'";
-										$taxonomies[]      = $taxonomy;
-										unset( $tax_query[ $key ]['terms'][ $keyTerm ] );
+								if (!empty($values)) {
+									$isAnd = isset( $tax_item['operator'] ) && 'AND' === $tax_item['operator'];
+									$isNot = !$isAnd && isset( $tax_item['operator'] ) && 'NOT IN' === $tax_item['operator'];
+									$valueIds = $modelMetaValues->getMetaValueIds($metaKeyId, $values);
+									if (!empty($valueIds)) {
+										$leerId = $modelMetaValues->getMetaValueId($metaKeyId, '');
+
+										$w = '';
+										$i++;
+										if ($isAnd) {
+											$join .= ' LEFT JOIN ' . $metaDataTable . ' md' . $i . ' ON (md' . $i . '.product_id=p.ID AND md' . $i . '.key_id=' . $metaKeyId . ' AND md' . $i . '.val_id=' . $leerId . ')';
+											$having .= ( empty($having) ? '' : $whAnd ) . ' (count(DISTINCT md' . $i . '.val_id)>0';
+
+											$i++;
+											$join .= ' LEFT JOIN ' . $metaDataTable . ' md' . $i . ' ON (md' . $i . '.product_id=p.ID AND md' . $i . '.key_id=' . $metaKeyId . ' AND md' . $i . '.val_id IN (' . implode(',', $valueIds) . '))';
+											$having .= ' OR count(DISTINCT md' . $i . '.val_id)>=' . count($valueIds) . ')';
+
+										} else {
+											$valueIds[] = $leerId;
+											$join .= ' LEFT JOIN ' . $metaDataTable . ' md' . $i . ' ON (md' . $i . '.product_id=p.ID AND md' . $i . '.key_id=' . $metaKeyId . ')';
+											$w .= ( empty($w) ? '' : ' AND ' ) . ' md' . $i . '.val_id' . ( $isNot ? ' NOT' : '' ) . ' IN (' . implode(',', $valueIds) . ')';
+										}
 									}
-								}
-								if ( ! empty( $termTtaxonomyId ) && ! empty( $metaValue ) ) {
-									$clauses[ $key ]['join']           = " JOIN {$wpdb->term_relationships} tr{$key} ON p.ID = tr{$key}.object_id ";
-									$clauses[ $key ]['where']          = " AND tr{$key}.term_taxonomy_id IN (" . implode( ', ', $termTtaxonomyId ) . ')';
-									$clauses[ $key ]['joinVariation']  = " JOIN {$wpdb->postmeta} pm{$key} ON p.ID = pm{$key}.post_id AND pm{$key}.meta_key = 'attribute_{$taxonomy}'";
-									$clauses[ $key ]['whereVariation'] = " AND pm{$key}.meta_value IN (" . implode( ', ', $metaValue ) . ')';
-									if ( isset( $tax_item['operator'] ) && 'AND' === $tax_item['operator'] ) {
-										$clauses[ $key ]['having'] = " HAVING COUNT(*) >= {$countItem}";
-										$logicInnerOrAll           = false;
-									} else {
-										$clauses[ $key ]['having'] = '';
+
+									if (!empty($w)) {
+										$where .= ( empty($where) ? '' : $whAnd ) . '(' . $w . ')';
 									}
-								}
-
-								if ( empty( $tax_query[ $key ]['terms'] ) ) {
-									unset( $tax_query[ $key ] );
-									$deleteTerm ++;
-								}
-
-							}
-						}
-						if ( $deleteTerm > 0 && $deleteTerm === $countTerm ) {
-							unset( $args['tax_query'][ $keyTax ] );
-						}
-					}
-
-					if ( ! empty( $vars ) ) {
-						$metaCustom = preg_grep( '/f_meta_/', array_flip( $vars ) );
-						$key        = count( $clauses );
-						foreach ( $metaCustom as $ids => $metaKey ) {
-							$key ++;
-							$ids                               = preg_replace( array( '/[^0-9\|]/', '/\|/' ), array( '', ',' ), $ids );
-							$wpdb->wpf_prepared_query          = "SELECT GROUP_CONCAT( meta_value ) FROM	{$wpdb->postmeta} WHERE meta_id IN ($ids)";
-							$metaValue                         = $wpdb->get_var( $wpdb->wpf_prepared_query );
-							$metaKey                           = str_replace( 'f_meta_', '', $metaKey );
-							$clauses[ $key ]['join']           = " JOIN {$wpdb->postmeta} pm{$key} ON p.ID = pm{$key}.post_id AND pm{$key}.meta_key = '{$metaKey}'";
-							$clauses[ $key ]['joinVariation']  = $clauses[ $key ]['join'];
-							$clauses[ $key ]['where']          = " AND pm{$key}.meta_value IN ({$metaValue})";
-							$clauses[ $key ]['whereVariation'] = $clauses[ $key ]['where'];
-						}
-					}
-
-					if ( ! empty( $clauses ) ) {
-						$joinAdd = " JOIN {$wpdb->postmeta} pm ON p.ID=pm.post_id AND pm.meta_key='_stock_status' AND pm.meta_value != 'outofstock'";
-						$options = FrameWpf::_()->getModule( 'options' )->getModel( 'options' )->getAll();
-						if ( isset($options['hide_without_price']) &&  '1' === $options['hide_without_price']['value'] ) {
-							$joinAdd .= " JOIN {$wpdb->postmeta} pmp ON p.ID=pmp.post_id AND pmp.meta_key='_price' AND pmp.meta_value > 0";
-						}
-						$joinAttributes = " JOIN {$wpdb->postmeta} pma ON p.ID = pma.post_id AND pma.meta_key = '_product_attributes'";
-
-						$variable = get_term_by('slug' , 'variable', 'product_type');
-
-						if ( $logicInnerOrAll && 'AND' === $logic ) {
-							$join             = '';
-							$where            = '';
-							$joinVariation    = '';
-							$whereVariation   = '';
-							$excludeVariation = '';
-							foreach ( $clauses as $key => $value ) {
-								$join             .= $value['join'];
-								$where            .= $value['where'];
-								$joinVariation    .= $value['joinVariation'];
-								$whereVariation   .= $value['whereVariation'];
-								$excludeVariation .= "{$value['joinVariation']}{$value['whereVariation']}";
-							}
-
-
-							$sql =
-								"SELECT p.ID, pma.meta_value AS attributes, trv.term_taxonomy_id AS type_id
-								FROM {$wpdb->posts} p 
-								LEFT JOIN {$wpdb->term_relationships} trv ON p.ID = trv.object_id AND trv.term_taxonomy_id = {$variable->term_id}	
-								{$join} 
-								{$joinAdd}
-								{$joinAttributes}
-								WHERE p.post_type = 'product' {$postIds}
-								AND p.ID NOT IN (SELECT DISTINCT p.post_parent 
-								FROM {$wpdb->posts} p {$excludeVariation} 
-								WHERE p.post_type = 'product_variation')     
-								{$where}
-                        	UNION 
-							SELECT p.post_parent, '' as attributes, '' AS type_id 
-								FROM {$wpdb->posts} p								 
-								{$joinVariation}
-								{$joinAdd}
-								WHERE p.post_type = 'product_variation'
-								{$whereVariation}";
-
-							$wpdb->wpf_prepared_query = $sql;
-						} else {
-							foreach ( $clauses as $key => $value ) {
-								$selectProduct   =
-									"SELECT p.ID, pma.meta_value AS attributes, trv.term_taxonomy_id AS type_id
-										FROM {$wpdb->posts} p 
-										LEFT JOIN {$wpdb->term_relationships} trv ON p.ID = trv.object_id AND trv.term_taxonomy_id = {$variable->term_id}
-										{$value['join']}
-										{$joinAdd}
-										{$joinAttributes}
-										WHERE p.post_type = 'product' {$postIds}
-										AND p.ID NOT IN (SELECT DISTINCT p.post_parent 
-										FROM {$wpdb->posts} p {$value['joinVariation']}{$value['whereVariation']} 
-										WHERE p.post_type = 'product_variation') 
-										{$value['where']}
-										GROUP BY p.ID 
-										{$value['having']}";
-								$selectVariation =
-									"SELECT p.post_parent, '' as attributes, '' AS type_id 
-										FROM {$wpdb->posts} p 
-										{$value['joinVariation']}
-							            {$joinAdd}
-										WHERE p.post_type = 'product_variation'
-										{$value['whereVariation']}
-										GROUP BY p.post_parent 
-										{$value['having']}";
-								if ( 'AND' === $logic ) {
-									$select[] = "({$selectProduct} UNION {$selectVariation})";
-								} else {
-									$select[] = $selectProduct;
-									$select[] = $selectVariation;
-								}
-							}
-
-							if ( 'AND' === $logic ) {
-								$sql                      = 'SELECT t.ID, attributes FROM ( ' . implode( ' UNION ALL ', $select ) . ") t GROUP BY t.ID HAVING COUNT(*) = {$countBlock}";
-								$wpdb->wpf_prepared_query = $sql;
-							} else {
-								$wpdb->wpf_prepared_query = implode( ' UNION ', $select );
-							}
-						}
-
-						if ( '' !== $wpdb->wpf_prepared_query ) {
-							$termProducts = $wpdb->get_results( $wpdb->wpf_prepared_query );
-							if ( ! empty( $termProducts ) ) {
-								$postsIn = array();
-								foreach ( $termProducts as $product ) {
-									$checkVariation = true;
-									if ( (int) $product->type_id === $variable->term_id && '' !== $product->attributes ) {
-										$productAttributes = unserialize( $product->attributes );
-										if ( ! empty( $productAttributes ) ) {
-											$checkVariation = ( 'AND' === $logic ) ? true : false;
-											foreach ( $taxonomies as $taxonomy ) {
-												$validCurrentVariation = ( 0 === $productAttributes[ $taxonomy ]['is_variation'] );
-												if ( 'AND' === $logic ) {
-													if ( ! $validCurrentVariation ) {
-														$checkVariation = false;
-													}
-												} else {
-													if ( $validCurrentVariation ) {
-														$checkVariation = true;
+									if ($isNot) {
+										$termIds = $tax_item['terms'];
+										if ($isSlug) {
+											$termIds = array();
+											$allTerms = get_terms($taxonomy, array('taxonomy' => $taxonomy, 'fields' => 'id=>slug'));
+											if (is_array($allTerms)) {
+												foreach ($allTerms as $id => $slug) {
+													if (in_array($slug, $tax_item['terms'])) {
+														$termIds[] = $id;
 													}
 												}
 											}
 										}
-									}
-
-									if ( $checkVariation ) {
-										$postsIn[] = $product->ID;
+										if (!empty($termIds)) {
+											$whereNot .= ( empty($whereNot) ? '' : $whAnd ) . $wpdb->posts . '.ID NOT IN (SELECT object_id FROM wp_term_relationships WHERE term_taxonomy_id IN (' . implode(',', $termIds) . '))';
+										}
+										unset($tax_query[$k]);
 									}
 								}
-							}
-							if ( ! empty( $postsIn ) ) {
-								$args['post__in'] = $postsIn;
-							} else {
-								$args['post__in'] = array( 0 );
 							}
 						}
 					}
 				}
+
+				$clauses = DispatcherWpf::applyFilters('addVariationQueryPro', array('join' => $join, 'where' => $where, 'having' => $having, 'whereNot' => $whereNot, 'i' => $i, 'whAnd' => $whAnd, ), $urlQuery);
+				if (!empty($clauses['join'])) {
+					$i = $clauses['i'];
+					$metaKeyId = $this->getMetaKeyId('_stock_status');
+					if ($metaKeyId) {
+						$i++;
+						$valueId = $modelMetaValues->getMetaValueId($metaKeyId, 'outofstock');
+						$clauses['join'] .= ' INNER JOIN ' . $metaDataTable . ' md' . $i . ' ON (md' . $i . '.product_id=p.ID AND md' . $i . '.key_id=' . $metaKeyId . ' AND md' . $i . '.val_id!=' . $valueId . ')';
+					}
+					$options = FrameWpf::_()->getModule( 'options' )->getModel( 'options' )->getAll();
+					if ( isset($options['hide_without_price']) &&  '1' === $options['hide_without_price']['value'] ) {
+						$metaKeyId = $this->getMetaKeyId('_price');
+						if ($metaKeyId) {
+							$i++;
+							$clauses['join'] .= ' INNER JOIN ' . $metaDataTable . ' md' . $i . ' ON (md' . $i . '.product_id=p.ID AND md' . $i . '.key_id=' . $metaKeyId . ' AND md' . $i . '.val_dec>0)';
+						}
+					}
+					/*foreach ( $categories as $k => $tax_item ) {
+						$i++;
+						$isSlug = ( isset($tax_item['field']) && 'slug' === $tax_item['field'] );
+						$clauses['join'] .= ' INNER JOIN ' . $wpdb->posts . ' pp' . $i . ' ON (pp' . $i . '.id=p.post_parent)' .
+							' INNER JOIN ' . $wpdb->term_relationships . ' wr' . $i . ' ON (wr' . $i . '.object_id=pp' . $i . '.ID) ';
+						if ($isSlug) {
+							$clauses['join'] .= ' INNER JOIN ' . $wpdb->terms . ' wt' . $i . ' ON (wt' . $i . '.term_id=wr' . $i . '.term_taxonomy_id) ';
+							$clauses['where'] .= ( empty($clauses['where']) ? '' : ' AND ' ) . ' wt' . $i . '.slug IN (' . $tax_item['terms'] . ')';
+						} else {
+							$clauses['where'] .= ( empty($clauses['where']) ? '' : ' AND ' ) . ' wr' . $i . '.term_taxonomy_id IN (' . $tax_item['terms'] . ')';
+						}
+					}*/
+					$displayVariation = isset( $filterSettings['display_product_variations'] ) ? $filterSettings['display_product_variations'] : false;
+					$isGroupBy = $displayVariation || !empty($clauses['having']);
+
+					$query = 'SELECT ' . ( $isGroupBy ? '' : 'DISTINCT' ) . ' p.post_parent as id' . ( $displayVariation ? ', min(p.id) as var_id, count(DISTINCT p.id) as var_cnt' : '' ) .
+						' FROM ' . $wpdb->posts . ' AS p' . $clauses['join'] . " WHERE p.post_type='product_variation'";
+					if (!empty($clauses['where'])) {
+						$query .= ' AND ' . $clauses['where'];
+					}
+					if ($isGroupBy) {
+						$query .= ' GROUP BY p.post_parent';
+					}
+					if (!empty($clauses['having'])) {
+						$query .= ' HAVING ' . $clauses['having'];
+					}
+
+					$varTable = $this->createTemporaryTable($this->tempVarTable, $query);
+					if (!empty($varTable)) {
+						$metaKeyId = $this->getMetaKeyId('_wpf_product_type');
+						if ($metaKeyId) {
+
+							$metaValueId = FrameWpf::_()->getModule('meta')->getModel('meta_values')->getMetaValueId($metaKeyId, 'variable');
+							if ($metaValueId) {
+								$whereNot = empty($clauses['whereNot']) ? '' : ' AND ' . $clauses['whereNot'];
+								$clauses = array(
+									'join' => array(' LEFT JOIN ' . $varTable . ' as wpf_var_temp ON (wpf_var_temp.id=' . $wpdb->posts . '.ID) LEFT JOIN ' . $metaDataTable . ' as wpf_pr_type__#i ON (wpf_pr_type__#i.product_id=' . $wpdb->posts . '.ID AND wpf_pr_type__#i.key_id=' . $metaKeyId . ')'),
+									'where' => array(' AND ((wpf_pr_type__#i.val_id!=' . $metaValueId . $whereNot . ') OR wpf_var_temp.id is not null)')
+									);
+								$this->addFilterClauses($clauses, false);
+							}
+						}
+					}
+
+				}
 			}
 		}
-		$args = DispatcherWpf::applyFilters( 'checkBeforeFiltersFrontendArgs', $args, $filterSettings, $urlQuery );
+
 		return $args;
 	}
-
 
 	public function getWcAttributeTaxonomies() {
 		if (is_null($this->wcAttributes)) {
@@ -1027,6 +1190,7 @@ class WoofiltersWpf extends ModuleWpf {
 			$displayAttribute       = false;
 			$displayMobile          = true;
 			$displayProduct         = false;
+			$displayBrand           = false;
 
 			if (is_admin()) {
 				$displayShop = true;
@@ -1080,6 +1244,8 @@ class WoofiltersWpf extends ModuleWpf {
 					$displayAttribute = true;
 				} elseif ('product' === $displayOnPage) {
 					$displayProduct = true;
+				} elseif ( 'brand' === $displayOnPage ) {
+					$displayBrand = true;
 				}
 
 				$displayFor = empty($settings['display_for']) ? '' : $settings['display_for'];
@@ -1119,6 +1285,13 @@ class WoofiltersWpf extends ModuleWpf {
 					$mode = 10;
 				} else if ( is_product() && $displayProduct && $displayMobile) {
 					$mode = 8;
+				} else if (
+					FrameWpf::_()->isPro() &&
+					( is_tax('pwb-brand') || is_tax('product_brand') ) &&
+					$displayBrand &&
+					$displayMobile
+				) {
+					$mode = 11;
 				}
 
 			}
@@ -1330,14 +1503,15 @@ class WoofiltersWpf extends ModuleWpf {
 	}
 	public function getCurrencyPrice( $raw_price, $dec = false ) {
 		if (function_exists( 'alg_wc_currency_switcher_plugin' )) {
-			return alg_wc_currency_switcher_plugin()->core->change_price_by_currency($raw_price);
-		}
+			$price = alg_wc_currency_switcher_plugin()->core->change_price_by_currency($raw_price);
+		} else {
 
-		$price = apply_filters('raw_woocommerce_price', $raw_price);
+			$price = apply_filters( 'raw_woocommerce_price', $raw_price );
 
-		// some plugin uses a different hook, use it if the standard one did not change the price
-		if ( $price === $raw_price && ( is_plugin_active( 'woocommerce-currency-switcher/index.php' ) || is_plugin_active( 'woocommerce-multicurrency/woocommerce-multicurrency.php' ) ) ) {
-			$price = apply_filters( 'woocommerce_product_get_regular_price', $raw_price, null );
+			// some plugin uses a different hook, use it if the standard one did not change the price
+			if ( $price === $raw_price && ( is_plugin_active( 'woocommerce-currency-switcher/index.php' ) || is_plugin_active( 'woocommerce-multicurrency/woocommerce-multicurrency.php' ) ) ) {
+				$price = apply_filters( 'woocommerce_product_get_regular_price', $raw_price, null );
+			}
 		}
 
 		return ( false === $dec ? $price : round($price, $dec) );
@@ -1360,21 +1534,25 @@ class WoofiltersWpf extends ModuleWpf {
 			return false;
 		}
 
+		$metaQuery = array('key' => '_price', 'price_filter' => true, 'type' => 'DECIMAL(20,3)');
 		list( $minPrice, $maxPrice ) = DispatcherWpf::applyFilters( 'priceTax', array(
 			$minPrice,
 			$maxPrice
 		), 'subtract' );
 
-		$metaQuery = array('key' => '_price', 'price_filter' => true, 'type' => 'DECIMAL(20,3)');
+		if (is_null($rate)) {
+			$rate = $this->getCurrentRate();
+		}
+
 		if (is_null($minPrice)) {
 			$metaQuery['compare'] = '<=';
-			$metaQuery['value'] = $maxPrice;
+			$metaQuery['value'] = $maxPrice / $rate;
 		} elseif (is_null($maxPrice)) {
 			$metaQuery['compare'] = '>=';
-			$metaQuery['value'] = $minPrice;
+			$metaQuery['value'] = $minPrice / $rate;
 		} else {
 			$metaQuery['compare'] = 'BETWEEN';
-			$metaQuery['value'] = array($minPrice, $maxPrice);
+			$metaQuery['value'] = array($minPrice / $rate, $maxPrice / $rate);
 		}
 		add_filter('posts_where', array($this, 'controlDecimalType'), 9999, 2);
 
@@ -1509,7 +1687,6 @@ class WoofiltersWpf extends ModuleWpf {
 			return $terms;
 		}
 		$args = array('hide_empty' => false);
-
 		if (is_numeric($slug)) {
 			$values = get_terms(wc_attribute_taxonomy_name_by_id((int) $slug), $args);
 		} else {
@@ -1553,13 +1730,9 @@ class WoofiltersWpf extends ModuleWpf {
 				case 'wpfAttribute':
 					if ( ! empty( $filter['settings']['f_list'] ) ) {
 						$slug = $filter['settings']['f_list'];
-						if ( 'custom_meta_field_check' === $slug ) {
-							$other[] = $slug;
-						} else {
-							$taxonomy = ( is_numeric( $slug ) )
-								? wc_attribute_taxonomy_name_by_id( (int) $slug )
-								: DispatcherWpf::applyFilters( 'getCustomAttributeName', $slug );
-						}
+						$taxonomy = ( is_numeric( $slug ) )
+							? wc_attribute_taxonomy_name_by_id( (int) $slug )
+							: DispatcherWpf::applyFilters( 'getCustomAttributeName', $slug, $filter );
 					}
 					break;
 				case 'wpfBrand':
@@ -1587,9 +1760,9 @@ class WoofiltersWpf extends ModuleWpf {
 				$taxonomies[ $key ] = $taxonomy;
 				if ( ! empty( $filter['settings']['f_show_count'] ) ) {
 					$forCount[] = $taxonomy;
-				}
-				if ( ! empty( $filter['settings']['f_show_count_parent_with_children'] ) ) {
-					$forCountWithChildren[] = $taxonomy;
+					if ( ! empty( $filter['settings']['f_show_count_parent_with_children'] ) ) {
+						$forCountWithChildren[] = $taxonomy;
+					}
 				}
 			}
 			$key ++;
@@ -1599,7 +1772,6 @@ class WoofiltersWpf extends ModuleWpf {
 		$getNames = ( ! $ajax && $this->getFilterSetting( $filterSettings['settings'], 'check_get_names', 0 ) )
 			? $this->checkGetNames( $taxonomies, $other )
 			: array();
-
 
 		return array(
 			'names'               => array_unique( $taxonomies ),
@@ -1643,9 +1815,6 @@ class WoofiltersWpf extends ModuleWpf {
 
 		foreach ( $other as $index => $taxonomy ) {
 			switch ( $taxonomy ) {
-				case 'custom_meta_field_check':
-					$blocks[ $taxonomy ][0] = 'f_meta_.+?';
-					break;
 				case 'wpfRating':
 					$blocks[ $taxonomy ][] = 'pr_rating';
 					break;
@@ -1679,6 +1848,30 @@ class WoofiltersWpf extends ModuleWpf {
 
 	}
 
+	public function createTemporaryTable( $table, $sql ) {
+		$resultTable = $table;
+		if (!DbWpf::query('DROP TEMPORARY TABLE IF EXISTS ' . $table )) {
+			return false;
+		}
+		$sql = str_replace('SQL_CALC_FOUND_ROWS', '', $sql);
+		$orderPos = strpos($sql, 'ORDER');
+		if ($orderPos) {
+			$sql = substr($sql, 0, $orderPos);
+		} else {
+			$limitPos = strpos($sql, 'LIMIT');
+			if ($limitPos) {
+				$sql = substr($sql, 0, $limitPos);
+			}
+		}
+		if (DbWpf::query('CREATE TEMPORARY TABLE ' . $table . ' (index my_pkey (id)) AS ' . $sql, true) === false ) {
+			$resultTable = '(' . $sql . ')';
+		}
+
+		$this->tempTables[$table] = $resultTable;
+
+		return $resultTable;
+	}
+
 
 	/**
 	 * Get filter existing individual filters items
@@ -1693,7 +1886,7 @@ class WoofiltersWpf extends ModuleWpf {
 	 *
 	 * @return mixed
 	 */
-	public function getFilterExistsItems( $args, $taxonomies, $calcCategory = null, $prodCatId = false, $generalSettings = array(), $ajax = false, $currentSettings = array() ) {
+	public function getFilterExistsItems( $args, $taxonomies, $calcCategory = null, $prodCatId = false, $generalSettings = array(), $ajax = false, $currentSettings = array(), $settings = array() ) {
 
 		if ( empty( $taxonomies['names'] ) && empty( $taxonomies['other_names'] ) && empty( $taxonomies['get_names'] ) ) {
 			return false;
@@ -1712,15 +1905,22 @@ class WoofiltersWpf extends ModuleWpf {
 		}
 
 		if ( ! empty( $taxonomies['get_names'] ) ) {
+			$args = array(
+				'wpf_query' => 1,
+				'tax_query' => array( 'wpf_tax' => 1 )
+			);
+
 			foreach ( $taxonomies['get_names'] as $taxonomy => $params ) {
 				foreach ( $params as $param ) {
 					$argsFiltered   = $this->getQueryVars( $args, $param );
 					$calc[ $param ] = array( 'args' => $argsFiltered, 'taxonomy' => $taxonomy );
 				}
 			}
+
 		}
 
-		$result           = array( 'exists' => array() );
+		$result = array( 'exists' => array() );
+		$tempTable = $this->tempFilterTable;
 
 		foreach ( $calc as $mode => $args ) {
 
@@ -1760,9 +1960,25 @@ class WoofiltersWpf extends ModuleWpf {
 				remove_all_filters( 'posts_search' );
 			}
 
-			$filterLoop = new WP_Query( $args );
+			$existTerms = $result['exists'];
+			$calcCategories = array();
+			$this->isLightMode = ( 'light' === $mode );
+			$args['orderby'] = 'ID';
+			if (!empty($args['meta_key']) && empty($args['meta_value']) && empty($args['meta_value_num'])) {
+				$args['meta_key'] = '';
+			}
 
-			list( $productList, $existTerms, $calcCategories ) = $this->getTerms( $filterLoop, $param, $result['exists'] );
+			$filterLoop = new WP_Query( $args );
+			$this->isLightMode = false;
+			$listTable = '';
+
+			$havePosts = $filterLoop->have_posts();
+			if ( $havePosts ) {
+				$listTable = $this->createTemporaryTable($tempTable, $filterLoop->request);
+				if (!empty($listTable)) {
+					list( $existTerms, $calcCategories ) = $this->getTerms( $listTable, $param, $result['exists'] );
+				}
+			}
 
 			switch ( $mode ) {
 				case 'full':
@@ -1781,12 +1997,22 @@ class WoofiltersWpf extends ModuleWpf {
 
 			if ( ( 'full' === $mode && ! key_exists( 'light', $calc ) ) || 'light' === $mode ) {
 				$param  = array(
-					'productList'     => $productList,
+					'listTable'		  => $listTable,
+					'havePosts'		  => $havePosts,
 					'generalSettings' => $generalSettings,
 					'taxonomies'      => $taxonomies,
 					'ajax'            => $ajax
 				);
 				$result = array_merge( $result, $this->getExistsMore( $args, $param ) );
+			}
+		}
+
+		$this->isLightMode = false;
+
+		if ( '1' === ReqWpf::getVar( 'wpf_skip' ) ) {
+			$recalculateFilters = $this->getFilterSetting( $settings, 'recalculate_filters', false );
+			if ( $recalculateFilters ) {
+				$result['existsTermsJS'] = '<div class="wpfExistsTermsJS"><script type="text/javascript">wpfShowHideFiltersAtts(' . wp_json_encode( $result['exists'] ) . ', ' . wp_json_encode( $result['existsUsers'] ) . ');</script><script type="text/javascript">wpfChangeFiltersCount(' . wp_json_encode( $result['exists'] ) . ');</script></div>';
 			}
 		}
 
@@ -1861,7 +2087,7 @@ class WoofiltersWpf extends ModuleWpf {
 			unset( $args['taxonomy'], $args['term'] );
 		}
 
-		if ( is_null( $args ) || empty( $args ) || 'product' !== $args['post_type'] && ( is_array( $args['post_type'] ) && ! in_array( 'product', $args['post_type'], true ) ) ) {
+		if ( is_null( $args ) || empty( $args ) || ! isset( $args['post_type'] ) || 'product' !== $args['post_type'] && ( is_array( $args['post_type'] ) && ! in_array( 'product', $args['post_type'], true ) ) ) {
 			$args = array(
 				'post_status'         => 'publish',
 				'post_type'           => 'product',
@@ -1870,12 +2096,40 @@ class WoofiltersWpf extends ModuleWpf {
 			);
 		}
 
-		$args['tax_query'][] = array(
-			'taxonomy' => 'product_visibility',
-			'field'    => 'name',
-			'terms'    => 'exclude-from-catalog',
-			'operator' => 'NOT IN',
-		);
+		$addEFC = true;
+		if (isset($args['tax_query'])) {
+			$i = $this->searchValueQuery($args['tax_query'], 'taxonomy', 'product_visibility', false);
+			$taxQ = ( is_numeric($i) && isset($args['tax_query'][$i]) ? $args['tax_query'][$i] : false );
+
+			if (!$taxQ && is_array($args['tax_query'])) {
+				foreach ($args['tax_query'] as $k => $tax) {
+					if (is_array($tax)) {
+						$i = $this->searchValueQuery($tax, 'taxonomy', 'product_visibility', false);
+						if (is_numeric($i) && isset($tax[$i])) {
+							$taxQ = $tax[$i];
+							break;
+						}
+					}
+				}
+			}
+			if ($taxQ) {
+				if (isset($taxQ['operator']) && ( 'NOT IN' == $taxQ['operator'] ) && isset($taxQ['field']) && isset($taxQ['terms'])) {
+					$exludeTerm = get_term_by('name', 'exclude-from-catalog', 'product_visibility', ARRAY_A);
+					if ($exludeTerm && isset($exludeTerm[$taxQ['field']]) && is_array($taxQ['terms']) && in_array($exludeTerm[$taxQ['field']], $taxQ['terms'])) {
+						$addEFC = false;
+					}
+				}
+			}
+		}
+
+		if ($addEFC) {
+			$args['tax_query'][] = array(
+				'taxonomy' => 'product_visibility',
+				'field'    => 'name',
+				'terms'    => 'exclude-from-catalog',
+				'operator' => 'NOT IN',
+			);
+		}
 
 		if ( $param['prodCatId'] ) {
 			$args['tax_query'][] = array(
@@ -1885,8 +2139,10 @@ class WoofiltersWpf extends ModuleWpf {
 			);
 		}
 
-		$args['nopaging']       = true;
-		$args['posts_per_page'] = - 1;
+		/*$args['nopaging']       = true;
+		$args['posts_per_page'] = - 1;*/
+		$args['nopaging'] = false;
+		$args['posts_per_page'] = 1;
 		$args['hide_empty']     = 1;
 		$args['fields']         = 'ids';
 
@@ -1922,7 +2178,7 @@ class WoofiltersWpf extends ModuleWpf {
 		$args = $this->addWooOptions($args);
 
 		foreach ( $param['generalSettings'] as $filter ) {
-			$settings = $filter['settings'];
+			$settings = ( isset($filter['settings']) ) ? $filter['settings'] : [];
 			$hiddens  = array( 'f_hidden_brands', 'f_hidden_categories', 'f_hidden_attributes', 'f_hidden_tags' );
 			$replace  = false;
 			foreach ( $hiddens as $hidden ) {
@@ -1950,190 +2206,149 @@ class WoofiltersWpf extends ModuleWpf {
 	 *
 	 * @return array
 	 */
-	public function getTerms( $filterLoop, $param, $existTerms ) {
-		$productList    = '';
+	public function getTerms( $listTable, $param, $existTerms ) {
 		$calcCategories = array();
 		$childs         = array();
 		$names          = array();
 
-		if ( $filterLoop->have_posts() ) {
-			$ids          = $filterLoop->posts;
-
-			if (count($ids) < 1000) {
-				$productList  = implode( ',', $ids );
-			} else {
-				$productList = $filterLoop->request;
-				$orderPos = strpos($productList, 'ORDER');
-				if ($orderPos) {
-					$productList = substr($productList, 0, $orderPos);
+		$customPrefixes = DispatcherWpf::applyFilters('getCustomPrefixes', array(), false);
+		if (empty($customPrefixes)) {
+			$taxonomyList = "'" . implode( "','", $param['taxonomy'] ) . "'";
+		} else {
+			$taxonomyList = '';
+			foreach ($param['taxonomy'] as $i => $tax) {
+				$pos = strpos($tax, '-');
+				if (!$pos || !in_array( substr($tax, 0, $pos + 1), $customPrefixes )) {
+					$taxonomyList .= "'" . $tax . "',";
 				}
 			}
-			$taxonomyList = "'" . implode( "','", $param['taxonomy'] ) . "'";
-			global $wpdb;
-			$sql = 'SELECT ' . ( $param['withCount'] ? '' : 'DISTINCT ' ) . 'tr.term_taxonomy_id, tt.term_id, tt.taxonomy, tt.parent' . ( $param['withCount'] ? ', COUNT(*) as cnt' : '' ) . ' FROM ' . $wpdb->term_relationships . ' tr INNER JOIN ' . $wpdb->term_taxonomy . ' tt ON (tt.term_taxonomy_id=tr.term_taxonomy_id) ' . ( $param['withCount'] && $param['isInStockOnly']
-					? 'INNER JOIN ' . $wpdb->postmeta . ' pm ON (pm.post_id=tr.object_id) '
-					: '' ) . ' WHERE tr.object_id in (' . $productList . ') AND tt.taxonomy IN (' . $taxonomyList . ')' . ( $param['withCount'] && $param['isInStockOnly'] ? ' AND pm.meta_key=\'_stock_status\' AND pm.meta_value != \'outofstock\'' : '' );
+			$taxonomyList = substr($taxonomyList, 0, -1);
+		}
+
+		global $wpdb;
+		$sql = '';
+		if (!empty($taxonomyList)) {
+			$sql = 'SELECT ' . ( $param['withCount'] ? '' : 'DISTINCT ' ) . 'tr.term_taxonomy_id, tt.term_id, tt.taxonomy, tt.parent' . ( $param['withCount'] ? ', COUNT(*) as cnt' : '' ) .
+				' FROM ' . $listTable . ' AS wpf_temp ' .
+				' INNER JOIN ' . $wpdb->term_relationships . ' tr ON (tr.object_id=wpf_temp.ID) ' .
+				' INNER JOIN ' . $wpdb->term_taxonomy . ' tt ON (tt.term_taxonomy_id=tr.term_taxonomy_id) ';
+			if ($param['withCount'] && $param['isInStockOnly']) {
+				$metaKeyId = $this->getMetaKeyId('_stock_status');
+				if ($metaKeyId) {
+					$valueId = FrameWpf::_()->getModule('meta')->getModel('meta_values')->getMetaValueId($metaKeyId, 'outofstock');
+					$sql .= ' INNER JOIN @__meta_data pm ON (pm.product_id=wpf_temp.ID AND pm.key_id=' . $metaKeyId . ' AND pm.val_id!=' . $valueId . ')';
+				} else {
+					$sql .= ' INNER JOIN ' . $wpdb->postmeta . " pm ON (pm.post_id=wpf_temp.ID) AND pm.meta_key='_stock_status' AND pm.meta_value!='outofstock')";
+				}
+			}
+			$sql .= ' WHERE tt.taxonomy IN (' . $taxonomyList . ')';
 			if ( $param['withCount'] ) {
 				$sql .= ' GROUP BY tr.term_taxonomy_id';
 			}
+		}
 
+		if (FrameWpf::_()->proVersionCompare(WPF_PRO_REQUIRES, '>=')) {
+			//$termProducts = DbWpf::get( $sql );
+			$termProducts = empty($sql) ? array() : DbWpf::get( $sql );
+			if (false === $termProducts) {
+				$termProducts = array();
+			}
+			$termProducts = DispatcherWpf::applyFilters( 'addCustomAttributesSql', $termProducts, array(
+				'taxonomies'      => $param['taxonomy'],
+				'withCount'       => $param['withCount'],
+				'listTable'		  => $listTable,
+				'generalSettings' => $param['generalSettings'],
+				'currentSettings' => $param['currentSettings']
+			) );
+		} else {
 			$sql = DispatcherWpf::applyFilters( 'addCustomAttributesSql', $sql, array(
 				'taxonomies'      => $param['taxonomy'],
 				'withCount'       => $param['withCount'],
-				'productList'     => $productList,
+				'productList'     => '(select id from ' . $listTable . ')',
 				'generalSettings' => $param['generalSettings'],
 				'currentSettings' => $param['currentSettings']
 			) );
 			$wpdb->wpf_prepared_query = $sql;
 			$termProducts = $wpdb->get_results( $wpdb->wpf_prepared_query );
+		}
 
-			$orders                    = $param['generalSettings'];
-			$customLocalAttributeNames = array();
-			$termProductsLocalAttr     = array();
-			foreach ( $orders as $order ) {
-				$customLocalAttribute = $this->getFilterSetting($order['settings'], 'f_custom_local_attribute', '');
-				if ( '' !== $customLocalAttribute ) {
-					$correctName = ( function_exists( 'mb_strtolower' ) )
-						? mb_strtolower( $customLocalAttribute )
-						: strtolower( $customLocalAttribute );
-					$customLocalAttributeNames[] = preg_replace( '/\s/', '-', $correctName );
-				}
+		foreach ( $termProducts as $term ) {
+			$taxonomy = $term['taxonomy'];
+			$isCat    = 'product_cat' === $taxonomy;
+			$name           = urldecode( $taxonomy );
+			$names[ $name ] = $taxonomy;
+			if ( ! isset( $existTerms[ $name ] ) ) {
+				$existTerms[ $name ] = array();
 			}
-			if ( ! empty( $customLocalAttributeNames ) ) {
-				foreach ( $termProducts as $key => $term ) {
-					if ( 'f_meta__product_attributes' === $term->taxonomy ) {
-						$localAttributes = unserialize( $term->term_taxonomy_id );
-						foreach ( $customLocalAttributeNames as $customLocalAttributeName ) {
-							if ( key_exists( $customLocalAttributeName, $localAttributes ) && '' !== $localAttributes[ $customLocalAttributeName ]['value'] ) {
-								$isNewTerm = true;
-								if ( key_exists( $customLocalAttributeName, $termProductsLocalAttr ) ) {
-									foreach ( $termProductsLocalAttr[ $customLocalAttributeName ] as &$temp ) {
-										if ( $temp->term_id === $localAttributes[ $customLocalAttributeName ]['value'] ) {
-											$temp->cnt ++;
-											$isNewTerm = false;
-										}
-									}
-								}
-								if ( $isNewTerm ) {
-									$newTerm                                           = new \stdClass();
-									$newTerm->cnt                                      = 1;
-									$newTerm->taxonomy                                 = 'f_local_' . $customLocalAttributeName;
-									$newTerm->term_id                                  = $localAttributes[ $customLocalAttributeName ]['value'];
-									$termProductsLocalAttr[ $customLocalAttributeName ][] = $newTerm;
-								}
-							}
-						}
-						unset( $termProducts[ $key ] );
+
+			$termId = $term['term_id'];
+			$cnt = $param['withCount'] ? intval( $term['cnt'] ) : 0;
+			$existTerms[ $name ][ $termId ] = $cnt;
+
+			$parent = ( isset( $term['parent'] ) ) ? (int) $term['parent'] : 0;
+			if ( $isCat && $param['isCalcCategory'] && $param['calcCategory'] === $parent ) {
+				$calcCategories[ $termId ] = $cnt;
+			}
+
+			if ( 0 !== $parent ) {
+				$children = array( $termId );
+				do {
+					if ( ! isset( $existTerms[ $name ][ $parent ] ) ) {
+						$existTerms[ $name ][ $parent ] = 0;
 					}
-				}
-			}
-
-			if ( ! empty( $termProductsLocalAttr ) ) {
-				foreach ( $termProductsLocalAttr as $level1 ) {
-					foreach ( $level1 as $level2 ) {
-						$termProducts[] = $level2;
+					if ( isset( $childs[ $parent ] ) ) {
+						array_merge( $childs[ $parent ], $children );
+					} else {
+						$childs[ $parent ] = $children;
 					}
-				}
-			}
-
-
-			foreach ( $termProducts as $term ) {
-				$taxonomy = $term->taxonomy;
-				$isCat    = 'product_cat' === $taxonomy;
-
-				$name           = urldecode( $taxonomy );
-				$names[ $name ] = $taxonomy;
-				if ( ! isset( $existTerms[ $name ] ) ) {
-					$existTerms[ $name ] = array();
-				}
-
-				$termId                         = $term->term_id;
-				$cnt                            = $param['withCount'] ? intval( $term->cnt ) : 0;
-				$existTerms[ $name ][ $termId ] = $cnt;
-
-				if ( $param['ajax'] && 0 === strpos( $taxonomy, 'f_meta_' ) ) {
-					$existTerms[ $name ]['relation'][$termId] = $term->term_taxonomy_id;
-				}
-
-				$parent = ( isset( $term->parent ) ) ? (int) $term->parent : 0;
-				if ( $isCat && $param['isCalcCategory'] && $param['calcCategory'] === $parent ) {
-					$calcCategories[ $termId ] = $cnt;
-				}
-
-				if ( 0 !== (int) $parent ) {
-					$children = array( $termId );
-					do {
-						if ( ! isset( $existTerms[ $name ][ $parent ] ) ) {
-							$existTerms[ $name ][ $parent ] = 0;
+					$parentTerm = get_term( $parent, $taxonomy );
+					$children[] = $parent;
+					if ( $parentTerm && isset( $parentTerm->parent ) ) {
+						$parent = $parentTerm->parent;
+						if ( $isCat && $param['isCalcCategory'] && $param['calcCategory'] === $parent ) {
+							$calcCategories[ $parentTerm->term_id ] = 0;
 						}
-						if ( isset( $childs[ $parent ] ) ) {
-							array_merge( $childs[ $parent ], $children );
+					} else {
+						$parent = 0;
+					}
+				} while ( 0 !== $parent );
+			}
+		}
+
+		if ( 'full' === $param['mode'] && $param['withCount'] ) {
+			foreach ( $existTerms as $taxonomy => $terms ) {
+				$allCalc          = in_array( $taxonomy, $param['forCount'], true );
+				$calcWithChildren = in_array( $taxonomy, $param['forCountWithChildren'], true );
+				if ( ! ( $allCalc || ( $param['isCalcCategory'] && 'product_cat' === $taxonomy ) || $calcWithChildren ) ) {
+					continue;
+				}
+
+				foreach ( $terms as $termId => $cnt ) {
+					if ( $calcWithChildren ) {
+						$termIds = get_term_children($termId, $names[$taxonomy]);
+					} else {
+						if ( isset( $childs[ $termId ] ) && ( $allCalc || isset( $calcCategories[ $termId ] ) ) ) {
+							$termIds = $childs[ $termId ];
 						} else {
-							$childs[ $parent ] = $children;
+							continue;
 						}
-						$parentTerm = get_term( $parent, $taxonomy );
-						$children[] = $parent;
-						if ( $parentTerm && isset( $parentTerm->parent ) ) {
-							$parent = $parentTerm->parent;
-							if ( $isCat && $param['isCalcCategory'] && $param['calcCategory'] === $parent ) {
-								$calcCategories[ $parentTerm->term_id ] = 0;
-							}
-						} else {
-							$parent = 0;
-						}
-					} while ( 0 !== $parent );
-				}
-			}
-
-			if ( 'full' === $param['mode'] && $param['withCount'] ) {
-				foreach ( $existTerms as $taxonomy => $terms ) {
-					$allCalc          = in_array( $taxonomy, $param['forCount'], true );
-					$calcWithChildren = in_array( $taxonomy, $param['forCountWithChildren'], true );
-					if ( ! ( $allCalc || ( $param['isCalcCategory'] && 'product_cat' === $taxonomy ) || $calcWithChildren ) ) {
-						continue;
 					}
-					foreach ( $terms as $termId => $cnt ) {
-						if ( $calcWithChildren ) {
-							$query                              = new WP_Query( array(
-								'post__in'  => $ids,
-								'tax_query' => array(
-									array(
-										'taxonomy'         => 'product_cat',
-										'field'            => 'id',
-										'terms'            => $termId,
-										'include_children' => true,
-									),
-								),
-								'nopaging'  => true,
-								'fields'    => 'ids',
-							) );
-							$cnt                                = intval( $query->post_count );
-							$existTerms[ $taxonomy ][ $termId ] = $cnt;
-							if ( isset( $calcCategories[ $termId ] ) ) {
-								$calcCategories[ $termId ] = $cnt;
-							}
-						} elseif ( empty( $cnt ) ) {
-							if ( isset( $childs[ $termId ] ) && ( $allCalc || isset( $calcCategories[ $termId ] ) ) ) {
-								$sql                                = "SELECT count(DISTINCT tr.object_id)
-										FROM $wpdb->term_relationships tr
-										INNER JOIN $wpdb->term_taxonomy tt ON (tt.term_taxonomy_id=tr.term_taxonomy_id)
-										WHERE tr.object_id in (" . $productList . ")
-										AND tt.taxonomy='" . $names[ $taxonomy ] . "'
-										AND tt.term_id in (" . $termId . ',' . implode( ',', $childs[ $termId ] ) . ')';
-								$wpdb->wpf_prepared_query           = $sql;
-								$cnt                                = intval( $wpdb->get_var( $wpdb->wpf_prepared_query ) );
-								$existTerms[ $taxonomy ][ $termId ] = $cnt;
-								if ( isset( $calcCategories[ $termId ] ) ) {
-									$calcCategories[ $termId ] = $cnt;
-								}
-							}
-						}
+					$termIds[] = $termId;
+
+					$sql = 'SELECT count(DISTINCT tr.object_id) FROM ' . $listTable . ' AS wpf_temp ' .
+						' INNER JOIN ' . $wpdb->term_relationships . ' tr ON (tr.object_id=wpf_temp.ID) ' .
+						' WHERE tr.term_taxonomy_id IN (' . implode(',', $termIds) . ')';
+					$cnt = intval( DbWpf::get($sql, 'one') );
+					$existTerms[ $taxonomy ][ $termId ] = $cnt;
+					if ( isset( $calcCategories[ $termId ] ) ) {
+						$calcCategories[ $termId ] = $cnt;
 					}
 				}
 			}
 		}
+		$existTerms = DispatcherWpf::applyFilters( 'getColorParents', $existTerms, $param['generalSettings'] );
 
-		return array( $productList, $existTerms, $calcCategories );
+		return array( $existTerms, $calcCategories );
 	}
 
 	/**
@@ -2152,15 +2367,19 @@ class WoofiltersWpf extends ModuleWpf {
 		$result['existsPrices']->decimal     = 0;
 		$result['existsPrices']->dataStep    = '1';
 		$result['existsUsers']               = array();
+		$listTable = $param['listTable'];
 
-		if ( '' !== $param['productList'] && ! empty ( $param['taxonomies']['other_names'] ) ) {
+		if ( $param['havePosts'] && ! empty ( $param['taxonomies']['other_names'] ) ) {
 			foreach ( $param['generalSettings'] as $setting ) {
+				if (!isset($setting['id'])) {
+					continue;
+				}
 				if ( in_array( $setting['id'], $param['taxonomies']['other_names'], true ) ) {
 					switch ( $setting['id'] ) {
 						case 'wpfPrice':
 						case 'wpfPriceRange':
-							$productListForPrice = $param['productList'];
-							if ( isset( $args['meta_query'] ) ) {
+							$listTableForPrice = $listTable;
+							if ( isset( $args['meta_query'] ) && is_array( $args['meta_query'] ) ) {
 								$issetArgsPrice = false;
 								foreach ( $args['meta_query'] as $key => $row ) {
 									if ( isset( $row['price_filter'] ) ) {
@@ -2171,7 +2390,7 @@ class WoofiltersWpf extends ModuleWpf {
 								if ( $issetArgsPrice ) {
 									$filterLoop = new WP_Query( $args );
 									if ( $filterLoop->have_posts() ) {
-										$productListForPrice = implode( ',', $filterLoop->posts );
+										$listTableForPrice = $this->createTemporaryTable($this->tempFilterTable . '_price', $filterLoop->request);
 									}
 								}
 							}
@@ -2180,10 +2399,9 @@ class WoofiltersWpf extends ModuleWpf {
 									0,
 									1
 								), $setting['settings'] );
-								$price = $this->getView()->wpfGetFilteredPriceFromProductList( $setting['settings'], $productListForPrice, false, $result['existsPrices']->decimal );
+								$price = $this->getView()->wpfGetFilteredPriceFromProductList( $setting['settings'], $listTableForPrice, false, $result['existsPrices']->decimal );
 							} else {
-								$price = $this->getView()->wpfGetFilteredPriceFromProductList( $setting['settings'], $productListForPrice, true );
-
+								$price = $this->getView()->wpfGetFilteredPriceFromProductList( $setting['settings'], $listTableForPrice, true );
 							}
 							if ( is_object( $price ) ) {
 								$result['existsPrices']->wpfMinPrice = $price->wpfMinPrice;
@@ -2197,11 +2415,12 @@ class WoofiltersWpf extends ModuleWpf {
 						case 'wpfAuthor':
 						case 'wpfVendors':
 							if ( empty( $result['existsUsers'] ) ) {
-								$result['existsUsers'] = dbWpf::get(
-									'SELECT DISTINCT ' . $wpdb->users . '.`ID`
-						FROM ' . $wpdb->posts . '
-						JOIN ' . $wpdb->users . ' ON ' . $wpdb->posts . '.post_author = ' . $wpdb->users . '.`ID`
-						WHERE ' . $wpdb->posts . '.`ID`	IN(' . $param['productList'] . ') ' );
+								$query = 'SELECT DISTINCT ' . $wpdb->users . '.ID' .
+								' FROM ' . $listTable . ' AS wpf_temp' .
+								' INNER JOIN ' . $wpdb->posts . ' p ON (p.ID=wpf_temp.ID)' .
+								' JOIN ' . $wpdb->users . ' ON p.post_author = ' . $wpdb->users . '.ID';
+
+								$result['existsUsers'] = dbWpf::get($query);
 							}
 							break;
 
@@ -2227,7 +2446,7 @@ class WoofiltersWpf extends ModuleWpf {
 		}
 		return $pages;
 	}
-	
+
 	public function isWcVendorsPluginActivated() {
 		return class_exists('WC_Vendors');
 	}
@@ -2256,18 +2475,18 @@ class WoofiltersWpf extends ModuleWpf {
 		$logic = DispatcherWpf::applyFilters( 'getAttrFilterLogic', $logic );
 		return empty($mode) ? $logic : ( isset($logic[$mode]) ? $logic[$mode] : array() );
 	}
-	
+
 	public function getFilterTagsList() {
 		return array( 0 => 'Default', 1 => 'h1', 2 => 'h2', 3 => 'h3', 4 => 'h4', 5 => 'h5' );
 	}
-	
+
 	public function getCategoriesDisplay() {
 		$catArgs = array(
 			'orderby' => 'name',
 			'order' => 'asc',
 			'hide_empty' => false,
 		);
-		
+
 		$productCategories = get_terms( 'product_cat', $catArgs );
 		$categoryDisplay = array();
 		$parentCategories = array();
@@ -2277,10 +2496,10 @@ class WoofiltersWpf extends ModuleWpf {
 			}
 			$categoryDisplay[$c->term_id] = '[' . $c->term_id . '] ' . $c->name;
 		}
-		
+
 		return array( $categoryDisplay, $parentCategories );
 	}
-	
+
 	public function getTagsDisplay() {
 		$tagArgs = array(
 			'orderby' => 'name',
@@ -2288,19 +2507,19 @@ class WoofiltersWpf extends ModuleWpf {
 			'hide_empty' => false,
 			'parent' => 0
 		);
-		
+
 		$productTags = get_terms('product_tag', $tagArgs);
 		$tagsDisplay = array();
 		foreach ($productTags as $t) {
 			$tagsDisplay[$t->term_id] = $t->name;
 		}
-		
+
 		return array( $tagsDisplay );
 	}
-	
+
 	public function getAttributesDisplay() {
 		$productAttr = DispatcherWpf::applyFilters('addCustomAttributes', wc_get_attribute_taxonomies());
-		
+
 		$attrDisplay = array(0 => esc_html__('Select...', 'woo-product-filter'));
 		$attrTypes = array();
 		$attrNames = array();
@@ -2311,21 +2530,21 @@ class WoofiltersWpf extends ModuleWpf {
 			$attrTypes[$slug] = isset($attr->custom_type) ? $attr->custom_type : '';
 			$attrNames[$slug] = isset($attr->filter_name) ? $attr->filter_name : 'filter_' . $attr->attribute_name;
 		}
-		
+
 		return array( $attrDisplay, $attrTypes, $attrNames );
 	}
-	
+
 	public function getRolesDisplay() {
 		if (!function_exists('get_editable_roles')) {
 			require_once(ABSPATH . '/wp-admin/includes/user.php');
 		}
 		$rolesMain = get_editable_roles();
 		$roles = array();
-		
+
 		foreach ($rolesMain as $key => $r) {
 			$roles[$key] = $r['name'];
 		}
-		
+
 		return array( $roles );
 	}
 
@@ -2423,10 +2642,8 @@ class WoofiltersWpf extends ModuleWpf {
 					}
 				}
 			}
-
 			return $content;
 		}
-
 
 		$pattern = get_shortcode_regex( $tagnames );
 		preg_match_all( "/$pattern/", $content, $matches );
@@ -2464,7 +2681,37 @@ class WoofiltersWpf extends ModuleWpf {
 		if ( isset( $atts['on_sale'] ) && ! isset( $out['on_sale'] ) ) {
 			$out['on_sale'] = $atts['on_sale'];
 		}
+		$out['cache'] = false;
 
 		return $out;
+	}
+
+	public function addWpfMetaClauses( $params ) {
+		if (empty($params['values'] || $params['keyId'])) {
+			return;
+		}
+		global $wpdb;
+		$isLight = empty($params['isLight']) ? false : $params['isLight'];
+		$isAnd = isset($params['isAnd']) && true === $params['isAnd'];
+		$isBetween = isset($params['isAnd']) && 'BETWEEN' === $params['isAnd'];
+		$keyId = $params['keyId'];
+
+		$field = empty($params['field']) ? 'id' : $params['field'];
+		$values = UtilsWpf::controlNumericValues($params['values'], $field);
+
+		$i = 0;
+		$clauses = array('join' => array(), 'where' => array());
+
+		foreach ($values as $val) {
+			$i++;
+			$clauses['join'][$i] = ' INNER JOIN ' . DbWpf::getTableName('meta_data') . ' AS wpf_meta__#i ON (wpf_meta__#i.product_id=' . $wpdb->posts . '.ID AND wpf_meta__#i.key_id' . ( is_array($keyId) ? ' IN (' . implode(',', $keyId) . ')' : '=' . $keyId ) . ')';
+			$clauses['where'][$i] = ' AND wpf_meta__#i.val_' . $field .
+				( $isAnd ? '=' . $val : ( $isBetween ? ' BETWEEN ' . ( empty($values[0]) ? 0 : $values[0] ) . ' AND ' . ( empty($values[1]) ? 0 : $values[1] ) : ' IN (' . implode(',', $values) . ')' ) );
+			if (!$isAnd) {
+				break;
+			}
+		}
+		$this->addFilterClauses($clauses, $isLight);
+		return;
 	}
 }

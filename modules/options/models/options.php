@@ -7,6 +7,10 @@ class OptionsModelWpf extends ModelWpf {
 		$this->_loadOptValues();
 		return isset($this->_values[ $optKey ]) ? $this->_values[ $optKey ]['value'] : false;
 	}
+	public function getChanged( $optKey ) {
+		$this->_loadOptValues();
+		return isset($this->_values[ $optKey ]) ? $this->_values[ $optKey ]['changed_on'] : false;
+	}
 	public function isEmpty( $optKey ) {
 		$value = $this->get($optKey);
 		return ( false === $value );
@@ -55,8 +59,17 @@ class OptionsModelWpf extends ModelWpf {
 	public function saveGroup( $d = array() ) {
 		if (isset($d['opt_values']) && is_array($d['opt_values']) && !empty($d['opt_values'])) {
 			DispatcherWpf::doAction('beforeSaveOpts', $d);
-			foreach ($d['opt_values'] as $code => $val) {
-				$this->save($code, $val, true);
+			foreach ( $d['opt_values'] as $code => $val ) {
+				if ( 'indexing_schedule' === $code ) {
+					if ( '1' === $val ) {
+						if ( ! wp_next_scheduled( 'wpf_calc_meta_indexing_shedule' ) ) {
+							wp_schedule_event( time(), 'hourly', 'wpf_calc_meta_indexing_shedule' );
+						}
+					} else {
+						wp_unschedule_hook( 'wpf_calc_meta_indexing_shedule' );
+					}
+				}
+				$this->save( $code, $val, true );
 			}
 			$this->_updateOptsInDb();
 			return true;
