@@ -41,15 +41,7 @@ if (!function_exists('getRandNameWpf')) {
 		return $res;
 	}
 }
-if (!function_exists('importWpf')) {
-	function importWpf( $path ) {
-		if (file_exists($path)) {
-			require($path);
-			return true;
-		}
-		return false;
-	}
-}
+
 if (!function_exists('setDefaultParamsWpf')) {
 	function setDefaultParamsWpf( $params, $default ) {
 		foreach ($default as $k => $v) {
@@ -61,14 +53,16 @@ if (!function_exists('setDefaultParamsWpf')) {
 if (!function_exists('importClassWpf')) {
 	function importClassWpf( $class, $path = '' ) {
 		if (!class_exists($class)) {
-			if (!$path) {
-				$classFile = lcfirst($class);
-				if (strpos(strtolower($classFile), WPF_CODE) !== false) {
-					$classFile = preg_replace('/' . WPF_CODE . '/i', '', $classFile);
-				}
-				$path = WPF_CLASSES_DIR . $classFile . '.php';
+			$classFile = lcfirst($class);
+			if (strpos(strtolower($classFile), WPF_CODE) !== false) {
+				$classFile = preg_replace('/' . WPF_CODE . '/i', '', $classFile);
 			}
-			return importWpf($path);
+			$path = WPF_CLASSES_DIR . $classFile . '.php';
+			if (file_exists($path)) {
+				require WPF_CLASSES_DIR . $classFile . '.php';
+				return true;
+			}
+			//return importWpf($path);
 		}
 		return false;
 	}
@@ -293,17 +287,23 @@ if (!function_exists('woofilterInstallBaseMsg')) {
 	function woofilterInstallBaseMsg() {
 		if ( class_exists('FrameWpf') ) {
 			if ( !FrameWpf::_()->proVersionCompare(WPF_PRO_REQUIRES, '>=') ) {
-				$plugName = 'WooCommerce Product Filter by WooBeWoo';
+				$plugName = __('Product Filter by WBW', 'woo-product-filter');
 				$plugWpUrl = 'https://wordpress.org/plugins/woo-product-filter/';
-				echo '<div class="notice error is-dismissible"><p><strong>
-					Please install latest PRO version of ' . esc_html($plugName) . ' plugin (requires at least ' . esc_html(WPF_PRO_REQUIRES) . ').
-					In this way you will have full and upgraded PRO version of ' . esc_html($plugName) . '.</strong></p></div>';
+				echo '<div class="notice error is-dismissible"><p><strong>';
+				/* translators: 1: plugin name 2: plugin version */
+				echo sprintf(esc_html__('Please install latest PRO version of %1$s plugin (requires at least %2$s). ', 'woo-product-filter'), esc_html($plugName), esc_html(WPF_PRO_REQUIRES));
+				/* translators: %s: plugin name */
+				echo sprintf(esc_html__('In this way you will have full and upgraded PRO version of %s.', 'woo-product-filter'), esc_html($plugName)) .
+					'</strong></p></div>';
 			} else if (FrameWpf::_()->getModule('options')->getModel()->get('start_indexing') == 2) {
-				$plugName = 'WooCommerce Product Filter by WooBeWoo';
+				$plugName = __('Product Filter by WBW', 'woo-product-filter');
 				$plugWpUrl = 'https://wordpress.org/plugins/woo-product-filter/';
-				echo '<div class="notice error is-dismissible"><p><strong>
-					The plugin ' . esc_html($plugName) . ' started indexing the product database metadata.
-					If you have a large database, this may take a while, but in the future it will significantly increase your filtering speed.</strong></p></div>';
+				echo '<div class="notice error is-dismissible"><p><strong>';
+				/* translators: %s: plugin name */
+				echo sprintf(esc_html__('The plugin %s started indexing the product database metadata. If you have a large database, this may take a while, but in the future it will significantly increase your filtering speed.', 'woo-product-filter'), esc_html($plugName)) .
+					'</strong></p></div>';
+			} else {
+				FrameWpf::_()->getModule('overview')->getView()->showRestApiInfo();
 			}
 		}
 	}
@@ -326,6 +326,14 @@ if (!function_exists('woofilterProDeactivate')) {
 					call_user_func_array(array('ModInstallerWpf', 'activate'), array(true));
 				}
 			}
+		}
+	}
+}
+
+if (!function_exists('wpf_translate_string')) {
+	function wpf_translate_string( $value, $name = '', $context = 'woo-product-filter' ) {
+		if (function_exists('icl_register_string')) {
+			return icl_register_string($context, $name, $value);
 		}
 	}
 }

@@ -5,7 +5,10 @@ class Woofilters_WidgetViewWpf extends ViewWpf {
 			// now disabled rule: if is_shop() or is_product_category() or is_product_tag() or is_customize_preview()
 			$widget = do_shortcode( '[' . WPF_SHORTCODE . ' id=' . $instance['id'] . ' mode="widget"]' );
 			if ( '' !== $widget ) {
-				HtmlWpf::echoEscapedHtml( $args['before_widget'] . $widget . $args['after_widget'] );
+				if ( isset( $args['before_widget'] ) && isset( $args['after_widget'] ) ) {
+					$widget = $args['before_widget'] . $widget . $args['after_widget'];
+				}
+				HtmlWpf::echoEscapedHtml( $widget );
 			}
 		}
 	}

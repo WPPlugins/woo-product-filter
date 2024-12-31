@@ -29,25 +29,34 @@ abstract class BaseObjectWpf {
 	 * @param array $arr Restriction list of setting value can be.
 	 * @param bool $zero
 	 *
-	 * @return mix
+	 * @return int|string
 	 */
-	public function getFilterSetting( $settings, $name, $default = '', $num = false, $arr = false, $zero = false ) {
-		if (!isset($settings[$name])) {
+	public function getFilterSetting( $settings, $name, $default = '', $num = false, $arr = false, $zero = false, $leer = false ) {
+
+		if ( ! isset( $settings[ $name ] ) ) {
 			return $default;
 		}
-		if (empty($settings[$name])) {
-			return ( $zero && ( '0' === $settings[$name] ) ) ? '0' : $default;
+
+		if ( empty( $settings[ $name ] ) ) {
+			return ( $leer && ( '' === $settings[ $name ] ) ? '' : ( $zero && ( '0' === $settings[ $name ] ) ? '0' : $default ) );
 		}
-		$value = $settings[$name];
-		if ( $num && !is_numeric($value) ) {
-			$value = str_replace(',', '.', $value);
-			if (!is_numeric($value)) {
+
+		$value = $settings[ $name ];
+
+		if ( $num && ! is_numeric( $value ) ) {
+			$value = str_replace( ',', '.', $value );
+
+			if ( ! is_numeric( $value ) ) {
 				return $default;
 			}
+
 		}
-		if ( false !== $arr && !in_array($value, $arr) ) {
+
+		if ( false !== $arr && ! in_array( $value, $arr, true ) ) {
 			return $default;
 		}
+
 		return $value;
 	}
+
 }

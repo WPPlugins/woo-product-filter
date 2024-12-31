@@ -3,7 +3,7 @@ msgstr ""
 "Project-Id-Version: WooCommerce Product Filter by WooBeWoo\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2021-10-08 16:37+0300\n"
-"PO-Revision-Date: 2021-10-08 16:37+0300\n"
+"PO-Revision-Date: 2022-07-05 01:43+0300\n"
 "Last-Translator: T. Horacek\n"
 "Language-Team: Deutsch\n"
 "Language: de_DE\n"
@@ -386,11 +386,11 @@ msgstr ""
 
 #: doc/woofilter-pro/woofilterpro/mod.php:80
 msgid "Show More"
-msgstr "Anzahl anzeigen"
+msgstr "Mehr anzeigen"
 
 #: doc/woofilter-pro/woofilterpro/mod.php:81
 msgid "Show Fewer"
-msgstr "Suche anzeigen"
+msgstr "Weniger anzeigen"
 
 #: doc/woofilter-pro/woofilterpro/mod.php:509
 #: modules/woofilters/views/tpl/woofiltersEditTabOptions.php:785

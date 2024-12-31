@@ -5,6 +5,7 @@ if (!$isPro) {
 	$adPath = $this->getModule()->getModPath() . 'img/ad/';
 	$labelPro = ' Pro';
 }
+$isWCLicense = FrameWpf::_()->isWCLicense();
 
 list($categoryDisplay, $parentCategories) = $this->getModule()->getCategoriesDisplay();
 
@@ -28,13 +29,7 @@ $catArgs = array(
 $brandDisplay = array();
 $parentBrands = array();
 if (taxonomy_exists('pwb-brand')) {
-	$productBrands = get_terms( 'pwb-brand', $catArgs );
-	foreach ($productBrands as $c) {
-		if (0 == $c->parent) {
-			array_push($parentBrands, $c->term_id);
-		}
-		$brandDisplay[$c->term_id] = $c->name;
-	}
+	list($brandDisplay, $parentBrands) = $this->getModule()->getCategoriesDisplay('pwb-brand');
 }
 
 ?>
@@ -70,7 +65,7 @@ if (taxonomy_exists('pwb-brand')) {
 										<option value="shortcode_product"><?php echo esc_html__('Product Shortcode', 'woo-product-filter'); ?></option>
 										<option value="phpcode_product"><?php echo esc_html__('Product PHP code', 'woo-product-filter'); ?></option>
 									</select>
-									<i class="fa fa-question woobewoo-tooltip" title="<?php echo esc_attr(__('Using short code display the filter and products in the desired place of the template.', 'woo-product-filter') . ' <a href="https://woobewoo.com/documentation/how-to-add-woocommerce-product-filter-to-shop/" target="_blank">' . __('Learn More', 'woo-product-filter') . '</a>.'); ?>"></i>
+									<i class="fa fa-question woobewoo-tooltip" title="<?php echo esc_attr(__('Using short code display the filter and products in the desired place of the template.', 'woo-product-filter') . ' <a href="' . esc_url('https://' . WPF_WP_PLUGIN_URL . '/documentation/how-to-add-woocommerce-product-filter-to-shop/') . '" class="wupsales-wc-hidden" target="_blank">' . __('Learn More', 'woo-product-filter') . '</a>'); ?>"></i>
 								</div>
 								<?php $fid = isset($this->filter['id']) ? $this->filter['id'] : ''; ?>
 								<?php if ($fid) { ?>
@@ -117,7 +112,7 @@ if (taxonomy_exists('pwb-brand')) {
 						<div class="wpfMainBtnsShell col-lg-4 col-md-4 col-sm-4 col-xs-12">
 							<ul class="wpfSub control-buttons">
 								<li>
-									<button id="buttonSave" class="button">
+									<button id="buttonSave" class="button<?php echo $isWCLicense ? ' button-primary' : ''; ?>">
 										<i class="fa fa-floppy-o" aria-hidden="true"></i><span><?php echo esc_html__('Save', 'woo-product-filter'); ?></span>
 									</button>
 								</li>
@@ -177,7 +172,7 @@ if (taxonomy_exists('pwb-brand')) {
 						'value' => $orderTab,
 					));
 					HtmlWpf::hidden('settings[filters][preselect]', array(
-						'value' => ( isset($this->settings['settings']['filters']['preselect']) ? htmlentities($this->settings['settings']['filters']['preselect']) : '' ),
+						'value' => ( isset($this->settings['settings']['filters']['preselect']) ? htmlentities($this->settings['settings']['filters']['preselect'], ENT_COMPAT) : '' ),
 					));
 					?>
 

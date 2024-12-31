@@ -14,8 +14,15 @@
 	AdminPageElementor.prototype.init = (function () {
 		var _thisObj = this;
 		if ( typeof elementor !== 'undefined'  ) {
+			if (elementor.$preview.length) {
+				elementor.$preview.on('load', function(){
+					_thisObj.addPreviewAction();
+				});
+			}
 			elementor.hooks.addAction( 'panel/open_editor/widget/woofilters', function( panel, model, view ) {
+				_thisObj.loadNewFilters();
 				_thisObj.startEvents();
+
 				
 				$('#elementor-panel').off('click', '[data-event="createFilter"]').on( 'click', '[data-event="createFilter"]', function() {
 					var filterTitle = $('#elementor-panel').find('[data-setting="filter_name"]').val();
@@ -32,7 +39,7 @@
 					},500);
 				} );
 				
-				$('#elementor-panel').on( 'click', '#wpfAddFilterButton', function() {
+				$('#elementor-panel').off( 'click', '#wpfAddFilterButton').on( 'click', '#wpfAddFilterButton', function() {
 					if (!_thisObj.filterId || _thisObj.filterId === 'new' || typeof _thisObj.filtersSettings[_thisObj.filterId] === 'undefined') {
 						_thisObj.showMessage();
 						return true;
@@ -40,24 +47,33 @@
 					
 					setTimeout(function(){
 						_thisObj.WpfAdminPage.saveFilters();
+						_thisObj.filtersSettings[_thisObj.filterId].settings.filters.order = $('input[name="settings[filters][order]"]').val();
 					},500);
 				} );
 			} );
 		}
+		//_thisObj.addPreviewAction();
+	});
+
+	AdminPageElementor.prototype.addPreviewAction = (function () {
+		if (typeof elementorFrontend !== 'undefined') {
+			elementorFrontend.hooks.addAction('frontend/element_ready/woofilters.default', function ($scope) {
+				if (elementorFrontend.elements.window && elementorFrontend.elements.window.wpfFrontendPage) {
+					var wpfFrontend = elementorFrontend.elements.window.wpfFrontendPage;
+					wpfFrontend.init();
+					if (typeof(wpfFrontend.eventsFrontendPro) == 'function') {
+						wpfFrontend.eventsFrontendPro();
+					}
+				}
+				elementorFrontend.elements.window.hideFilterLoader($scope.find('.wpfMainWrapper'));
+			});
+		} else {
+			var _thisObj = this;
+			setTimeout(function() {	_thisObj.addPreviewAction(); }, 200);
+		}
 	});
 	
 	AdminPageElementor.prototype.startEvents = (function () {
-		
-		if (typeof elementorFrontend !== 'undefined') {
-			elementorFrontend.hooks.addAction('frontend/element_ready/woofilters.default', function ($scope) {
-				hideFilterLoader($scope.find('.wpfMainWrapper'));
-			});
-			elementorFrontend.hooks.addAction( 'frontend/element_ready/global', function( $scope ) {
-				if ( $scope.find('.wpfMainWrapper').length ){
-					hideFilterLoader($scope.find('.wpfMainWrapper'));
-				}
-			} );
-		}
 		$('[data-event="saveFilter"]').show();
 		this.events();
 	});
@@ -69,7 +85,6 @@
 		if (typeof(window.wpfAdminPagePro) == 'function') {
 			window.wpfAdminPagePro();
 		}
-		this.WpfAdminPage.init();
 		
 		if ($('[data-setting="filter_id"]').length) {
 			$('[data-setting="filter_id"]').off('change').on('change', function (e) {
@@ -86,12 +101,7 @@
 				$('.sub-tab-content:first').addClass('active');
 				
 				_thisObj.setCurrentSettings();
-				
-				if (typeof(window.wpfAdminPagePro) == 'function') {
-					window.wpfAdminPagePro();
-				}
-				this.WpfAdminPage.init();
-				
+								
 				var currentSettings = _thisObj.filtersSettings[_thisObj.filterId].settings,
 					filters = currentSettings.filters.order ? currentSettings.filters.order : '',
 					preselect = currentSettings.filters.preselect ? currentSettings.filters.preselect : '';
@@ -102,6 +112,11 @@
 				$('input[name="title"]').val(_thisObj.filterTitle);
 				$('input[name="id"]').val(_thisObj.filterId);
 			}
+			if (typeof(window.wpfAdminPagePro) == 'function') {
+				window.wpfAdminPagePro();
+			}
+			this.WpfAdminPage.init();
+			$('#wpfFiltersEditForm .woobewoo-tooltip').tooltipster({contentAsHTML: true, interactive: true,	speed: 0, delay: 0,	maxWidth: 450}).attr('title', '');
 		}
 		
 		$('#elementor-panel-saver-button-publish,.elementor-update-preview-button').off('click.wpf').on('click.wpf', function() {
@@ -115,7 +130,6 @@
 		$('.elementor-control-type-section').off('click.wpf').on('click.wpf', function() {
 			
 			if (!$(this).hasClass('elementor-control-section_filters')) {
-				/* restart events */
 				_thisObj.startEvents();
 			}
 			
@@ -151,12 +165,11 @@
 			$('input[name="id"]').val(_thisObj.filterId);
 			
 			setTimeout(function(){
-				/* restart events */
 				_thisObj.startEvents();
 				jQuery('.wpfFiltersBlock').find('input,select').trigger('wpf-change');
 				_thisObj.WpfAdminPage.saveFilters();
 				$('#containerWrapperElementor').find('.wpfLoading').remove();
-			},1000);
+			}, 1000);
 		});
 		
 		$('.elementor-component-tab').off('click.wpf').on('click.wpf', function() {
@@ -176,8 +189,8 @@
 			if ($(this).hasClass('elementor-tab-control-style') || $(this).hasClass('elementor-tab-control-advanced')) {
 				$('#wpfFiltersEditForm .row-tab').addClass('active');
 				$('.sub-tab-content:first').addClass('active');
-				
-				_thisObj.setCurrentSettings();
+
+				//_thisObj.setCurrentSettings();
 			}
 			
 			/* restart events */
@@ -207,35 +220,38 @@
 				optionName = optionName.indexOf('][') > -1 ? optionName.replace('settings[','').replace('][','[') : optionName.replace('settings[','').replace(']',''),
 				$elm = $(this),
 				value = $elm.val(),
-				elm = $elm.get(0);
+				elm = $elm.get(0),
+				saveValue = '';
 			
 			if (!optionName) {
 				return;
 			}
-			
+
 			if (elm.type === 'checkbox') {
-				_thisObj.filtersSettings[_thisObj.filterId].settings[optionName] = elm.checked ? 1 : 0;
+				saveValue = elm.checked ? 1 : 0;
 			} else if (elm.type === 'select-multiple') {
 				if ( _thisObj.WpfAdminPage.$multiSelectFields.includes(elm.name) ) {
 					//add more filter for this type
 					var arrayValues = $elm.getSelectionOrder();
 					if (arrayValues) {
-						_thisObj.filtersSettings[_thisObj.filterId].settings[optionName] = arrayValues.toString();
+						saveValue = arrayValues.toString();
 					}
 				}
-			} else if (value !== '') {
-				if (optionName.indexOf('styles') > -1) {
+			} else saveValue = value;
+
+			//if (saveValue !== '') {
+				if (optionName.indexOf('styles[') > -1) {
 					if (typeof _thisObj.filtersSettings[_thisObj.filterId].settings['styles'] === 'undefined') {
 						_thisObj.filtersSettings[_thisObj.filterId].settings['styles'] = [];
 					}
-					_thisObj.filtersSettings[_thisObj.filterId].settings['styles'][optionName.replace('styles[','').replace(']','')] = value;
+					_thisObj.filtersSettings[_thisObj.filterId].settings['styles'][optionName.replace('styles[','').replace(']','')] = saveValue;
 				} else {
-					_thisObj.filtersSettings[_thisObj.filterId].settings[optionName] = value;
+					_thisObj.filtersSettings[_thisObj.filterId].settings[optionName] = saveValue;
 				}
-			}
+			//}
 			
 			setTimeout(function(){
-				$('input[name="settings"]').val( JSON.stringify(_thisObj.filtersSettings[_thisObj.filterId].settings) ).trigger('input');
+				$('input[name="settings"]').val( JSON.stringify(_thisObj.filtersSettings[_thisObj.filterId].settings) );//.trigger('input');
 			},300);
 		});
 	});
@@ -252,9 +268,11 @@
 			appendData: {wpfNonce: window.wpfNonce},
 			onSuccess: function(res) {
 				if (!res.error) {
+					var $panel = $('#elementor-panel');
+					res.data.filterSettings.settings['show_filtering_button'] = '1';
 					_thisObj.filtersSettings[res.data.filter.id] = res.data.filterSettings;
-					$('#elementor-panel').find('[data-setting="filter_name"]').val('').trigger('input');
-					$('#elementor-panel').find('[data-setting="filter_id"]')
+					$panel.find('[data-setting="filter_name"]').val('').trigger('input');
+					$panel.find('[data-setting="filter_id"]')
 						.append('<option value="' + res.data.filter.id + '">' + res.data.filter.title + '</option>')
 						.val(res.data.filter.id).trigger('change');
 					_thisObj.newFilters.push(res.data.filter);
@@ -334,6 +352,7 @@
 			if (!$('input[name="settings"]').val()) {
 				$('input[name="settings"]').val(JSON.stringify(settings));
 			}
+			$('input[name="esettings"]').val(JSON.stringify(settings));
 			$('#wpfFiltersEditForm').submit();
 			
 			setTimeout(function(){

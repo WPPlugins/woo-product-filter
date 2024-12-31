@@ -5,9 +5,31 @@ class OptionsWpf extends ModuleWpf {
 	private $_optionsToCategoires = array();	// For faster search
 
 	public function init() {
+		add_action('init', array($this, 'startSession'), -1);
 		add_action('init', array($this, 'initAllOptValues'), 99);	// It should be init after all languages was inited (frame::connectLang)
 		DispatcherWpf::addFilter('mainAdminTabs', array($this, 'addAdminTab'));
 	}
+
+	public function startSession() {
+		$isMultiLogicOr = false;
+		$filters        = FrameWpf::_()->getModule( 'woofilters' )->getModel()->getFromTbl();
+
+		foreach ( $filters as $filter ) {
+			$filtersSettings = unserialize( $filter['setting_data'] );
+			$multiLogic      = $this->getFilterSetting( $filtersSettings['settings'], 'f_multi_logic', 'and' );
+
+			if ( 'or' === $multiLogic ) {
+				$isMultiLogicOr = true;
+				break;
+			}
+
+		}
+
+		if ( $isMultiLogicOr ) {
+			ReqWpf::startSession();
+		}
+	}
+
 	public function initAllOptValues() {
 		// Just to make sure - that we loaded all default options values
 		$this->getAll();
@@ -48,6 +70,11 @@ class OptionsWpf extends ModuleWpf {
 		$tabs['settings'] = array(
 			'label' => esc_html__('Settings', 'woo-product-filter'), 'callback' => array($this, 'getSettingsTabContent'), 'fa_icon' => 'fa-gear', 'sort_order' => 30,
 		);
+		if (!(FrameWpf::_()->moduleExists('license') && FrameWpf::_()->getModule('license')) && !FrameWpf::_()->isWCLicense()) {
+			$tabs['gopro'] = array(
+				'label' => esc_html__('Go PRO', 'woo-product-filter'), 'callback' => 'https://' . WPF_WP_PLUGIN_URL . '/plugins/woocommerce-filter/#license', 'blank' => true, 'fa_icon' => 'fa-star', 'sort_order' => 998,
+			);
+		}
 		return $tabs;
 	}
 	public function getSettingsTabContent() {
@@ -60,7 +87,7 @@ class OptionsWpf extends ModuleWpf {
 			));
 			foreach ($this->_tabs as $tabKey => $tab) {
 				if (!isset($this->_tabs[ $tabKey ]['url'])) {
-					$this->_tabs[ $tabKey ]['url'] = $this->getTabUrl( $tabKey );
+					$this->_tabs[ $tabKey ]['url'] = is_array($tab['callback']) ? $this->getTabUrl( $tabKey ) : $tab['callback'];
 				}
 			}
 			uasort($this->_tabs, array($this, 'sortTabsClb'));
@@ -150,6 +177,24 @@ class OptionsWpf extends ModuleWpf {
 							'desc' => esc_html__('If no products were found, display a message about it', 'woo-product-filter'),
 							'def' => '0',
 							'html' => 'checkboxHiddenVal'
+						),
+						'content_accessibility' => array(
+							'label' => esc_html__( 'Generate HTML based on WCAG standards', 'woo-product-filter' ),
+							'desc'  => esc_html__( 'Use Web Content Accessibility Guidelines', 'woo-product-filter' ),
+							'def'   => '0',
+							'html'  => 'checkboxHiddenVal',
+						),
+						'disable_clean_rocket_cache' => array(
+							'label' => esc_html__( 'Disable clearing WP Rocket cache', 'woo-product-filter' ),
+							'desc'  => esc_html__( 'Disable clearing WP Rocket cache by saving filter settings', 'woo-product-filter' ),
+							'def'   => '0',
+							'html'  => 'checkboxHiddenVal',
+						),
+						'disable_plugin_sorting' => array(
+							'label' => esc_html__( 'Disable plugin sorting', 'woo-product-filter' ),
+							'desc'  => esc_html__( 'If this option is enabled, then the Product Filter by WBW will not use its sorting functionality. Woocommerce or other plugins sorting algorithms will be used.', 'woo-product-filter' ),
+							'def'   => '0',
+							'html'  => 'checkboxHiddenVal',
 						),
 					),
 				),

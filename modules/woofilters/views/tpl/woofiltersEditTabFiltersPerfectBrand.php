@@ -290,13 +290,13 @@ if ( $isPro ) {
 } else {
 	?>
 	<div class="row-settings-block">
-		<div class="settings-block-label settings-w100 col-xs-4 col-sm-3">
+		<div class="settings-block-label col-xs-4 col-sm-3">
 			<?php esc_html_e( 'Display brand description', 'woo-product-filter' ); ?>
 			<i class="fa fa-question woobewoo-tooltip no-tooltip"
 			   title="<?php echo esc_attr__( 'Display brand description before product list', 'woo-product-filter' ); ?>"></i>
 		</div>
-		<div class="settings-block-values settings-w100 col-xs-8 col-sm-9">
-			<div class="settings-value settings-w100">
+		<div class="settings-block-values col-xs-8 col-sm-9">
+			<div class="settings-value">
 				<span class="wpfProLabel"><a href="<?php echo esc_url($this->proLink . '?utm_source=&utm_medium=&utm_campaign='); ?>" target="_blank"><?php esc_html_e('PRO Option', 'woo-product-filter'); ?></a></span>
 			</div>
 		</div>

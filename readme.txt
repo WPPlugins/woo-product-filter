@@ -1,34 +1,38 @@
-=== Product Filter by WooBeWoo ===
+=== Product Filter by WBW ===
 Contributors: woobewoo
 Donate link: https://woobewoo.com/product/woocommerce-filter/
-Tags: product filter, WooCommerce product filter, shop filter, e-commerce filter, WooCommerce filter, product, filter 
+Tags: product filter, WooCommerce product filter, shop filter, e-commerce filter, WooCommerce filter
 Requires at least: 3.4.0
-Tested up to: 5.9
-Stable tag: 2.0.6
-
-Filter products by categories, attributes, prices, and more. 100% Elementor Compatibility. Shoppers easily find products with WooCommerce Product Filter
+Tested up to: 6.7
+Stable tag: 2.7.6
+ 
+Filter products by categories, attributes, prices, and more. Elementor Compatibility. Shoppers easily find products with WooCommerce Product Filter
 
 == Description ==
-[WooCommerce Product Filter plugin](https://woobewoo.com/plugins/woocommerce-filter/?utm_source=wordpress&utm_medium=description&utm_campaign=filter "WooCommerce Product Filter plugin") allows customers to filter your products/items by price, categories, tags, taxonomy, and attributes. Each filter criteria customizable, giving you maximum control.
-100% Elementor Compatibility
- 
-= WooCommerce Product Filter Main Features =
+The [WooCommerce Product Filter plugin](https://woobewoo.com/plugins/woocommerce-filter/?utm_source=wordpress&utm_medium=description&utm_campaign=filter "WooCommerce Product Filter plugin")  enhances your online store by allowing customers to easily refine their product search based on various criteria such as price, categories, tags, taxonomy, and attributes.
+It's designed to be fully customizable, providing you with complete control over each filtering option to best suit your store's needs. 100% compatibility with Elementor.
 
-**[Filters by any criteria](https://woobewoo.com/feature/filters-by-price-price-range-sort-categories-tags-and-attributes?utm_source=wordpress&utm_medium=criteria&utm_campaign=filter "Filters by any criteria")**
-customers can filter products by any criteria Price, Price range, Categories, Tags, Author, Featured, On Sale, In Stock, Rating, Search by text**, Attribute filters.
-**[Variations of a display at the front end](https://woobewoo.com/plugins/woocommerce-filter/?utm_source=wordpress&utm_medium=description&utm_campaign=filter "Main example")**
-Display filters in any convenient way: radio button list (single select) dropdown (single select), checkbox list (multi-select)** and icons** for attribute filters (colour, size, rating).
+= WooCommerce Product Filter Key Features =
+
+**[Comprehensive Filtering](https://woobewoo.com/feature/filters-by-price-price-range-sort-categories-tags-and-attributes?utm_source=wordpress&utm_medium=criteria&utm_campaign=filter "Comprehensive Filtering")**
+customers have the flexibility to filter products by a wide range of criteria including: Price, Price range, Categories, Tags, Author, Featured, On Sale, In Stock, Rating, Search by text**, Attribute filters.
+
+**[Flexible Display Options](https://woobewoo.com/plugins/woocommerce-filter/?utm_source=wordpress&utm_medium=description&utm_campaign=filter "Main example")**
+present the filters in various formats to suit your storefront's design and user preferences. Options include: radio button list (single select) dropdown (single select), checkbox list (multi-select)** and icons** for attribute filters (colour, size, rating).
 
 **[AJAX live search](https://woobewoo.com/feature/ajax-live-search?utm_source=wordpress&utm_medium=ajax&utm_campaign=filter "AJAX live search")**
-Make filtering even more comfortable by enabling AJAX search or let the process start as soon as the user selects all the options and presses the filtering button.
+Enhance the user experience with AJAX live search, which provides instant filtering results without the need to reload the page. This feature can be configured to activate immediately after a user selects their desired filter options and clicks the filter button, making product searches faster and more intuitive.
 
-**[Elementor Compatibility](https://woobewoo.com/documentation/elementor-compatibility/ "Elementor Compatibility")**
-WooCommerce Product Filter compatible with Ellementor. With this option, you can create a product filter directly in the Elementor. All the functions of the Product Filter by WooBeWoo will be available directly in the Elementor tab.
+**[Elementor Integration](https://woobewoo.com/documentation/elementor-compatibility/ "Elementor Compatibility")**
+WooCommerce Product Filter compatible with Ellementor, allowing you to effortlessly create and customize product filters directly within the Elementor interface. All features of the WooCommerce Product Filter by WBW are accessible within the Elementor tab, providing a streamlined workflow for page building.
 
-Video tutorial on how to set up WooCommerce product filter by WooBeWoo
-[youtube https://youtu.be/BdCOCGeUo7A] 
+To help you get started, there's a comprehensive video tutorial available that guides you through the process of setting up the WooCommerce Product Filter by WBW, ensuring you can make the most of its features to improve your online store's functionality and user experience.
+[youtube https://youtu.be/5uFBMl5OLW0] 
 
 Product filters are the key things that allow your customers to view the products in a particular way and easily find the necessary items.
+ 
+**[Statistics](https://woobewoo.com/documentation/product-filter-statistics/ "Analytics")**
+Product Filter by WBW comes with a detailed filter statistics section to make it easier to collect, analyze data and subsequently support global business growth. Gather information about filtering and searching for products by your buyer and convert them into business solutions.
 
 **[Live preview](https://woobewoo.com/documentation/woocommerce-filter-main-settings/ "Main Settings")**
 With Live Preview, the results will appear in the panel right at the moment you make changes to settings.
@@ -55,15 +59,15 @@ The filter looks and works properly on different devices particularly mobile pho
 
 Ask your questions in the [support forum](https://wordpress.org/support/plugin/woo-product-filter/), or [contact us directly](https://woobewoo.com/contact-us/)
 
-== Installation ==
+== Installation == 
 
 a) VIA FTP
-A download zip archive with WooCommerce Product Filter by WooBeWoo plugin
+A download zip archive with WooCommerce Product Filter by WBW plugin
 Extract files
 Copy the folder with the plugin
 Open via FTP folder \wp-content\plugins\
 Paste plugin folder into here
-Go to admin panel => Plugins => WooCommerce Product Filter by WooBeWoo press activate 
+Go to admin panel => Plugins => WooCommerce Product Filter by WBW press activate 
 
 B) DIRECT UPLOAD VIA ADMIN AREA
 A download zip archive with plugin
@@ -74,7 +78,7 @@ Press Activate button
 
 C) VIA WORDPRESS REPOSITORY
 Navigate to admin panel => Plugins => Add new
-Type \" WooCommerce Filter Plugin by Woobewoo"\ in the search field
+Type \" WooCommerce Filter Plugin by WBW"\ in the search field
 Choose our plugin from the list and click \"Install\"
 Wait until you get the notification installation went successfully
 Press Activate button
@@ -110,7 +114,7 @@ Depending on the type and specificity of the filter, you can configure:
 * Show search and more.
 
 = How to add product filter to the store? = 
-After creating the filter you can [add a filer it in 2 ways](https://woobewoo.com/documentation/how-to-add-woocommerce-product-filter-to-shop?utm_source=wordpress&utm_medium=addfiltertothestore&utm_campaign=filter "How to add WooCommerce product filter"): with shortcode and PHP code ( you can find them under the settings tab) or add Woo Product Filter widget.
+After creating the filter you can [add a filer it in 2 ways](https://woobewoo.com/documentation/how-to-add-woocommerce-product-filter-to-shop?utm_source=wordpress&utm_medium=addfiltertothestore&utm_campaign=filter "How to add WooCommerce product filter"): with shortcode and PHP code ( you can find them under the settings tab) or add WBW Product Filter widget.
 
 * **Input shortcode**
 Copy Shortcode and paste it to your website content. Product Filter plugin will display the filter you created on the appropriate post/page using settings you tuned in this filter.
@@ -139,9 +143,551 @@ If you have problems with the work of plugin or something is not working as it s
 If none of this advice helps you, contact us via [support form on our website](https://woobewoo.com/contact-us?utm_source=wordpress&utm_medium=contactus&utm_campaign=wooproducttable "Contact us")and describe your problem.
 
 = WooCommerce Product Filter plugin is not available in my language. What shall I do? =
-You may help us translate the plugin into your language and get the PRO version of the plugin for free as soon as it is released. If this method seems to be too complicated, please send us a request and we will let you know as soon as the WooBeWoo Filter plugin will be available in your localization.
+You may help us translate the plugin into your language and get the PRO version of the plugin for free as soon as it is released. If this method seems to be too complicated, please send us a request and we will let you know as soon as the WBW Filter plugin will be available in your localization.
 
 == Changelog ==
+
+= 2.7.6 =
+ * Added compatibility with Theme Elford + Advanced Layout Builder Product Slider and Product Grid
+ * Added for shortcode ordering by title and rand
+ * Minor issues fix
+
+= 2.7.5 =
+ * Disabled option Move Sidebar To Top For Mobile for Neve Theme
+ * Added REST API notice
+ * Fixed compatibility with Elementor widget premium-woo-product
+ * Fixed option Check page category
+ * Fixed option Display a message about not found products
+ * Minor issues fix
+
+= 2.7.4 =
+ * Fixed Close Floating Popup & Clear button
+ * Minor issues fix
+
+= 2.7.3 =
+ * Added compatibility ElementorPro Loop Load More
+ * Added option Display preselected variation and fix compatibility with theme Betheme
+
+= 2.7.2 =
+ * Fixed preselect stockstatus
+ * Fixed checkboxes by goback action
+ * Code fix for GoBack
+ * Fixed store page for Dokan
+
+= 2.7.1 =
+ * Fixed count products by preselects
+ * Added option Unlimited colors/buttons filter
+ * Minor issues fix
+
+= 2.7.0 =
+ * Added compatibility for Woo Product Grid by Essential Addons
+ * Added limit for buttons filter
+ * Fixed compatibility with theme Sydney
+ * Added hook for item display name
+ * Added option in Search Number filter
+ 
+= 2.6.9 =
+ * Added compatibility with Beaver Builder block Posts
+ * Added compatibility for ACF-attributes type Number
+ * Fixed autoscrolling
+ * Added option Check page category for Button Filter
+ * Added limit for color filter
+ * Fixed autocomplete
+ * Added compatibility with theme TheGem
+
+= 2.6.8 =
+ * Added option Use max variations price for sorting
+ * Fixed default price block opening
+
+= 2.6.7 =
+ * Added compatibility with Woocommerce block Product Collection
+ * Added compatibility with AVADA infinitescroll
+ * Fixed date and popularity sorting
+ * Minor issues fix
+
+= 2.6.6 =
+ * Minor issues fix
+ * Fixed floating popup visibility
+ * Added option Display one variation price
+
+= 2.6.5 =
+ * Minor issues fix
+
+= 2.6.4 =
+ * Added Colors Filter for Tags
+ * Price filter load fix
+ * Minor issues fix
+
+= 2.6.3 =
+ * Fixed Avade infinite scroll for products pagination
+ * Added preselect for Price slider filter
+ * Fixed conflict with YITH Request a Quote for WooCommerce
+ * Fixed conflict with WP Statistics
+ * Added compatibility with WooCommerce Mix and Match Products
+ * Minor issues fix
+
+= 2.6.2 =
+ * Render fix
+ * Missing meta fix
+ 
+= 2.6.1 =
+ * Fixed fatal by deactivation and uninstall
+ * Added option Keep Min/Max Price By Reload
+ * Fixed refreshing of price slider
+ * Fixed ACF-labels for select-fields
+ * Minor issues fix
+
+= 2.6.0 =
+ * Fixed style conflict with Elementor
+ * Fixed conflict with WPML Multilingual CMS
+ * Added compatibility with Product Table for WooCommerce by CodeAstrology
+
+= 2.5.9 =
+ * Added compatibility with plugin WooCommerce Multilingual & Multicurrency
+ * Fixed selected parameters by filter synchronization
+ * Fixed redirect
+ * Minor issues fix
+
+= 2.5.8 =
+ * Added compatibility with pagination from Essential Addons Product Grid
+ * Fixed shortcode elementor-template
+ * Minor issues fix
+
+= 2.5.7 =
+ * Added compatibility with Woo-products from PowerPack Pro for Elementor
+ * Added dropdown to choose the number of products per page
+ * Added custom orderby
+ * Minor issues fix
+
+= 2.5.6 =
+ * Readme fix
+ * Minor issues fix
+
+= 2.5.5 =
+ * Added option Сollapse all when deleting by search for Category filter
+ * Fixed option Instock always show first
+ * Fixed compatibility with Fusion Builder
+
+= 2.5.4 =
+ * Added compatibility with Divi Filter Loadmore
+ * Fixed statistics for Menu mode
+ * Fixed reseting of button filters
+ * Minor issues fix
+ 
+= 2.5.3 =
+ * Fixed overlay for floating filter
+ * Fixed filter overlay for several filters on page 
+ * Fixed option Check page category
+ * Fixed indexing for attributes with Emojis in slugs
+ * Fixed Alphabetical index
+
+= 2.5.2 =
+ * Fixed Alphabetical index for Meta fields
+ * Fixed default stock status
+ * Fixed export/import
+ * Fixed option Checked Items To The Top by Back button
+ * Fixed option Count products per page
+ * Added opportunity for force filter refresh
+ * Added multiple default option for StockStatus Filter
+ * Add default sorting for custom meta attribute
+ * Added multiple attributes for Search by Number filter
+ * Added option Unfolding collapsed by search for Category filter
+ * Fixed double ajax-filtering
+ * Minor issues fix
+
+= 2.5.1 =
+ * Added compatibility with Woocommerce blocks for preselected parameters
+ * Fixed conflict with WooCommerce Google Product Feed plugin
+ * Added equals logic for SearchNumber filter
+ * Added flag for Woocommerce Load More Products
+ * Fixed option Filter synchronization for color-filters
+ * Added option Сheck category hierarchy for One by One mode
+ * Added compatibitity with WooCommerce Measurement Price Calculator
+ * Added compatibitity with Variation Swatches for WooCommerce - Pro
+ * Fixed preselects for multilanguage sites
+ * Added search by the list of attributes for the text filter
+ * Minor issues fix
+
+= 2.5.0 =
+ * Fixed count products recalc for list filters
+ * Added compatibility with Phone Orders for WooCommerce Plugin
+ * Fixed Not In logic for attributes
+ * Added compatibility with Divi Archive Loop
+ * Added hierarchical options for attributes filter
+ * Minor issues fix
+
+= 2.4.9 =
+ * Added fix for the ability to filter WBW-tables
+ * Added formatting for Date Picker type ACF-fields
+ * Added compatibility with Product Grid by Woo Essential plugin
+ * Fixed option Show search for attributes
+ * Fixed attributes labels
+
+= 2.4.8 =
+ * Added translation for Show More/Show Fewer
+ * Fixed defaults and preselects
+ * Added compatibility with YayCurrency Plugin
+ * Fixed FontAwesome for group colors option
+ * Minor issues fix
+
+= 2.4.7 =
+ * Updated custom order for attributes
+ * Added filter Search by Number
+ * Fixed Menu mode
+ * Added decimal step for Price filter
+ * Added compatibility with theme Total for option Display variation
+ * Minor issues fix
+
+= 2.4.6 =
+ * Added updating attribute slider by selected filters
+ * Minor issues fix
+
+= 2.4.5 =
+ * Fixed CSV Export Problem
+ * Fixed Divi load more
+
+= 2.4.4 =
+ * Fixed bulk activate by TGM Plugin Activation
+ * Added compatibility with Avada Builder Woo Product Grid
+ * Fixed Floating filter button
+ * Fixed default sorting
+ * Fixed Reset button & default StockStatus option
+
+= 2.4.3 =
+ * Fixed compatibility with Elementor widget Posts
+ * Fixed rtl-styles
+ * Fixed compatibility with Essential Addons Elementor
+ * Minor issues fix
+
+= 2.4.2 =
+ * Fixed default filters by not empty url parameters
+ * Fixed compatibility with plugin CoDesigner
+ * Fixed count products for Always Filtering By All Products
+ * Fixed char + in uri with search filter
+ * Fixed Crear button by redirect
+ * Added option By default сreate filters for all products
+ * Fixed pagination for Elementor widget woocommerce-products
+ * Fixed custom order for attributes
+ * Fixed Force Theme templates for grid/list display mode
+ * Fixed bulk plugins activate
+ * Fixed option Form attribute filters by variations
+ * Minor issues fix
+
+= 2.4.1 =
+ * Increased range for Price Slider
+ * Fixed products count for compatibility with Essential Addons Elementor
+ * Added selection of filter blocks by creating a new product filter
+ * Fixed Clear All button
+ * Minor issues fix
+ 
+= 2.4.0 =
+ * Fixed loader style
+ * Fixed count products for Always Filtering By All Products
+ * Added compatibility with plugin CoDesigner (Formerly Woolementor)
+ * Minor issues fix
+
+= 2.3.9 =
+ * Fixed processing many parallel ajax-requests
+ * Fixed order by price
+ * Fixed option Display Variations Instead Of Variable Product for shortcodes
+ * Added compatibility for Divi Plus pagination
+ * Added hook for default settings
+ * Fix for multisite
+
+= 2.3.8 =
+ * Fixed autocomplete for several TextSearch fields on page
+ * Added compatibility with widget Premium Woo Products from Premium Addons for Elementor
+ * Fixed compatibility with Advanced Woo Search
+ * Added hook for Dokan
+ * Fixed default params for Visual Builders products block
+ * Added the ability to select child attributes in the list of displayed
+ * Minor issues fix
+
+= 2.3.7 =
+ * Fixed admin area for iphone
+ * Fixed checkboxes in Firefox
+ * Fixed filtration for search page
+ * Added option Hide filter with single item
+ * Fixed option Close popup after action
+
+= 2.3.6 =
+ * Fixed deprecated functions
+
+= 2.3.5 =
+ * Delete PhpMailer
+ * Added Perfect brands to autocomplete for Search Filter
+ * Fixed decimals for Numeric Attributes Slider
+ * Added translatable strings
+ * Fix for Elementor
+ * Added option to prevent redirect when product is missing
+ * Minor issues fix
+
+= 2.3.4 =
+ * Added compatibility with Royal Addons widget Woo Grid
+ * Added compatibility for widget Advance Products by Phlox Shop plugin
+ * Fixed option Don't Use Shortcode Settings
+ * Fixed products widget from UX Builder by Flatsome Theme
+ * Fixed attributes filter for variations
+ * Added compatibility for Besa Theme
+ * Minor issues fix
+
+= 2.3.3 =
+ * Added a link to start indexing
+ * Fixed option Move sidebar to top for mobile for Allston theme
+ * Fixed Autocomplete search filter
+ * Added compatibility with Divi Plus
+ * Added option for disabled reindexing by product stock changes
+ * Fixed page reseting by filtering
+ * Fixed styles loading
+ * Added compatibility with plugin Woocommerce Products Per Page and added option Display on Perfect Brands Page
+ * Minor issues fix
+
+= 2.3.2 =
+ * Fixed call button in floating mode
+ * Added compatibility with Qi Addons For Elementor
+ * Added option for disable loading Fontawesome library
+ * Fixed bug when temporary tables not allowed in DB
+ * Hid last license error
+ * Rebranding
+
+= 2.3.1 =
+ * Small code fix for Safari
+ * Fixed compatibility with EA Elementor Product Gallery
+ * Added option for Hide price slider if there are no products with price
+ * Fixed compatibility with Elementor
+ * Added compatibility with Flatsome UXBuilder
+ * Added compatibility with Relevanssi Plugin
+ * Added compatibility with Perfect Brands in the Search Text Filter
+ * Declaring compatibility with HPOS
+ * Minor issues fix
+
+= 2.3.0 =
+ * Minor issues fix
+
+= 2.2.9 =
+ * Fixed Hide Filter Button on mobile
+ * Added option for form filter attribute blocks by variations
+ * Fixed filtering on search page
+
+= 2.2.8 =
+ * Added for Hide Filters Button option Show as open if filtered
+ * Added custom order for ACF-attributes
+ * Fix for Safari scrollbars
+ * Minor issues fix
+
+= 2.2.7 =
+ * Fixed option Recount Products By Selected Filter by page reload
+ * Minor issues fix
+
+= 2.2.6 =
+ * Added compatibility with CURCY plugin
+ * Minor issues fix
+
+= 2.2.5 =
+ * Added the filtering variations by stock status
+ * Minor issues fix
+
+= 2.2.4 =
+ * Fix for Woocommerce Loockup table regeneration
+ * Checking the existence of an ACF-attribute value
+ * Minor issues fix
+
+= 2.2.3 =
+ * Added Select All for muiliselect in adminarea 
+ * Fixed ACF attributtes
+ * Fixed brands filter
+ * Fixed Fusion builder post query
+ * Fixed expired license msg
+ * Added Ajax hooks for open/close filter popup
+
+= 2.2.2 =
+ * Fixed categories hierarchy
+ * FR lang update
+ * Fixed ACF attributes indexing
+ * Added optimization for db with many attribute values
+ * Added all values for ACF-attrites with choices
+ * Fixed move sidebar to top for mobile
+ * Added compatibility with Advanced Woo Search
+ * Replace banner for Reward Points Plugin
+ * Added sorting by price for WooCommerce Price Based on Country Plugin
+ * Fixed counters by Display variations
+ * Fixed order by for page>1
+ * Added option Always Filtering By All Products for shortcodes
+ * Minor issues fix
+
+= 2.2.1 =
+ * Fixed color group
+ * Added option for disable clearing cache
+ * Fixed floating mode
+ * Fixed display variations
+ * Added fusion-builder Woo Products Grid support
+ * Added compatibility with FiboSearch
+ * Added Index tables optimization
+ * Fix for MySQL variable sql_require_primary_key
+ * Fixed sorting for product shortcode
+ * Fixed scroll for Floating mode
+ * Minor issues fix
+
+= 2.2.0 =
+ * Added Overview
+ * Added Single select for Colors
+ * Fixed hide empty block
+ * Minor issues fix
+
+= 2.1.9 =
+ * Added compatibility with WooCommerce Price Based on Country Plugin
+ * Added dynamic loading of color groups
+ * Fix color group && encode get meta value
+ * Minor issues fix
+
+= 2.1.8 =
+ * Added hook usage for "woodmart" theme
+ * Added clear & reset onebyone
+ * Added key 'type' in args
+ * Added Floating mode customization
+ * Fixed custom css loading && 'change' event initialization
+ * Fixed get meta value
+ * Plugin 'woolementor' integration added
+ * Fixed elementor widget
+ * Added scroll top for option 'Checked Items To The Top'
+ * Added alternative update server
+ * Minor issues fix
+
+= 2.1.7 =
+ * Fixed indexing and displaying 0 value
+ * Fixed indexing acf fields
+ * Fixed buttons filter && autoscroll
+ * Fixed OR logic
+ * Added Statistics
+ * Added loader icon on filter during automatic filter update
+ * Fixed register elementor widget && init session
+ * Removed deprecated jquery functions
+ * Added check isset data for sortby filter
+ * Minor issues fix
+
+= 2.1.6 =
+ * Fixed get post per page
+ * Fixed init session && escape name table
+ * Added session_write_close for ajax request
+ * Fixed color group
+ * Fixed hiding loader until filter is fully loaded
+ * Fixed filtration for Post Archive widget
+ * Fixed Sorting Oldest first
+ * Added check for non-empty clauses
+ * Minor issues fix
+
+= 2.1.5 =
+ * Fixed ion range slider cannot display value greater than 2000000
+ * Fixed taxonomy detection
+ * Added option 'not display the result type'
+ * Added option 'hide parents of all levels'
+ * Added correct counting of attributes with OR logic
+ * Added option 'Disable Instead Of Hiding Following'
+ * Fixed return of category id during ajax request
+ * Fixed add custom tax query
+ * Fixed option 'Don't Use Shortcode Settings'
+ * Fixed error when creating a new filter
+ * Fixed display widget
+ * Added synchronization of multiple filters
+ * Added OR logic when calculating counters
+ * Fixed phpcs requirements
+ * Fixed custom attributes sql
+ * Floating filter mode added
+ * Fixed display of hierarchy icons
+ * Fixed added OR logic when calculating counters
+ * Fixed slider output with OR logic
+ * Added sorting by SKU
+ * Added option "Display Only Children Of Current Category"
+ * German Show more title fix
+ * Added Order Oldest first
+ * Fixed multi logic
+ * Added reset counters
+ * Minor issues fix
+ 
+= 2.1.4 =
+ * Fixed making changes to the request plugin "YITH WooCommerce Ajax Product Filter Premium"
+ * Added option Sort In stock first
+ * Fixed activation license using the second site
+ * Fixed bug in sql query
+ * Added option Exclude variations on backorder
+ * Added property 'acf_prefix' existence check
+
+= 2.1.3 =
+ * Fixed forceProductFilter
+ * Fixed detection if filter is selected
+ * Added option "Hide current page category"
+ * Fixed price order for compatibility with Discount Rules and Dynamic Pricing plugin
+ * Set enabled by default for Filtering By Variations Attributes for new installs
+ * Fixed forced query for elementor
+
+= 2.1.2 =
+ * Added support for product_id when defining photo for displaying variation
+ * Fixed filter change event handler
+ * Added check woocommerce option "woocommerce_hide_out_of_stock_items"
+ * Fixed work group color
+
+= 2.1.1 =
+ * Fixed WCAG + text filter type
+ * Added hide expired license notification
+ * Fixed undefined variable: metaKeyId
+ * Fixed css & notice
+ * Added integration with "divi cart pro" theme
+ * Added remove woocommerce default hooks
+ * Fixed forceProductFilter
+ * Added option "display variation image"
+ * Fixed SearchText Filter
+ * Added compatibility with DynamicPostsBase
+ * Fixed reload
+ * Fixed filtering before button click
+ * Changed prefix from filter_ to wpf_filter
+ * Added wpf_ prefix for max_price and min_price
+ * Fixed scrolling on page load
+ * Added forced query replacement if elementor-pro plugin is active
+ * Minor issues fix
+
+= 2.1.0 =
+ * Fixed preselects
+ * Fixed attributes slider
+ * Add class `needsclick` to multiselect
+ * Fixed get count terms && resolve acf label
+ * Fixed filtering when using 'Dynamic.ooo - Dynamic Content for Elementor' plugin
+ * Minor issues fix
+
+= 2.0.9 =
+ * Fixed Elementor styles
+ * Added option 'show all slider attributes'
+ * Added optiona to show widget on all site pages
+ * Fixed adding js variable
+ * Fixed meta attributes slider after Clear
+ * Added option "Do not remove products on loading"
+ * Minor issues fix
+
+= 2.0.8 =
+ * Fixed default Price filter for rtl
+ * Added variation links and fixed variation image
+ * Minor issues fix
+
+= 2.0.7 =
+ * Added use shortcode attributes Divi theme
+ * Added settings to attribute color
+ * Fixed event search filter
+ * Add thousend separator to price not-default slider
+ * Added filter import/export
+ * Fixed post_status when requesting via ajax
+ * Add support plugin WooCommerce Products Per Page
+ * Fixed posts_per_page value when using shortcodes
+ * Optimized JS and CSS loading
+ * Moved "wcag" option to the free version
+ * Added compatibility with UAEL Woo–Products widget and EAEL Groduct grid widget
+ * Added compatibility with Elementor Pack Pro WC Products widget
+ * Add option "open filters one by one" for step by step filer
+ * Fixed default sorting date
+ * Fixed Show more with Checked to the top
+ * Add option "display products with the status private"
+ * Fixed variations instead of parent
+ * Added "Menu mode" for category filter
+ * Improved WPML compatibility
+ * Minor issues fix
 
 = 2.0.6 =
  * Fixed option Unfolding children
@@ -645,7 +1191,7 @@ You may help us translate the plugin into your language and get the PRO version 
 * Fixed pagination for shortcode [products]
 * Change CDN URL
 * Add the custom number of decimals optionality for a price range filter
-* Remove woobewoo-for-all-admin style
+* Remove for-all-admin style
 * Fixes for color tooltips
 * Change updater link
 
@@ -899,7 +1445,7 @@ You may help us translate the plugin into your language and get the PRO version 
 * Added Show Count for Dropdown-lists
 * Screenshots update
 * Add outofstock, onbackorder features
-* Add custom loader woobewoo logo
+* Add custom loader WBW logo
 
 = 1.0.5 =
 * Add new types of price skins

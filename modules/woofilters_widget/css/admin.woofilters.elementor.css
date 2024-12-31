@@ -2,10 +2,10 @@
 [class*="__f_options"] .elementor-control-input-wrapper{
 	width: 100%;
 }
-#elementor-panel .clear {
+#elementor-panel .woobewoo-plugin .clear {
 	width: 100%;
 }
-#elementor-panel .clear:after {
+#elementor-panel .woobewoo-plugin .clear:after {
 	content: '';
 	display: table;
 	width: 100%;
@@ -117,6 +117,7 @@ button[data-event="saveFilter"]{
 }
 #elementor-panel .sub-block-values {
 	max-width: 100%;
+	line-height: inherit;
 }
 #elementor-panel .row-settings-block .settings-block-label {
 	width: 50%;
@@ -126,6 +127,12 @@ button[data-event="saveFilter"]{
 }
 #elementor-panel .containerWrapperElementor .row-settings-block .settings-block-values{
 	width: 40%;
+}
+#elementor-panel #sub-tab-design-floating .row-settings-block .settings-block-label {
+	width: 30%;
+}
+#elementor-panel .containerWrapperElementor #sub-tab-design-floating .row-settings-block .settings-block-values {
+	width: 30%;
 }
 #elementor-panel .row-settings-block .settings-w100{
 	width: 100%!important;
@@ -149,6 +156,7 @@ button[data-event="saveFilter"]{
 }
 #elementor-panel .woobewoo-plugin label.toggle {
 	margin-left: auto;
+	min-width: 30px;
 }
 #elementor-panel .settings-value-elementor-row-revert {
 	-ms-flex-direction: row-reverse;
@@ -181,6 +189,9 @@ button[data-event="saveFilter"]{
 
 #elementor-panel .wpfFilter .wpfHeaders input {
 	color: #000;
+}
+#elementor-panel select.woobewoo-flat-input {
+	padding-right: 30px;
 }
 #elementor-panel select.woobewoo-flat-input option {
 	color: #000;
@@ -220,4 +231,10 @@ button[data-event="saveFilter"]{
 	align-items: center;
 	-ms-flex-pack: center;
 	justify-content: center;
+}
+#elementor-panel .wpfTermsOptionsForm {
+	width: 100%!important;
+}
+.chooseLoaderIcon {
+	padding: 0 5px;
 }

@@ -1,20 +1,21 @@
 <?php
 class WoofiltersViewWpf extends ViewWpf {
-	private static $uniqueBlockId = 0;
+	private static $uniqueBlockId  = 0;
 	private static $filterOrderKey = 0;
-	protected static $blockId = '';
-	protected static $filtersCss = '';
+	protected static $blockId      = '';
+	protected static $filtersCss   = '';
 	protected static $isLeerFilter = false;
 
-	public $settings = array(
+	public $settings                  = array(
 		'settings' => array()
 	);
-	public $proLink     = '';
-	public $linkSetting = '';
-	public $filter      = array(
+	public $proLink                   = '';
+	public $linkSetting               = '';
+	public $filter                    = array(
 		'id' => 0
 	);
 	protected static $currentSettings = array();
+	protected static $currentFilterRecount = false;
 
 	/**
 	 * Filters with Taxonomy base terms list
@@ -95,6 +96,7 @@ class WoofiltersViewWpf extends ViewWpf {
 	}
 
 	public function getTabContent() {
+		$addWC = ( FrameWpf::_()->isWCLicense() ? '-wc' : '' );
 		FrameWpf::_()->getModule('templates')->loadJqGrid();
 		FrameWpf::_()->addScript('admin.woofilters.list', $this->getModule()->getModPath() . 'js/admin.woofilters.list.js');
 		FrameWpf::_()->addScript('adminCreateTableWpf', $this->getModule()->getModPath() . 'js/create-filter.js', array(), false, true);
@@ -102,7 +104,7 @@ class WoofiltersViewWpf extends ViewWpf {
 		FrameWpf::_()->addJSVar('admin.woofilters.list', 'wpfTblDataUrl', UriWpf::mod('woofilters', 'getListForTbl', array('reqType' => 'ajax')));
 		FrameWpf::_()->addJSVar('admin.woofilters.list', 'url', admin_url('admin-ajax.php'));
 		FrameWpf::_()->getModule('templates')->loadBootstrap();
-		FrameWpf::_()->addStyle('admin.filters', $this->getModule()->getModPath() . 'css/admin.woofilters.css');
+		FrameWpf::_()->addStyle('admin.filters', $this->getModule()->getModPath() . 'css/admin.woofilters' . $addWC . '.css');
 		$this->assign('addNewLink', FrameWpf::_()->getModule('options')->getTabUrl('woofilters#wpfadd'));
 
 		return parent::getContent('woofiltersAdmin');
@@ -117,6 +119,7 @@ class WoofiltersViewWpf extends ViewWpf {
 		$filter   = $this->getModel('woofilters')->getById($idIn);
 		$settings = unserialize($filter['setting_data']);
 		$modPath  = $this->getModule()->getModPath();
+		$addWC = ( FrameWpf::_()->isWCLicense() ? '-wc' : '' );
 		FrameWpf::_()->getModule('templates')->loadChosenSelects();
 		FrameWpf::_()->getModule('templates')->loadBootstrap();
 		FrameWpf::_()->addScript('notify-js', WPF_JS_PATH . 'notify.js', array(), false, true);
@@ -127,7 +130,7 @@ class WoofiltersViewWpf extends ViewWpf {
 		FrameWpf::_()->addScript('adminCreateTableWpf', $modPath . 'js/create-filter.js', array(), false, true);
 		FrameWpf::_()->addJSVar('admin.filters', 'url', admin_url('admin-ajax.php'));
 
-		FrameWpf::_()->addStyle('admin.filters', $modPath . 'css/admin.woofilters.css');
+		FrameWpf::_()->addStyle('admin.filters', $modPath . 'css/admin.woofilters' . $addWC . '.css');
 
 		$this->addCommonAssets($modPath);
 		$this->addPluginCustomStyles($modPath, true);
@@ -193,6 +196,11 @@ class WoofiltersViewWpf extends ViewWpf {
 
 		$recalculateFilters = $this->getFilterSetting( $settings['settings'], 'recalculate_filters', false );
 		if ( '1' === ReqWpf::getVar( 'wpf_skip' ) && ! $recalculateFilters ) {
+			$fid = ReqWpf::getVar( 'wpf_fid' );
+			if ($fid) {
+				$this->assign('html', '<div class="wpfExistsTermsJS" data-fid="' . esc_attr($fid) . '"></div>');
+				return parent::getContent('woofiltersHtml');
+			}
 			return false;
 		}
 
@@ -201,58 +209,68 @@ class WoofiltersViewWpf extends ViewWpf {
 		}
 		$isWidget = $this->getFilterSetting($params, 'mode', '') == 'widget';
 
-		$html    = '';
-		$module  = $this->getModule();
+		$module = $this->getModule();
+		$mode   = $module->getRenderMode($id, $settings, $isWidget);
+		if (empty($mode)) {
+			return false;
+		}
+
+		$html = '';
+		
 		$modPath = $module->getModPath();
 		$module->setCurrentFilter($id, $isWidget);
 
-		$this->addRenderHtmlAssets($modPath);
+		$this->addRenderHtmlAssets($modPath, $settings);
 		$this->addPluginCustomStyles($modPath, $this->isCustomStyle($settings['settings']));
 
 		DispatcherWpf::doAction('addScriptsContent', false, $settings);
 
 		$viewId = $id . '_' . mt_rand(0, 999999);
 
-		$mode = $module->getRenderMode($id, $settings, $isWidget);
-		if ($mode > 0) {
-			switch ($mode) {
-				case 1: //categoty page
+		switch ($mode) {
+			case 1: //categoty page
+				$catObj = get_queried_object();
+				$html   = $this->generateFiltersHtml($settings, $viewId, $catObj->term_id);
+				break;
+			case 2: //shop page
+				$html = $this->generateFiltersHtml($settings, $viewId);
+				break;
+			case 3: //tag page
+				$catObj = get_queried_object();
+				$html   = $this->generateFiltersHtml($settings, $viewId, false, false, array('product_tag' => $catObj->term_id));
+				break;
+			case 4: //brand page
+				$catObj = get_queried_object();
+				$html   = $this->generateFiltersHtml($settings, $viewId, false, false, array('product_brand' => $catObj->term_id));
+				break;
+			case 5: //perfect brand page
+				$catObj = get_queried_object();
+				$html   = $this->generateFiltersHtml($settings, $viewId, false, false, array('pwb-brand' => $catObj->term_id));
+				break;
+			case 6: //attribute page
+				$catObj = get_queried_object();
+				$html   = $this->generateFiltersHtml($settings, $viewId, false, false, array($catObj->taxonomy => $catObj->term_id));
+				break;
+			case 7: //vendor page
+				$html = $this->generateFiltersHtml( $settings, $viewId, false, false, array( 'vendors' => $this->getVendor() ) );
+				break;
+			case 10: //shortcode and admin preview
+			case 8: //product page
+				$html = $this->generateFiltersHtml($settings, $viewId, false, true);
+				break;
+			case 12: //all pages
+				$catId = false;
+				if (is_product_category()) {
 					$catObj = get_queried_object();
-					$html   = $this->generateFiltersHtml($settings, $viewId, $catObj->term_id);
-					break;
-				case 2: //shop page
-					$html = $this->generateFiltersHtml($settings, $viewId);
-					break;
-				case 3: //tag page
-					$catObj = get_queried_object();
-					$html   = $this->generateFiltersHtml($settings, $viewId, false, false, array('product_tag' => $catObj->term_id));
-					break;
-				case 4: //brand page
-					$catObj = get_queried_object();
-					$html   = $this->generateFiltersHtml($settings, $viewId, false, false, array('product_brand' => $catObj->term_id));
-					break;
-				case 5: //perfect brand page
-					$catObj = get_queried_object();
-					$html   = $this->generateFiltersHtml($settings, $viewId, false, false, array('pwb-brand' => $catObj->term_id));
-					break;
-				case 6: //attribute page
-					$catObj = get_queried_object();
-					$html   = $this->generateFiltersHtml($settings, $viewId, false, false, array($catObj->taxonomy => $catObj->term_id));
-					break;
-				case 7: //vendor page
-					$html = $this->generateFiltersHtml( $settings, $viewId, false, false, array( 'vendors' => $this->getVendor() ) );
-					break;
-				case 10: //shortcode and admin preview
-				case 8: //product page
-					$html = $this->generateFiltersHtml($settings, $viewId, false, true);
-					break;
-				case 11: //brand page
-					$catObj = get_queried_object();
-					$html   = $this->generateFiltersHtml( $settings, $viewId, false, false, array( $catObj->taxonomy => $catObj->term_id ) );
-					break;
-			}
+					$catId = $catObj->term_id;
+				}
+				$html = $this->generateFiltersHtml($settings, $viewId, $catId, true);
+				break;
+			case 11: //brand page
+				$catObj = get_queried_object();
+				$html   = $this->generateFiltersHtml( $settings, $viewId, false, false, array( $catObj->taxonomy => $catObj->term_id ) );
+				break;
 		}
-
 		$this->assign('viewId', $viewId);
 		$this->assign('html', $html);
 
@@ -298,7 +316,7 @@ class WoofiltersViewWpf extends ViewWpf {
 	 *
 	 * @param string $modPath
 	 */
-	public function addCommonAssets( $modPath ) {
+	public function addCommonAssets( $modPath, $settings = array() ) {
 		$options = FrameWpf::_()->getModule( 'options' )->getModel( 'options' )->getAll();
 		FrameWpf::_()->addStyle( 'frontend.filters', $modPath . 'css/frontend.woofilters.css' );
 		FrameWpf::_()->addScript( 'frontend.filters', $modPath . 'js/frontend.woofilters.js' );
@@ -307,13 +325,18 @@ class WoofiltersViewWpf extends ViewWpf {
 			FrameWpf::_()->addStyle( 'frontend.filters.accessibility', $modPath . 'css/frontend.woofilters.accessibility.css' );
 		}
 
-		FrameWpf::_()->addStyle('frontend.multiselect', $modPath . 'css/frontend.multiselect.css');
-		FrameWpf::_()->addScript('frontend.multiselect', $modPath . 'js/frontend.multiselect.js');
+		$forFilter = !empty($settings);
+		$order     = empty($settings['filters']['order']) ? '' : $settings['filters']['order'];
 
-		$selectedTitle = ( isset($options['selected_title']['value']) && ''!==$options['selected_title']['value'] ) ? $options['selected_title']['value'] : 'selected';
-		FrameWpf::_()->addJSVar( 'frontend.multiselect', 'wpfMultySelectedTraslate', esc_attr__( ' ' . $selectedTitle, 'woo-product-filter' ) );
+		if ( is_admin() || !$forFilter || strpos($order, 'mul_dropdown') ) {
+			FrameWpf::_()->addStyle('frontend.multiselect', $modPath . 'css/frontend.multiselect.css');
+			FrameWpf::_()->addScript('frontend.multiselect', $modPath . 'js/frontend.multiselect.js');
+			$selectedTitle = ( isset($options['selected_title']['value']) && ''!==$options['selected_title']['value'] ) ? $options['selected_title']['value'] : 'selected';
+			FrameWpf::_()->addJSVar( 'frontend.multiselect', 'wpfMultySelectedTraslate', ' ' . esc_attr__( $selectedTitle, 'woo-product-filter' ) );
+		}
 
-		FrameWpf::_()->getModule('templates')->loadJqueryUi();
+		$slider = ( is_admin() || !$forFilter || ( strpos($order, '"wpfPrice"') || strpos($order, '"slider"') ) );
+		FrameWpf::_()->getModule('templates')->loadJqueryUi($slider);
 	}
 
 	/**
@@ -321,27 +344,32 @@ class WoofiltersViewWpf extends ViewWpf {
 	 *
 	 * @param string $modPath
 	 */
-	public function addRenderHtmlAssets( $modPath ) {
+	public function addRenderHtmlAssets( $modPath, $settings = array() ) {
 		FrameWpf::_()->getModule('templates')->loadCoreJs();
 
-		FrameWpf::_()->addScript('jquery-ui-slider');
+		$settings = $this->getFilterSetting($settings, 'settings', array());
+		$order    = empty($settings['filters']['order']) ? '' : $settings['filters']['order'];
+
+		$forFilter = !empty($settings);
+		if ( is_admin() || !$forFilter || ( strpos($order, '"wpfPrice"') || strpos($order, '"slider"') ) ) {
+			FrameWpf::_()->addScript('jquery-ui-slider');
+		}
 		FrameWpf::_()->addScript('jquery-touch-punch');
 
-		$this->addCommonAssets($modPath);
-
-		FrameWpf::_()->addStyle('loaders', $modPath . 'css/loaders.css');
-		FrameWpf::_()->addJSVar('frontend.filters', 'url', admin_url('admin-ajax.php'));
-		FrameWpf::_()->getModule('templates')->loadFontAwesome();
-
-		FrameWpf::_()->addScript('jquery.slider.js.jshashtable', $modPath . 'js/jquery_slider/jshashtable-2.1_src.js');
-		FrameWpf::_()->addScript('jquery.slider.js.numberformatter', $modPath . 'js/jquery_slider/jquery.numberformatter-1.2.3.js');
-		FrameWpf::_()->addScript('jquery.slider.js.dependClass', $modPath . 'js/jquery_slider/jquery.dependClass-0.1.js');
-		FrameWpf::_()->addScript('jquery.slider.js.draggable', $modPath . 'js/jquery_slider/draggable-0.1.js');
-		FrameWpf::_()->addScript('jquery.slider.js', $modPath . 'js/jquery_slider/jquery.slider.js');
-
-		FrameWpf::_()->addStyle('jquery.slider.css', $modPath . 'css/jquery.slider.min.css');
-
+		$this->addCommonAssets($modPath, $settings);
+		
 		$options = FrameWpf::_()->getModule('options')->getModel('options')->getAll();
+		$loader = ( ( isset($options['loader_enable']) && isset($options['loader_enable']['value']) && !empty($options['loader_enable']['value']) )
+			|| ( $this->getFilterSetting($settings, 'filter_loader_icon_onload_enable') == 1 )
+			|| ( ( $this->getFilterSetting($settings, 'enable_overlay') == 1 ) && ( $this->getFilterSetting($settings, 'enable_overlay_icon') == 1 ) ) );
+		if ($loader) {
+			FrameWpf::_()->addStyle('loaders', $modPath . 'css/loaders.css');
+		}
+		FrameWpf::_()->addJSVar('frontend.filters', 'url', admin_url('admin-ajax.php'));
+		if ($this->getFilterSetting($settings, 'disable_fontawesome_loading', false, 1) != 1) {
+			FrameWpf::_()->getModule('templates')->loadFontAwesome();
+		}
+
 		if ( isset($options['move_sidebar']) && isset($options['move_sidebar']['value']) && !empty($options['move_sidebar']['value']) ) {
 			FrameWpf::_()->addStyle('move.sidebar.css', $modPath . 'css/move.sidebar.css');
 		}
@@ -377,7 +405,7 @@ class WoofiltersViewWpf extends ViewWpf {
 		if ( ReqWpf::getVar( 'wpf_skip' ) != '1' ) {
 			$html .= '<script>jQuery(document).ready(function() { setTimeout(function() {jQuery("body").trigger("wpffiltering"); }, 1000); })</script>';
 		}
-		$html     .= '</div>';
+		$html .= '</div>';
 
 		return $html;
 	}
@@ -391,17 +419,17 @@ class WoofiltersViewWpf extends ViewWpf {
 	 */
 	public function setFilterExistsItems( $order, $prodCatId = false, $querySettings = array(), $settings = array()) {
 		if (is_null(self::$filterExistsTerms)) {
-			$module                  = $this->getModule();
-			$currentSettings         = $this->getCurrentSettings();
-			$taxonomies              = $module->getFilterTaxonomies($order, false, $currentSettings);
-			$itemList                = $module->getFilterExistsItems(null, $taxonomies, null, $prodCatId, $order, false, $currentSettings['settings'], $settings);
+			$module          = $this->getModule();
+			$currentSettings = $this->getCurrentSettings();
+			$taxonomies      = $module->getFilterTaxonomies($order, false, $currentSettings['settings']);
+			$itemList        = $module->getFilterExistsItems(null, $taxonomies, null, $prodCatId, $order, false, $currentSettings['settings'], $settings);
 
-			self::$filterExistsTermsJS = isset( $itemList['existsTermsJS'] ) ? $itemList['existsTermsJS'] : false;
-			self::$filterExistsTerms = isset($itemList['exists']) ? $itemList['exists'] : false;
+			self::$filterExistsTermsJS              = isset( $itemList['existsTermsJS'] ) ? $itemList['existsTermsJS'] : false;
+			self::$filterExistsTerms                = isset($itemList['exists']) ? $itemList['exists'] : false;
 			self::$filterExistsTermsWithotFiltering = isset($itemList['all']) ? $itemList['all'] : self::$filterExistsTerms;
-
-			self::$filterExistsUsers = isset($itemList['existsUsers']) ? $itemList['existsUsers'] : array();
+			self::$filterExistsUsers  = isset($itemList['existsUsers']) ? $itemList['existsUsers'] : array();
 			self::$filterExistsPrices = isset($itemList['existsPrices']) ? $itemList['existsPrices'] : array();
+			self::$currentFilterRecount = $module->isFiltered(false) ? $this->getFilterSetting($currentSettings['settings'], 'filter_recount', false) : true;
 
 		}
 
@@ -449,18 +477,20 @@ class WoofiltersViewWpf extends ViewWpf {
 			}
 		}
 
-		$buttonsPosition     = ( !empty($filterSettings['settings']['main_buttons_position']) ) ? $filterSettings['settings']['main_buttons_position'] : 'bottom' ;
-		$buttonsOrder        = ( !empty($filterSettings['settings']['main_buttons_order']) ) ? $filterSettings['settings']['main_buttons_order'] : 'left' ;
-		$showCleanButton     = ( !empty($filterSettings['settings']['show_clean_button']) ) ? $filterSettings['settings']['show_clean_button'] : false ;
-		$showFilteringButton = ( !empty($filterSettings['settings']['show_filtering_button']) ) ? $filterSettings['settings']['show_filtering_button'] : false ;
-		$filterButtonWord    = ( !empty($filterSettings['settings']['filtering_button_word']) ) ? $filterSettings['settings']['filtering_button_word'] : esc_attr__('Filter', 'woo-product-filter') ;
-		$clearButtonWord     = ( $showCleanButton && !empty($filterSettings['settings']['show_clean_button_word']) ) ? $filterSettings['settings']['show_clean_button_word'] : esc_attr__('Clear', 'woo-product-filter') ;
-		$enableAjax          = ( !empty($filterSettings['settings']['enable_ajax']) ) ? $filterSettings['settings']['enable_ajax'] : 0 ;
+		$buttonsPosition        = ( !empty($filterSettings['settings']['main_buttons_position']) ) ? $filterSettings['settings']['main_buttons_position'] : 'bottom' ;
+		$buttonsOrder           = ( !empty($filterSettings['settings']['main_buttons_order']) ) ? $filterSettings['settings']['main_buttons_order'] : 'left' ;
+		$showCleanButton        = ( !empty($filterSettings['settings']['show_clean_button']) ) ? $filterSettings['settings']['show_clean_button'] : false ;
+		$showFilteringButton    = ( !empty($filterSettings['settings']['show_filtering_button']) ) ? $filterSettings['settings']['show_filtering_button'] : false ;
+		$filterButtonWord       = ( !empty($filterSettings['settings']['filtering_button_word']) ) ? $filterSettings['settings']['filtering_button_word'] : 'Filter' ;
+		$clearButtonWord        = ( $showCleanButton && !empty($filterSettings['settings']['show_clean_button_word']) ) ? $filterSettings['settings']['show_clean_button_word'] : 'Clear' ;
+		$enableAjax             = ( !empty($filterSettings['settings']['enable_ajax']) ) ? $filterSettings['settings']['enable_ajax'] : 0 ;
 		$forceShowCurrentFilter = ( isset($filterSettings['settings']['force_show_current']) ) ? $filterSettings['settings']['force_show_current'] : 0 ;
 
 		global $wp_query;
 
-		$postPerPage = function_exists('wc_get_default_products_per_row') ? wc_get_default_products_per_row() * wc_get_default_product_rows_per_page() : get_option('posts_per_page');
+		$postPerPage = function_exists( 'wc_get_default_products_per_row' )
+			? apply_filters( 'loop_shop_per_page', wc_get_default_products_per_row() * wc_get_default_product_rows_per_page() )
+			: get_option( 'posts_per_page' );
 		$options     = FrameWpf::_()->getModule('options')->getModel('options')->getAll();
 		if ( isset($options['count_product_shop']) && isset($options['count_product_shop']['value']) && !empty($options['count_product_shop']['value']) ) {
 			$postPerPage = $options['count_product_shop']['value'];
@@ -532,9 +562,9 @@ class WoofiltersViewWpf extends ViewWpf {
 				}
 			}
 		}
-		$querySettingsStr =  htmlentities(UtilsWpf::jsonEncode($querySettings));
+		$querySettingsStr =  htmlentities(UtilsWpf::jsonEncode($querySettings), ENT_COMPAT);
 		unset($filterSettings['settings']['styles']);
-		$filterSettings = htmlentities(UtilsWpf::jsonEncode($filterSettings));
+		$filterSettings = htmlentities(UtilsWpf::jsonEncode($filterSettings), ENT_COMPAT);
 		$noWooPageData  = '';
 		if ($noWooPage) {
 			$noWooPageData = 'data-nowoo="true"';
@@ -553,26 +583,28 @@ class WoofiltersViewWpf extends ViewWpf {
 			$this->setFilterCss( "#{$filterId} .wpfFilterContent ul ul {padding-inline-start:{$paddingChildList}px;}" );
 		}
 
-		$proAttributes = DispatcherWpf::applyFilters('getProAttributes', '', $settings);
-
-		$html        =
-			'<div class="wpfMainWrapper" id="' . $filterId .
+		$proAttributes  = DispatcherWpf::applyFilters('getProAttributes', '', $settings);
+		$defaultWCQuery = $this->getFilterSetting($settings, 'third_party_prefilter', false, true) ? $this->getModule()->defaultWCQuery : '';
+	
+		$html = '<div class="wpfMainWrapper" id="' . $filterId .
 				'" data-viewid="' . $viewId .
-				'" data-filter="' . explode('_', $viewId)[0] .
+				'" data-filter="' . explode( '_', $viewId )[0] .
 				( $forceShowCurrentFilter ? '" data-force="' . $forceShowCurrentFilter : '' ) .
 				'" data-settings="' . $querySettingsStr .
+				'" data-default-query="' . ( empty( $defaultWCQuery ) || is_null( $defaultWCQuery ) ? '' : htmlentities( UtilsWpf::jsonEncode( $defaultWCQuery ), ENT_COMPAT ) ) .
 				'" data-filter-settings="' . $filterSettings . '" ' . $noWooPageData . $proAttributes .
-			'>';
-		$html       = DispatcherWpf::applyFilters('addHtmlBeforeFilter', $html, $settings, $this->filter['id']);
+				'>';
+
+		$html = DispatcherWpf::applyFilters('addHtmlBeforeFilter', $html, $settings, $viewId);
 
 		if ( ( 'top' === $buttonsPosition || 'both' === $buttonsPosition ) && ( $showFilteringButton || $showCleanButton ) ) {
 			$html .= '<div class="wpfFilterButtons">';
 
 			if ($showFilteringButton) {
-				$html .= '<button class="wpfFilterButton wpfButton">' . esc_html($filterButtonWord) . '</button>';
+				$html .= '<button class="wpfFilterButton wpfButton">' . __($filterButtonWord, 'woo-product-filter') . '</button>';
 			}
 			if ($showCleanButton) {
-				$html .= '<button class="wpfClearButton wpfButton">' . esc_html($clearButtonWord) . '</button>';
+				$html .= '<button class="wpfClearButton wpfButton">' . __($clearButtonWord, 'woo-product-filter') . '</button>';
 			}
 			$html .= '</div>';
 		}
@@ -664,10 +696,10 @@ class WoofiltersViewWpf extends ViewWpf {
 			$html .= '<div class="wpfFilterButtons">';
 
 			if ($showFilteringButton) {
-				$html .= '<button class="wpfFilterButton wpfButton">' . $filterButtonWord . '</button>';
+				$html .= '<button class="wpfFilterButton wpfButton">' . esc_html__($filterButtonWord, 'woo-product-filter') . '</button>';
 			}
 			if ($showCleanButton) {
-				$html .= '<button class="wpfClearButton wpfButton">' . $clearButtonWord . '</button>';
+				$html .= '<button class="wpfClearButton wpfButton">' . esc_html__($clearButtonWord, 'woo-product-filter') . '</button>';
 			}
 			$html .= '</div>';
 		}
@@ -713,7 +745,7 @@ class WoofiltersViewWpf extends ViewWpf {
 		$html .= '<div id="wpfOverlayText">';
 
 		if ( !empty($settings['enable_overlay_word']) && !empty($settings['overlay_word']) ) {
-			$html .= $settings['overlay_word'];
+			$html .= __($settings['overlay_word'], 'woo-product-filter');
 		}
 		if (!empty($settings['enable_overlay_icon'])) {
 			$colorPreview = $this->getFilterSetting($settings, 'filter_loader_icon_color', 'black');
@@ -770,7 +802,7 @@ class WoofiltersViewWpf extends ViewWpf {
 	public function generateDescriptionHtml( $filter ) {
 		$description = $this->getFilterSetting($filter['settings'], 'f_description', false);
 		if ($description) {
-			$html = '<div class="wfpDescription">' . $description . '</div>';
+			$html = '<div class="wfpDescription">' . __($description, 'woo-product-filter') . '</div>';
 		} else {
 			$html = '';
 		}
@@ -815,7 +847,7 @@ class WoofiltersViewWpf extends ViewWpf {
 			$html .= '<div class="wpfFilterTitle" ' . $titleMobileBreakpointData . '><' . $headerTag . ' class="wfpTitle';
 			$html .= ( (int) $this->getFilterSetting($filterSettings['settings'], 'hide_filter_icon', 0) ? ' wfpClickable' : '' );
 			$html .= '">';
-			$html .= esc_html($title);
+			$html .= esc_html__($title, 'woo-product-filter');
 			$html .= '</' . $headerTag . '>';
 			$html .= $icon;
 		}
@@ -861,13 +893,14 @@ class WoofiltersViewWpf extends ViewWpf {
 	public function generatePriceFilterHtml( $filter, $filterSettings, $blockStyle, $key = 1, $viewId = '' ) {
 		// Find min and max price in current result set.
 		
-		$prices = self::$filterExistsPrices;
+		$prices     = self::$filterExistsPrices;
+
 		$settings   = $this->getFilterSetting($filter, 'settings', array());
-		$filterName = 'min_price,max_price,tax';
+		$filterName = 'wpf_min_price,wpf_max_price,tax';
 
 		$settings['minPrice'] = '0' === $prices->wpfMinPrice ? '0.01' : $prices->wpfMinPrice;
 		$settings['maxPrice'] = $prices->wpfMaxPrice;
-		$noActive = ( ReqWpf::getVar('min_price', 'all', -1) >= 0 && ReqWpf::getVar('max_price', 'all', -1) >= 0 ) ? '' : 'wpfNotActive';
+		$noActive             = ( ReqWpf::getVar('wpf_min_price', 'all', -1) >= 0 && ReqWpf::getVar('wpf_max_price', 'all', -1) >= 0 ) ? '' : 'wpfNotActive';
 		
 		$html =
 			'<div class="wpfFilterWrapper ' . $noActive . '"' .
@@ -940,7 +973,7 @@ class WoofiltersViewWpf extends ViewWpf {
 
 		$priceTooltip['class']    = isset($priceTooltip['class']) ? $priceTooltip['class'] : '';
 		$priceTooltip['readonly'] = isset($priceTooltip['readonly']) ? $priceTooltip['readonly'] : '';
-		$hideInputs = ( $this->getFilterSetting($settings, 'f_show_inputs') ? '' : ' wpfHidden' );
+		$hideInputs               = ( $this->getFilterSetting($settings, 'f_show_inputs') ? '' : ' wpfHidden' );
 
 		return
 			'<div class="wpfPriceInputs' . $hideInputs . '">' .
@@ -965,8 +998,8 @@ class WoofiltersViewWpf extends ViewWpf {
 					' class="wpfPriceRangeField ' . $priceTooltip['class'] .
 					'" value="' . number_format($settings['maxValue'], $dec, '.', '') .
 				'" /> ' .
-				$currencySymbolAfter .
 				'<input ' . $priceTooltip['readonly'] . ' type="hidden" id="wpfDataStep" value="' . $dataStep . '" />' .
+				$currencySymbolAfter .
 			'</div>';
 	}
 
@@ -1046,13 +1079,13 @@ class WoofiltersViewWpf extends ViewWpf {
 		if (!$htmlOpt) {
 			$htmlOpt = esc_html__('Price range filter is empty. Please setup filter correctly.', 'woo-product-filter');
 		}
-		$noActive = ReqWpf::getVar('min_price') && ReqWpf::getVar('max_price') ? '' : 'wpfNotActive';
+		$noActive = ReqWpf::getVar('wpf_min_price') && ReqWpf::getVar('wpf_max_price') ? '' : 'wpfNotActive';
 
-		$html  =
+		$html =
 			'<div class="wpfFilterWrapper ' . $noActive . ( empty($defaultRange) ? '' : ' wpfPreselected' ) . '"' .
 
 				$this->setFitlerId() .
-				$this->setCommonFitlerDataAttr($filter, 'min_price,max_price,tax', $filter['settings']['f_frontend_type']) .
+				$this->setCommonFitlerDataAttr($filter, 'wpf_min_price,wpf_max_price,tax', $filter['settings']['f_frontend_type']) .
 
 				' data-radio="' . ( 'list' == $type ? '1' : '0' ) . '"' .
 				$defaultRange .
@@ -1096,33 +1129,60 @@ class WoofiltersViewWpf extends ViewWpf {
 			$optionsSelected = $this->getFilterUrlData('pr_sortby');
 		}
 
-		$frontendTypes = array('dropdown', 'radio');
-		$type           = $this->getFilterSetting($settings, 'f_frontend_type', 'dropdown', false, DispatcherWpf::applyFilters('getFrontendFilterTypes', $frontendTypes, $filter['id']));
+		$frontendTypes                         = array('dropdown', 'radio');
+		$type                                  = $this->getFilterSetting($settings, 'f_frontend_type', 'dropdown', false, DispatcherWpf::applyFilters('getFrontendFilterTypes', $frontendTypes, $filter['id']));
 		$filter['settings']['f_frontend_type'] = $type;
 
 		$productSortBy  = array();
 		$sortBySelected = array($optionsSelected);
 		$obj            = new stdClass();
 		foreach ($options as $key => $option) {
-			$obj->term_id    = $option;
-			$obj->slug       = $option;
-			$obj->name       = $optionsAll[$option];
-			$productSortBy[] = clone $obj;
+			if (!empty($option)) {
+				$obj->term_id    = $option;
+				$obj->slug       = $option;
+				$obj->name       = $optionsAll[$option];
+				$productSortBy[] = clone $obj;
+			}
 		}
 
 		$noActive = $optionsSelected ? '' : 'wpfNotActive';
-
+		
 		$html =
 			'<div class="wpfFilterWrapper ' . $noActive . '"' .
 				$this->setFitlerId() .
 				$this->setCommonFitlerDataAttr($filter, 'orderby', '') .
 				' data-radio="' . ( 'radio' === $type ? '1' : '0' ) . '"' .
 				' data-display-type="' . $type . '"' .
+				' data-first-instock="' . ( $this->getFilterSetting($settings, 'f_first_instock', false) ? 1 : 0 ) . '"' .
 				$filter['blockAttributes'] .
 			'>';
 
-		$html    .= $this->generateFilterHeaderHtml($filter, $filterSettings, $noActive);
-		$html    .= $this->generateDescriptionHtml($filter);
+		$html .= $this->generateFilterHeaderHtml($filter, $filterSettings, $noActive);
+		$html .= $this->generateDescriptionHtml($filter);
+		
+		$perPage = '';
+		$perPageLeft = false;
+		if ($this->getFilterSetting($settings, 'f_show_per_page', false)) {
+			$perPageList = explode(',', $this->getFilterSetting($settings, 'f_per_page_list', '48,24,12'));
+			$perPageLeft = $this->getFilterSetting($settings, 'f_per_page_position', 'left') == 'left';
+			$perPage = '<select class="wpfPerPageDD">';
+			if ( ReqWpf::getVar('wpf_count') ) {
+				$countSelected = ReqWpf::getVar('wpf_count');
+			} else {
+				$countSelected = empty($perPageList) ? 0 : $perPageList[0];
+			}
+		
+			foreach ($perPageList as $l) {
+				$n = (int) trim($l);
+				if (!empty($n)) {
+					$perPage .= '<option value="' . $n . '"' . ( $n == $countSelected ? ' selected' : '' ) . '>' . $n . '</option>';
+				}
+			}
+			$perPage .= '</select>';
+			$this->setFilterCss('#' . self::$blockId . ' .wpfFilterContent {display:flex}');
+			$this->setFilterCss('#' . self::$blockId . ' .wpfPerPageDD {margin-' . ( $perPageLeft ? 'right' : 'left' ) . ': 2px;}');
+		}
+		
 
 		self::$leer = true;
 		$htmlOpt    = $this->generateTaxonomyOptionsHtml( $productSortBy, $sortBySelected, $filter );
@@ -1131,13 +1191,13 @@ class WoofiltersViewWpf extends ViewWpf {
 				$html .= '<ul class="wpfFilterVerScroll">' . $htmlOpt . '</ul>';
 				break;
 			case 'dropdown':
-				$html .= '<select>' . $htmlOpt . '</select>';
+				$html .= ( $perPageLeft ? $perPage : '' ) . '<select>' . $htmlOpt . '</select>' . ( $perPageLeft ? '' : $perPage );
 				break;
 			case 'mul_dropdown':
-				$settings['f_single_select'] = true;
-				$settings['f_hide_checkboxes'] = true;
+				$settings['f_single_select']              = true;
+				$settings['f_hide_checkboxes']            = true;
 				$settings['f_dropdown_first_option_text'] = $productSortBy[0]->name;
-				$html .= $this->getMultiSelectHtml( $htmlOpt, $settings );
+				$html                                    .= $this->getMultiSelectHtml( $htmlOpt, $settings );
 				break;
 		}
 		$html .= '</div>';//end wpfFilterContent
@@ -1174,6 +1234,7 @@ class WoofiltersViewWpf extends ViewWpf {
 		$hideEmpty 				 = $this->getFilterSetting($settings, 'f_hide_empty', false);
 		$hideEmptyActive 		 = $hideEmpty && $this->getFilterSetting($settings, 'f_hide_empty_active', false);
 		$useSlugs                = $this->getFilterSetting($filterSettings['settings'], 'use_category_slug', false);
+		$allProductsFiltering	 = $this->getFilterSetting($filterSettings['settings'], 'all_products_filtering', false);
 
 		$taxonomy = 'product_cat';
 		if (!empty($includeCategoryId) && $includeCategoryChildren) {
@@ -1186,8 +1247,8 @@ class WoofiltersViewWpf extends ViewWpf {
 			'include' => $includeCategoryId,
 		);
 
-		$isCustomOrder = $includeCategoryId && !empty($settings['f_order_custom']);
-		$order = !$isCustomOrder && !empty($settings['f_sort_by']) ? $settings['f_sort_by'] : 'default';
+		$isCustomOrder  = $includeCategoryId && !empty($settings['f_order_custom']);
+		$order          = !$isCustomOrder && !empty($settings['f_sort_by']) ? $settings['f_sort_by'] : 'default';
 		$isDefaultOrder = ( 'default' === $order );
 
 		if ($isCustomOrder || !$isDefaultOrder) {
@@ -1208,6 +1269,12 @@ class WoofiltersViewWpf extends ViewWpf {
 		if ($this->getFilterSetting($settings, 'f_show_count', false) && !$this->getFilterSetting($settings, 'f_show_count_parent_with_children', false)) {
 			add_filter('woocommerce_change_term_counts', array($this, 'notChangeCategoryCount'));
 		}
+
+		$onlyNeeded = false;
+		if (empty($includeCategoryId) && !$allProductsFiltering && !empty($allTerms) && empty($args['only_parent'])) {
+			$args['include'] = $allTerms;
+			$onlyNeeded = true;
+		}
 		$productCategory = $this->getTaxonomyHierarchy($taxonomy, $args);
 
 		if (!empty($args['only_parent'])) {
@@ -1216,26 +1283,25 @@ class WoofiltersViewWpf extends ViewWpf {
 					$productCategory[$id]->children = array();
 				}
 			}
-		}		
-
+		}
 		remove_filter('woocommerce_change_term_counts', array($this, 'notChangeCategoryCount'));
 
 		if (!$productCategory) {
 			return '';
 		}
-		if ( $includeCategoryId && $isHierarchical ) {
+		if ( ( $includeCategoryId || $onlyNeeded ) && $isHierarchical ) {
 			$productCategory = $this->getCustomHierarchicalCategories($productCategory);
 		}
 
 		$filter['settings']['f_frontend_type'] = $type;
 		$isMulti                               = ( 'multi' == $type || 'mul_dropdown' == $type );
 
-		$defFilterName  =  $this->getFilterSetting($filter, 'name', 'filter_cat');
-		$filterName = 'filter_cat';
+		$defFilterName =  $this->getFilterSetting($filter, 'name', 'wpf_filter_cat');
+		$filterName    = 'wpf_filter_cat';
 		if (!$isIncludeChildren) {
 			$filterName .= '_list';
 		}
-		$filterName .= '_' . $key;
+		$filterName    .= '_' . $key;
 		$defFilterName .= '_' . $key;
 
 		if ($useSlugs) {
@@ -1247,7 +1313,7 @@ class WoofiltersViewWpf extends ViewWpf {
 		if ($catSelected) {
 			if ($catSelected == $this->getFilterSetting($settings, 'f_select_default_id')) {
 				$filter['is_ids'] = true;
-			} else if ($useSlugs) {
+			} elseif ($useSlugs) {
 				$filter['is_slugs'] = true;
 			}
 			$ids = explode('|', $catSelected);
@@ -1256,15 +1322,43 @@ class WoofiltersViewWpf extends ViewWpf {
 			}
 			$catSelected = $ids;
 		} elseif ( $hidden_categories && $includeCategoryId ) {
-			$catSelected = $includeCategoryId;
+			$catSelected      = $includeCategoryId;
 			$filter['is_ids'] = true;
 		} else {
 			$catSelected = array();
 		}
+
+		$currentCategoryId = 0;
+		if ( $this->getFilterSetting( $settings, 'f_hide_page_category', false ) ) {
+			$path     = parse_url( ReqWpf::getVar( 'REQUEST_URI', 'server' ), PHP_URL_PATH );
+			$parts    = explode( '/', $path );
+			$slug     = $parts[ count( $parts ) - 1 ];
+			$category = get_term_by( 'slug', $slug, 'product_cat' );
+			if ($category) {
+				$currentCategoryId = $category->term_id;
+			}
+		}
+		
+		$setCurCat = false;
 		if ($prodCatId && $this->getFilterSetting($settings, 'f_set_page_category', false)) {
+			$isEmpty = empty($catSelected);
 			$catSelected[] = $prodCatId;
 			if ($this->getFilterSetting($settings, 'f_set_parent_page_category', false)) {
 				$catSelected = array_merge($catSelected, get_ancestors($prodCatId, 'product_cat'));
+			}
+			/*$childs = get_term_children($prodCatId, 'product_cat');
+			if (is_array($childs)) {
+				$catSelected = array_merge($catSelected, $childs);
+			}*/
+			if ($isEmpty && $includeCategoryId) {
+				foreach ($catSelected as $cat) {
+					if (in_array($cat, $includeCategoryId)) {
+						$setCurCat = true;
+						break;
+					}
+				}
+			} else {
+				$setCurCat = true;
 			}
 		}
 
@@ -1275,12 +1369,13 @@ class WoofiltersViewWpf extends ViewWpf {
 
 		if ($defSelected && !$hideEmptyActive) {
 			$showedTerms = $allTerms;
-			$showFilter = true;
+			$showFilter  = true;
 		}
 
 		if ( in_array($type, $frontendTypes) || $isMulti ) {
 			self::$leer = true;
-			$htmlOpt    = $this->generateTaxonomyOptionsHtml( $productCategory, $catSelected, $filter, $excludeIds, '', $layout, $includeCategoryId, $showedTerms, $countsTerms );
+
+			$htmlOpt    = $this->generateTaxonomyOptionsHtml( $productCategory, $catSelected, $filter, $excludeIds, '', $layout, $includeCategoryId, $showedTerms, $countsTerms, 0, $currentCategoryId );
 			if ( 'list' === $type || 'multi' === $type ) {
 				$maxHeight = $this->getFilterSetting($settings, 'f_max_height', 0, true);
 				if ($maxHeight > 0) {
@@ -1288,7 +1383,7 @@ class WoofiltersViewWpf extends ViewWpf {
 				}
 				$htmlOpt = '<ul class="wpfFilterVerScroll' . $inLineClass . '">' . $htmlOpt . '</ul>';
 			} elseif ('dropdown' === $type) {
-				$htmlOpt = '<select><option value="" data-slug="">' . esc_html__($this->getFilterSetting($settings, 'f_dropdown_first_option_text', 'Select all'), 'woo-product-filter') . '</option>' . $htmlOpt . '</select>';
+				$htmlOpt = '<select><option value="" data-slug="">' . esc_html__($this->getFilterSetting($settings, 'f_dropdown_first_option_text', __('Select all', 'woo-product-filter')), 'woo-product-filter') . '</option>' . $htmlOpt . '</select>';
 			} elseif ('mul_dropdown' === $type) {
 				$htmlOpt = $this->getMultiSelectHtml( $htmlOpt, $settings );
 			}
@@ -1307,7 +1402,7 @@ class WoofiltersViewWpf extends ViewWpf {
 			));
 		}
 
-		$noActive    = $defSelected ? '' : 'wpfNotActive';
+		$noActive    = $defSelected || $setCurCat ? '' : 'wpfNotActive';
 		$noActive    = $hidden_categories ? 'wpfHidden' : $noActive;
 		$preselected = $hidden_categories ? ' wpfPreselected' : '';
 
@@ -1316,34 +1411,34 @@ class WoofiltersViewWpf extends ViewWpf {
 			$this->setFilterCss('#' . self::$blockId . ' {' . $blockStyle . '}');
 		}
 
-		$logic = $this->getFilterSetting($settings, 'f_multi_logic', 'or');
-		$notIds = '';
+		$logic     = $this->getFilterSetting($settings, 'f_multi_logic', 'or');
+		$notIds    = '';
 		$notValues = '';
 		if ($hidden_categories) {
 			if (!$includeCategoryId && $excludeIds) {
-				$logic = 'not';
+				$logic     = 'not';
 				$notValues = '" data-not-ids="' . esc_attr($excludeIds);
 			}
 		}
 
 		$showCount    = $this->getFilterSetting($settings, 'f_show_count', false) ? ' wpfShowCount' : '';
 		$hierarchical = $isHierarchical ? 'true' : 'false';
-		$iniqId       = empty($filter['uniqId']) ? '' : $filter['uniqId'];
+		//$iniqId       = empty($filter['uniqId']) ? '' : $filter['uniqId'];
 		$html         =
 			'<div class="wpfFilterWrapper ' . $noActive . $showCount . $preselected . '"' .
 
 				$this->setFitlerId() .
 				$this->setCommonFitlerDataAttr($filter, $filterName, $type) .
 
-				' data-uniq-id="' . $iniqId .
-				'" data-radio="' . ( 'list' === $type ? '1' : '0' ) .
+				//' data-uniq-id="' . $iniqId .
+				' data-radio="' . ( 'list' === $type ? '1' : '0' ) .
 				'" data-query-logic="' . $logic . $notValues .
 				'" data-logic-hierarchical="' . $this->getFilterSetting($settings, 'f_multi_logic_hierarchical', 'any') .
 				'" data-query-children="' . ( $isIncludeChildren  ? '1' : '0' ) .
 				'" data-show-hierarchical="' . $hierarchical .
 				'" data-taxonomy="product_cat' .
 				'" data-hide-active="' . ( $hideEmptyActive ? '1' : '0' ) .
-				'" data-show-all="' . ( (int) $showAllCats ) . '"' .
+				'" data-show-all="' . ( (int) $showAllCats ) .
 				'" data-use-slugs="' . ( $useSlugs ? '1' : '0' ) . '"' .
 
 				$filter['blockAttributes'] .
@@ -1352,7 +1447,9 @@ class WoofiltersViewWpf extends ViewWpf {
 		$html .= $this->generateFilterHeaderHtml($filter, $filterSettings, $noActive);
 		$html .= $this->generateDescriptionHtml($filter);
 		if ( 'list' === $type && $this->getFilterSetting($settings, 'f_show_search_input', false) ) {
-			$html .= '<div class="wpfSearchWrapper"><input class="wpfSearchFieldsFilter" type="text" placeholder="' . esc_html($this->getFilterSetting($settings, 'f_search_label', $labels['search'])) . '"></div>';
+			$html .= '<div class="wpfSearchWrapper"><input class="wpfSearchFieldsFilter passiveFilter" type="text" placeholder="' . esc_html__($this->getFilterSetting($settings, 'f_search_label', $labels['search']), 'woo-product-filter') . '"' .
+				( $this->getFilterSetting($settings, 'f_unfolding_by_search', false) ? ' data-unfolding="1"' : '' ) .
+				( $this->getFilterSetting($settings, 'f_collapse_by_delete', false) ? ' data-collapse-search="1"' : '' ) . '></div>';
 		}
 		$html .= '<div class="wpfCheckboxHier">';
 		$html .= $htmlOpt;
@@ -1412,32 +1509,33 @@ class WoofiltersViewWpf extends ViewWpf {
 	 * @return string
 	 */
 	public function generatePerfectBrandFilterHtml( $filter, $filterSettings, $blockStyle, $key = 1, $viewId = '' ) {
-		$settings          = $this->getFilterSetting($filter, 'settings', array());
-		$labels            = FrameWpf::_()->getModule('woofilters')->getModel('woofilters')->getFilterLabels('PerfectBrand');
-		$hiddenBrands      = $this->getFilterSetting($settings, 'f_hidden_brands', false);
-		$includeBrandId    = ( !empty($settings['f_mlist[]']) ) ? explode(',', $settings['f_mlist[]']) : false;
+		$settings             = $this->getFilterSetting($filter, 'settings', array());
+		$labels               = FrameWpf::_()->getModule('woofilters')->getModel('woofilters')->getFilterLabels('PerfectBrand');
+		$hiddenBrands         = $this->getFilterSetting($settings, 'f_hidden_brands', false);
+		$includeBrandId       = ( !empty($settings['f_mlist[]']) ) ? explode(',', $settings['f_mlist[]']) : false;
 		$includeBrandChildren = $this->getFilterSetting($settings, 'f_mlist_with_children', false);
-		$isHierarchical    = $this->getFilterSetting($settings, 'f_show_hierarchical', false);
-		$frontendTypes     = array('list', 'dropdown', 'mul_dropdown');
-		$type              = $hiddenBrands ? 'list' : $this->getFilterSetting($settings, 'f_frontend_type', 'list', false, DispatcherWpf::applyFilters('getFrontendFilterTypes', $frontendTypes, $filter['id']));
-		$excludeIds        = !empty($settings['f_exclude_terms']) ? $settings['f_exclude_terms'] : false;
-		$hideChild         = !empty($settings['f_hide_taxonomy']) ? true : false;
-		$isIncludeChildren = $this->findTaxonomyIncludeChildrenStatus($hideChild, false, $type);
-		$hideEmpty 				 = $this->getFilterSetting($settings, 'f_hide_empty', false);
-		$hideEmptyActive 		 = $hideEmpty && $this->getFilterSetting($settings, 'f_hide_empty_active', false);
+		$isHierarchical       = $this->getFilterSetting($settings, 'f_show_hierarchical', false);
+		$frontendTypes        = array('list', 'dropdown', 'mul_dropdown');
+		$type                 = $hiddenBrands ? 'list' : $this->getFilterSetting($settings, 'f_frontend_type', 'list', false, DispatcherWpf::applyFilters('getFrontendFilterTypes', $frontendTypes, $filter['id']));
+		$excludeIds           = !empty($settings['f_exclude_terms']) ? $settings['f_exclude_terms'] : false;
+		$hideChild            = !empty($settings['f_hide_taxonomy']) ? true : false;
+		$isIncludeChildren    = $this->findTaxonomyIncludeChildrenStatus($hideChild, false, $type);
+		$hideEmpty            = $this->getFilterSetting($settings, 'f_hide_empty', false);
+		$hideEmptyActive      = $hideEmpty && $this->getFilterSetting($settings, 'f_hide_empty_active', false);
+		$allProductsFiltering = $this->getFilterSetting($filterSettings['settings'], 'all_products_filtering', false);
 
 		$taxonomy = 'pwb-brand';
 		if (!empty($includeBrandId) && $includeBrandChildren) {
 			$includeBrandId = $this->getChildrenOfIncludedCategories($taxonomy, $includeBrandId);
 		}
-		$args           = array(
+		$args = array(
 			'parent' => 0,
 			'hide_empty' => $hideEmpty,
 			'include' => $includeBrandId,
 		);
 
-		$isCustomOrder = $includeBrandId && !empty($settings['f_order_custom']);
-		$order = !$isCustomOrder && !empty($settings['f_sort_by']) ? $settings['f_sort_by'] : 'default';
+		$isCustomOrder  = $includeBrandId && !empty($settings['f_order_custom']);
+		$order          = !$isCustomOrder && !empty($settings['f_sort_by']) ? $settings['f_sort_by'] : 'default';
 		$isDefaultOrder = ( 'default' === $order );
 
 		if ($isCustomOrder || !$isDefaultOrder) {
@@ -1451,15 +1549,21 @@ class WoofiltersViewWpf extends ViewWpf {
 		if ($hideChild) {
 			$args['only_parent'] = $hideChild;
 		}
-		$showAllBrands                                = $this->getFilterSetting($settings, 'f_show_all_brands', false);
+		$showAllBrands = $this->getFilterSetting($settings, 'f_show_all_brands', false);
 
 		list($showedTerms, $countsTerms, $showFilter, $allTerms) = $this->getShowedTerms($taxonomy, $showAllBrands);
+		
+		$onlyNeeded = false;
+		if (!$allProductsFiltering && !empty($allTerms)) {
+			$args['include'] = empty($includeBrandId) ? $allTerms : array_intersect($allTerms, $includeBrandId);
+			$onlyNeeded = true;
+		}
 
 		$productBrand = $this->getTaxonomyHierarchy($taxonomy, $args);
 		if (!$productBrand) {
 			return '';
 		}
-		if ( $includeBrandId && $isHierarchical ) {
+		if ( ( $includeBrandId  || $onlyNeeded ) && $isHierarchical ) {
 			$productBrand = $this->getCustomHierarchicalCategories($productBrand);
 		}
 
@@ -1467,13 +1571,13 @@ class WoofiltersViewWpf extends ViewWpf {
 
 		$isMulti = ( 'multi' == $type );
 
-		$filterName = 'filter_pwb';
+		$filterName = 'wpf_filter_pwb';
 		if (!$isIncludeChildren) {
 			$filterName .= '_list';
 		}
 		$filterName .= '_' . $key;
 
-		$defSelected = $this->getFilterUrlData($filterName);
+		$defSelected   = $this->getFilterUrlData($filterName);
 		$brandSelected = $defSelected;
 		if ($brandSelected) {
 			if ($brandSelected == $this->getFilterSetting($settings, 'f_select_default_id')) {
@@ -1485,19 +1589,19 @@ class WoofiltersViewWpf extends ViewWpf {
 			}
 			$brandSelected = $ids;
 		} elseif ( $hiddenBrands && $includeBrandId ) {
-			$brandSelected = $includeBrandId;
+			$brandSelected    = $includeBrandId;
 			$filter['is_ids'] = true;
 		}
 
-		$layout = $this->getFilterLayout($settings, $filterSettings);
+		$layout      = $this->getFilterLayout($settings, $filterSettings);
 		$inLineClass = $layout['class'];
 
-		$logic   = $this->getFilterSetting($settings, 'f_query_logic', 'or', false, array('or', 'and'));
-		$notIds = '';
+		$logic     = $this->getFilterSetting($settings, 'f_query_logic', 'or', false, array('or', 'and'));
+		$notIds    = '';
 		$notValues = '';
 		if ($hiddenBrands) {
 			if (!$includeBrandId && $excludeIds) {
-				$logic = 'not';
+				$logic     = 'not';
 				$notValues = '" data-not-ids="' . esc_attr($excludeIds);
 			}
 		}
@@ -1505,7 +1609,7 @@ class WoofiltersViewWpf extends ViewWpf {
 		$htmlOpt = '';
 		if ($defSelected && !$hideEmptyActive) {
 			$showedTerms = $allTerms;
-			$showFilter = true;
+			$showFilter  = true;
 		}
 
 		if ( in_array($type, $frontendTypes) || $isMulti ) {
@@ -1553,7 +1657,7 @@ class WoofiltersViewWpf extends ViewWpf {
 		$description  = DispatcherWpf::applyFilters( 'productLoopStart', '', $settings );
 		$showCount    = $this->getFilterSetting($settings, 'f_show_count', false) ? ' wpfShowCount' : '';
 		$hierarchical = $isHierarchical ? 'true' : 'false';
-		$html  =
+		$html         =
 			'<div class="wpfFilterWrapper ' . $noActive . $showCount . $preselected . '"' .
 
 				$this->setFitlerId() .
@@ -1576,7 +1680,7 @@ class WoofiltersViewWpf extends ViewWpf {
 		$html .= $this->generateFilterHeaderHtml($filter, $filterSettings, $noActive);
 		$html .= $this->generateDescriptionHtml($filter);
 		if ( 'list' === $type && $this->getFilterSetting($settings, 'f_show_search_input', false) ) {
-			$html .= '<div class="wpfSearchWrapper"><input class="wpfSearchFieldsFilter" type="text" placeholder="' . esc_html($this->getFilterSetting($settings, 'f_search_label', $labels['search'])) . '"></div>';
+			$html .= '<div class="wpfSearchWrapper"><input class="wpfSearchFieldsFilter" type="text" placeholder="' . esc_html__($this->getFilterSetting($settings, 'f_search_label', $labels['search']), 'woo-product-filter') . '"></div>';
 		}
 		$html .= '<div class="wpfCheckboxHier">';
 		$html .= $htmlOpt;
@@ -1588,23 +1692,23 @@ class WoofiltersViewWpf extends ViewWpf {
 	}
 
 	public function generateTagsFilterHtml( $filter, $filterSettings, $blockStyle, $key = 0, $viewId = '' ) {
-		$settings       = $this->getFilterSetting($filter, 'settings', array());
-		$labels         = FrameWpf::_()->getModule('woofilters')->getModel('woofilters')->getFilterLabels('Tags');
+		$settings = $this->getFilterSetting($filter, 'settings', array());
+		$labels   = FrameWpf::_()->getModule('woofilters')->getModel('woofilters')->getFilterLabels('Tags');
 
-		$hidden_tags    = isset($filter['settings']['f_hidden_tags']) ? $filter['settings']['f_hidden_tags'] : false;
-		$includeTagsId  = !empty($filter['settings']['f_mlist[]']) ? explode(',', $filter['settings']['f_mlist[]']) : false;
-		$excludeIds     = !empty($filter['settings']['f_exclude_terms']) ? $filter['settings']['f_exclude_terms'] : false;
-		$hideEmpty 		= $this->getFilterSetting($settings, 'f_hide_empty', false);
+		$hidden_tags     = isset($filter['settings']['f_hidden_tags']) ? $filter['settings']['f_hidden_tags'] : false;
+		$includeTagsId   = !empty($filter['settings']['f_mlist[]']) ? explode(',', $filter['settings']['f_mlist[]']) : false;
+		$excludeIds      = !empty($filter['settings']['f_exclude_terms']) ? $filter['settings']['f_exclude_terms'] : false;
+		$hideEmpty       = $this->getFilterSetting($settings, 'f_hide_empty', false);
 		$hideEmptyActive = $hideEmpty && $this->getFilterSetting($settings, 'f_hide_empty_active', false);
 
-		$args           = [
+		$args = [
 			'parent' => 0,
 			'hide_empty' => $hideEmpty,
 			'include' => $includeTagsId
 		];
 
-		$isCustomOrder = $includeTagsId && !empty($settings['f_order_custom']);
-		$order = !$isCustomOrder && !empty($settings['f_sort_by']) ? $settings['f_sort_by'] : 'default';
+		$isCustomOrder  = $includeTagsId && !empty($settings['f_order_custom']);
+		$order          = !$isCustomOrder && !empty($settings['f_sort_by']) ? $settings['f_sort_by'] : 'default';
 		$isDefaultOrder = ( 'default' === $order );
 
 		if ($isCustomOrder || !$isDefaultOrder) {
@@ -1616,15 +1720,15 @@ class WoofiltersViewWpf extends ViewWpf {
 		}
 
 		$show_all_tags = isset($filter['settings']['f_show_all_tags']) ? $filter['settings']['f_show_all_tags'] : false;
-		$taxonomy = 'product_tag';
-		list($showedTerms, $countsTerms, $showFilter, $allTerms) = $this->getShowedTerms($taxonomy, $show_all_tags);
+		$taxonomy      = 'product_tag';
+		$filterName    =  $this->getFilterSetting($filter, 'name', 'product_tag');
+		$filterName   .= '_' . $key;
+		list($showedTerms, $countsTerms, $showFilter, $allTerms) = $this->getShowedTerms($taxonomy, $show_all_tags, $filterName);
 
 		$productTag = $this->getTaxonomyHierarchy($taxonomy, $args);
 		if (!$productTag) {
 			return '';
 		}
-		$filterName  =  $this->getFilterSetting($filter, 'name', 'product_tag');
-		$filterName .= '_' . $key;
 
 		$defSelected = $this->getFilterUrlData($filterName);
 
@@ -1640,7 +1744,7 @@ class WoofiltersViewWpf extends ViewWpf {
 			$tagSelected = $ids;
 
 		} elseif ( $hidden_tags && $includeTagsId ) {
-			$tagSelected = $includeTagsId;
+			$tagSelected      = $includeTagsId;
 			$filter['is_ids'] = true;
 		}
 		$layout      = $this->getFilterLayout($settings, $filterSettings);
@@ -1648,13 +1752,13 @@ class WoofiltersViewWpf extends ViewWpf {
 
 		$frontendTypes = array('list', 'dropdown', 'mul_dropdown');
 		$type          = $this->getFilterSetting($settings, 'f_frontend_type', 'list', null, DispatcherWpf::applyFilters('getFrontendFilterTypes', $frontendTypes, $filter['id']));
-		$logic   = $this->getFilterSetting($settings, 'f_query_logic', 'or', false, array('or', 'and'));
-		$notIds = '';
-		$notValues = '';
+		$logic         = $this->getFilterSetting($settings, 'f_query_logic', 'or', false, array('or', 'and'));
+		$notIds        = '';
+		$notValues     = '';
 		if ($hidden_tags) {
 			$type = 'list';
 			if (!$includeTagsId && $excludeIds) {
-				$logic = 'not';
+				$logic     = 'not';
 				$notValues = '" data-not-ids="' . esc_attr($excludeIds);
 			}
 		}
@@ -1663,7 +1767,7 @@ class WoofiltersViewWpf extends ViewWpf {
 		$htmlOpt = '';
 		if ($defSelected && !$hideEmptyActive) {
 			$showedTerms = $allTerms;
-			$showFilter = true;
+			$showFilter  = true;
 		}
 
 		if (in_array($type, $frontendTypes)) {
@@ -1697,7 +1801,9 @@ class WoofiltersViewWpf extends ViewWpf {
 				'excludes' => $excludeIds,
 				'includes' => false,
 				'display' => $layout,
-				'class' => $inLineClass
+				'class' => $inLineClass,
+				'show_all' => $show_all_tags,
+				'view_id' => $viewId,
 			));
 		}
 
@@ -1711,7 +1817,7 @@ class WoofiltersViewWpf extends ViewWpf {
 		}
 
 		$showCount = $filter['settings']['f_show_count'] ? ' wpfShowCount' : '';
-		$html =
+		$html      =
 			'<div class="wpfFilterWrapper ' . $noActive . $showCount . $preselected . '"' .
 
 				$this->setFitlerId() .
@@ -1725,10 +1831,10 @@ class WoofiltersViewWpf extends ViewWpf {
 				$filter['blockAttributes'] .
 			'>';
 
-		$html     .= $this->generateFilterHeaderHtml($filter, $filterSettings, $noActive);
-		$html     .= $this->generateDescriptionHtml($filter);
+		$html .= $this->generateFilterHeaderHtml($filter, $filterSettings, $noActive);
+		$html .= $this->generateDescriptionHtml($filter);
 		if ( 'list' === $type && $this->getFilterSetting($settings, 'f_show_search_input', false) ) {
-			$html .= '<div class="wpfSearchWrapper"><input class="wpfSearchFieldsFilter" type="text" placeholder="' . esc_html($this->getFilterSetting($settings, 'f_search_label', $labels['search'])) . '"></div>';
+			$html .= '<div class="wpfSearchWrapper"><input class="wpfSearchFieldsFilter" type="text" placeholder="' . esc_html__($this->getFilterSetting($settings, 'f_search_label', $labels['search']), 'woo-product-filter') . '"></div>';
 		}
 		$html .= '<div class="wpfCheckboxHier">';
 		$html .= $htmlOpt;
@@ -1752,6 +1858,7 @@ class WoofiltersViewWpf extends ViewWpf {
 				require_once ABSPATH . 'wp-admin/includes/user.php';
 			}
 			$rolesMain = get_editable_roles();
+			$roleNames = array();
 			foreach ($rolesMain as $key => $role) {
 				$roleNames[] = $key;
 			}
@@ -1769,9 +1876,9 @@ class WoofiltersViewWpf extends ViewWpf {
 
 		$usersMain = get_users( $args );
 
-		$users = array();
+		$users             = array();
 		$userSelectedSlugs = array();
-		$userShowedIds = array();
+		$userShowedIds     = array();
 
 		foreach ($usersMain as $key => $user) {
 			$u          = new stdClass();
@@ -1787,9 +1894,9 @@ class WoofiltersViewWpf extends ViewWpf {
 				}
 			}
 
-			$users[]    = $u;
+			$users[] = $u;
 
-			if ( strpos( ReqWpf::getVar( 'pr_author' ), $user->user_nicename ) !== false ) {
+			if ( strpos( ReqWpf::getVar( 'pr_author', 'all', '' ), $user->user_nicename ) !== false ) {
 				$userSelectedSlugs[] = $user->user_nicename;
 				$filter['is_slugs']  = true;
 			}
@@ -1803,7 +1910,7 @@ class WoofiltersViewWpf extends ViewWpf {
 
 		self::$leer = true;
 		$htmlOpt    = $this->generateTaxonomyOptionsHtml( $users, $userSelectedSlugs, $filter, false, '', $layout, false, $userShowedIds );
-		$type    = $filter['settings']['f_frontend_type'];
+		$type       = $filter['settings']['f_frontend_type'];
 
 		if ('list' === $type) {
 			$maxHeight = $this->getFilterSetting($settings, 'f_max_height', 0, true);
@@ -1822,13 +1929,13 @@ class WoofiltersViewWpf extends ViewWpf {
 			$wrapperEnd = '</select>';
 		} elseif ('mul_dropdown' === $type) {
 			$wrapperStart = '';
-			$wrapperEnd = '';
-			$htmlOpt = $this->getMultiSelectHtml( $htmlOpt, $settings );
+			$wrapperEnd   = '';
+			$htmlOpt      = $this->getMultiSelectHtml( $htmlOpt, $settings );
 		}
 
 		$noActive = ReqWpf::getVar('pr_author') ? '' : 'wpfNotActive';
 
-		$html  =
+		$html =
 			'<div class="wpfFilterWrapper ' . $noActive . '"' .
 
 				$this->setFitlerId() .
@@ -1842,7 +1949,7 @@ class WoofiltersViewWpf extends ViewWpf {
 		if ( 'list' === $type && $this->getFilterSetting($settings, 'f_show_search_input', false) ) {
 			$html .=
 				'<div class="wpfSearchWrapper">' .
-					'<input class="wpfSearchFieldsFilter" type="text" placeholder="' . esc_html($this->getFilterSetting($settings, 'f_search_label', $labels['search'])) . '">' .
+					'<input class="wpfSearchFieldsFilter" type="text" placeholder="' . esc_html__($this->getFilterSetting($settings, 'f_search_label', $labels['search']), 'woo-product-filter') . '">' .
 				'</div>';
 		}
 		$html .= '<div class="wpfCheckboxHier">';
@@ -1869,7 +1976,7 @@ class WoofiltersViewWpf extends ViewWpf {
 
 		$u          = new stdClass();
 		$u->term_id = '1';
-		$u->name    =  $this->getFilterSetting($filter['settings'], 'f_custom_title', 'Featured');
+		$u->name    =  __($this->getFilterSetting($filter['settings'], 'f_custom_title', 'Featured'), 'woo-product-filter');
 		$u->slug    = '1';
 		$feature[]  = $u;
 
@@ -1883,13 +1990,13 @@ class WoofiltersViewWpf extends ViewWpf {
 
 		$selectDefaultId = DispatcherWpf::applyFilters('getDefaultId', $filter['settings']);
 		if ( is_numeric($selectDefaultId) ) {
-			$featureSelected[]    = $selectDefaultId;
+			$featureSelected[] = $selectDefaultId;
 		}
 
 		if (in_array($type, $frontendTypes)) {
 			self::$leer = true;
 			$htmlOpt    = $this->generateTaxonomyOptionsHtml( $feature, $featureSelected, $filter, false, '', $layout );
-			$htmlOpt = '<ul class="wpfFilterVerScroll' . $inLineClass . '">' . $htmlOpt . '</ul>';
+			$htmlOpt    = '<ul class="wpfFilterVerScroll' . $inLineClass . '">' . $htmlOpt . '</ul>';
 		} else {
 			$htmlOpt = DispatcherWpf::applyFilters('getTaxonomyOptionsHtml', $htmlOpt, array(
 				'type' => $type,
@@ -1902,7 +2009,7 @@ class WoofiltersViewWpf extends ViewWpf {
 		}
 
 		$noActive = ReqWpf::getVar('pr_featured') ? '' : 'wpfNotActive';
-		$html =
+		$html     =
 			'<div class="wpfFilterWrapper ' . $noActive . '"' .
 
 				$this->setFitlerId() .
@@ -1927,7 +2034,7 @@ class WoofiltersViewWpf extends ViewWpf {
 		$settings   = $this->getFilterSetting($filter, 'settings', array());
 
 		$defaultOnsale = FrameWpf::_()->isPro() ? $this->getFilterSetting($settings, 'f_default_onsale', false) : false;
-		$hiddenOnsale = $defaultOnsale && $this->getFilterSetting($settings, 'f_hidden_onsale', false);
+		$hiddenOnsale  = $defaultOnsale && $this->getFilterSetting($settings, 'f_hidden_onsale', false);
 
 		$layout      = $this->getFilterLayout($settings, $filterSettings);
 		$inLineClass = $layout['class'];
@@ -1938,7 +2045,7 @@ class WoofiltersViewWpf extends ViewWpf {
 
 		$labels = FrameWpf::_()->getModule('woofilters')->getModel('woofilters')->getFilterLabels('OnSale');
 
-		$label = $this->getFilterSetting($settings, 'f_checkbox_label', $labels['onsale']);
+		$label = __($this->getFilterSetting($settings, 'f_checkbox_label', $labels['onsale']), 'woo-product-filter');
 
 		$u          = new stdClass();
 		$u->term_id = '1';
@@ -1946,12 +2053,12 @@ class WoofiltersViewWpf extends ViewWpf {
 		$u->slug    = '1';
 		$onSale[]   = $u;
 
-		$defSelected = $this->getFilterUrlData($filterName);
-		$onSaleSelected = $hiddenOnsale ? array(1) : array($defSelected);
-		$frontendTypes = array('list');
-		$type = $this->getFilterSetting($filter['settings'], 'f_frontend_type', 'list', null, DispatcherWpf::applyFilters('getFrontendFilterTypes', $frontendTypes, $filter['id']));
+		$defSelected                           = $this->getFilterUrlData($filterName);
+		$onSaleSelected                        = $hiddenOnsale ? array(1) : array($defSelected);
+		$frontendTypes                         = array('list');
+		$type                                  = $this->getFilterSetting($filter['settings'], 'f_frontend_type', 'list', null, DispatcherWpf::applyFilters('getFrontendFilterTypes', $frontendTypes, $filter['id']));
 		$filter['settings']['f_frontend_type'] = $type;
-		$htmlOpt = '';
+		$htmlOpt                               = '';
 
 		if (in_array($type, $frontendTypes)) {
 			self::$leer = true;
@@ -1997,7 +2104,7 @@ class WoofiltersViewWpf extends ViewWpf {
 		$options  = $this->getFilterSetting($settings, 'f_options[]', '');
 		$options  = explode(',', $options);
 
-		$defSelected = $this->getFilterUrlData('pr_stock');
+		$defSelected   = $this->getFilterUrlData('pr_stock');
 		$stockSelected = $defSelected;
 		if ($stockSelected) {
 			$stockSelected = explode('|', $stockSelected);
@@ -2014,16 +2121,17 @@ class WoofiltersViewWpf extends ViewWpf {
 				$u          = new stdClass();
 				$u->term_id = $i;
 				$u->name    = $changeNames ? $this->getFilterSetting($settings, 'f_stock_statuses[' . $names[$key] . ']', $optionsAll[$key]) : $optionsAll[$key];
+				$u->name    = __($u->name, 'woo-product-filter');
 				$u->slug    = $key;
 				$inStock[]  = $u;
 			}
 		}
 
-		$frontendTypes = array('dropdown', 'list');
-		$type = $this->getFilterSetting($filter['settings'], 'f_frontend_type', 'dropdown', null, DispatcherWpf::applyFilters('getFrontendFilterTypes', $frontendTypes, $filter['id']));
+		$frontendTypes                         = array('dropdown', 'list');
+		$type                                  = $this->getFilterSetting($filter['settings'], 'f_frontend_type', 'dropdown', null, DispatcherWpf::applyFilters('getFrontendFilterTypes', $frontendTypes, $filter['id']));
 		$filter['settings']['f_frontend_type'] = $type;
-		$filter['is_slugs'] = true;
-		$htmlOpt = '';
+		$filter['is_slugs']                    = true;
+		$htmlOpt                               = '';
 
 		if (in_array($type, $frontendTypes)) {
 			self::$leer = true;
@@ -2031,7 +2139,7 @@ class WoofiltersViewWpf extends ViewWpf {
 			if ('list' === $type) {
 				$htmlOpt = '<ul class="wpfFilterVerScroll">' . $htmlOpt . '</ul>';
 			} elseif ('dropdown' === $type) {
-				$htmlOpt = '<option value="" data-slug="">' . esc_html($this->getFilterSetting($settings, 'f_dropdown_first_option_text', esc_attr__('Select all', 'woo-product-filter'))) . '</option>' . $htmlOpt;
+				$htmlOpt = '<option value="" data-slug="">' . esc_html__($this->getFilterSetting($settings, 'f_dropdown_first_option_text', 'Select all'), 'woo-product-filter') . '</option>' . $htmlOpt;
 				$htmlOpt = '<select>' . $htmlOpt . '</select>';
 				$logic   = 'or';
 			}
@@ -2045,7 +2153,7 @@ class WoofiltersViewWpf extends ViewWpf {
 		}
 
 		$noActive = $defSelected ? '' : 'wpfNotActive';
-		$html =
+		$html     =
 			'<div class="wpfFilterWrapper ' . $noActive . '"' .
 
 				$this->setFitlerId() .
@@ -2069,8 +2177,8 @@ class WoofiltersViewWpf extends ViewWpf {
 		$settings                              = $this->getFilterSetting($filter, 'settings', array());
 		$type                                  = $this->getFilterSetting($settings, 'f_frontend_type', 'list', null, array('list', 'dropdown', 'mul_dropdown'));
 		$filter['settings']['f_frontend_type'] = $type;
-		$addText                               = $this->getFilterSetting($settings, 'f_add_text', esc_html__('and up', 'woo-product-filter'));
-		$addText5                              = $this->getFilterSetting($settings, 'f_add_text5', esc_html__('5 only', 'woo-product-filter'));
+		$addText                               = __($this->getFilterSetting($settings, 'f_add_text', 'and up'), 'woo-product-filter');
+		$addText5                              = __($this->getFilterSetting($settings, 'f_add_text5', '5 only'), 'woo-product-filter');
 		$useExactValues                        = $this->getFilterSetting($settings, 'f_use_exact_values', false);
 
 		$wrapperStart = '<ul class="wpfFilterVerScroll">';
@@ -2155,18 +2263,19 @@ class WoofiltersViewWpf extends ViewWpf {
 	}
 
 	public function generateAttributeFilterHtml( $filter, $filterSettings, $blockStyle, $key = 1, $viewId = '' ) {
-		$settings = $this->getFilterSetting($filter, 'settings', array());
-		$labels = FrameWpf::_()->getModule('woofilters')->getModel('woofilters')->getFilterLabels('Attribute');
-		$frontendTypes = array('list', 'radio', 'dropdown', 'mul_dropdown');
-		$hidden_atts = $this->getFilterSetting($settings, 'f_hidden_attributes', false);
-		$type = $hidden_atts ? 'list' : $this->getFilterSetting($settings, 'f_frontend_type', 'list', null, DispatcherWpf::applyFilters('getFrontendFilterTypes', $frontendTypes, $filter['id']));
+		$settings                              = $this->getFilterSetting($filter, 'settings', array());
+		$labels                                = FrameWpf::_()->getModule('woofilters')->getModel('woofilters')->getFilterLabels('Attribute');
+		$frontendTypes                         = array('list', 'radio', 'dropdown', 'mul_dropdown');
+		$hidden_atts                           = $this->getFilterSetting($settings, 'f_hidden_attributes', false);
+		$type                                  = $hidden_atts ? 'list' : $this->getFilterSetting($settings, 'f_frontend_type', 'list', null, DispatcherWpf::applyFilters('getFrontendFilterTypes', $frontendTypes, $filter['id']));
 		$filter['settings']['f_frontend_type'] = $type;
 
-		$includeAttsId  = ( !empty($settings['f_mlist[]']) ) ? explode(',', $settings['f_mlist[]']) : false;
-		$attrId         = $this->getFilterSetting($settings, 'f_list', 0, true);
-		$excludeIds     = $this->getFilterSetting($settings, 'f_exclude_terms', false);
-		$hideEmpty 		= $this->getFilterSetting($settings, 'f_hide_empty', false);
+		$includeAttsId   = ( !empty($settings['f_mlist[]']) ) ? explode(',', $settings['f_mlist[]']) : false;
+		$attrId          = $this->getFilterSetting($settings, 'f_list', 0, true);
+		$excludeIds      = $this->getFilterSetting($settings, 'f_exclude_terms', false);
+		$hideEmpty       = $this->getFilterSetting($settings, 'f_hide_empty', false);
 		$hideEmptyActive = $hideEmpty && $this->getFilterSetting($settings, 'f_hide_empty_active', false);
+		$hideBySingle    = $hideEmpty && $this->getFilterSetting($settings, 'f_hide_by_single', false);
 
 		$args = [
 			'parent' => 0,
@@ -2174,8 +2283,8 @@ class WoofiltersViewWpf extends ViewWpf {
 			'include' => $includeAttsId
 		];
 
-		$isCustomOrder = $includeAttsId && !empty($settings['f_order_custom']);
-		$order = !$isCustomOrder && !empty($settings['f_sort_by']) ? $settings['f_sort_by'] : 'default';
+		$isCustomOrder  = $includeAttsId && !empty($settings['f_order_custom']);
+		$order          = !$isCustomOrder && !empty($settings['f_sort_by']) ? $settings['f_sort_by'] : 'default';
 		$isDefaultOrder = ( 'default' === $order );
 
 		if ($isCustomOrder || !$isDefaultOrder) {
@@ -2186,8 +2295,8 @@ class WoofiltersViewWpf extends ViewWpf {
 			]);
 		}
 
-		$needIndex        = FrameWpf::_()->getModule( 'woofilters' )->getView()->needIndex;
-		$index            = ( in_array( $filter['name'], $needIndex ) ) ? "_{$key}" : '';
+		$needIndex = FrameWpf::_()->getModule( 'woofilters' )->getView()->needIndex;
+		$index     = ( in_array( $filter['name'], $needIndex ) ) ? "_{$key}" : '';
 
 		$isCustom = !empty($filter['custom_taxonomy']);
 		if ($isCustom) {
@@ -2201,12 +2310,13 @@ class WoofiltersViewWpf extends ViewWpf {
 			$attrName       = wc_attribute_taxonomy_name_by_id((int) $attrId);
 			$attrLabel      = strtolower(wc_attribute_label($attrName));
 			$filterNameSlug = str_replace('pa_', '', $attrName);
-			$filterName     = "filter_{$filterNameSlug}{$index}";
+			$filterName     = "wpf_filter_{$filterNameSlug}{$index}";
 		}
+		$attrLabel = strip_tags($attrLabel);
 
 		$logic     = FrameWpf::_()->getModule('woofilters')->getAttrFilterLogic();
 		$logicSlug = $this->getFilterSetting($settings, 'f_query_logic', 'or', false, array_keys($logic['loop']));
-		$notIds = '';
+		$notIds    = '';
 		$notValues = '';
 		if ($hidden_atts) {
 			if (!$includeAttsId && $excludeIds) {
@@ -2225,28 +2335,32 @@ class WoofiltersViewWpf extends ViewWpf {
 
 		$fList = $this->getFilterSetting( $settings, 'f_list' );
 
-		list( $showedTerms, $countsTerms, $showFilter, $allTerms ) = $this->getShowedTerms( $attrName, $show_all_atts );
-
+		list( $showedTerms, $countsTerms, $showFilter, $allTerms ) = $this->getShowedTerms( $attrName, $show_all_atts, $filterName );
 
 		//doing the sorting through the hook while some themes/plugins impose their own
 		if ($isCustomOrder) {
 			$args['wpf_orderby'] = implode(',', $includeAttsId);
-			add_filter('get_terms_orderby', array($this, 'wpfGetTermsOrderby'), 99, 2);
+			add_filter('terms_clauses', array($this, 'wpfAddTermsClauses'), 99, 3);
+		}
+		if ($isCustom) {
+			$custArgs = array(
+				'wpf_fbv' => $this->getFilterSetting($filterSettings['settings'], 'filtering_by_variations'),
+				'all_attrs' => $this->getFilterSetting($settings, 'f_show_all_attributes', false)
+			);
 		}
 
-		$productAttr = $isCustom ? DispatcherWpf::applyFilters('getCustomTerms', array(), $attrSlug, array_merge($args, array('wpf_fbv' => $this->getFilterSetting($filterSettings['settings'], 'filtering_by_variations')))) : $this->getTaxonomyHierarchy($attrName, $args);
-
-		remove_filter('get_terms_orderby', array($this, 'wpfGetTermsOrderby'), 99, 2);
+		$productAttr = $isCustom ? DispatcherWpf::applyFilters('getCustomTerms', array(), $attrSlug, array_merge($args, $custArgs)) : $this->getTaxonomyHierarchy($attrName, $args);
+		remove_filter('terms_clauses', array($this, 'wpfAddTermsClauses'), 99, 3);
 
 		if (!$productAttr) {
 			return '';
 		}
 
-		$defSelected = $this->getFilterUrlData($filterName);
+		$defSelected  = $this->getFilterUrlData($filterName);
 		$attrSelected = $defSelected;
 		if ($attrSelected) {
 			if ($attrSelected == $this->getFilterSetting($settings, 'f_select_default_id')) {
-				$attrSelected = explode( '|', $attrSelected );
+				$attrSelected     = explode( '|', $attrSelected );
 				$filter['is_ids'] = true;
 			} else {
 				$delimetrList = array_values( $logic['delimetr'] );
@@ -2258,13 +2372,25 @@ class WoofiltersViewWpf extends ViewWpf {
 				}
 			}
 		} elseif ( $hidden_atts && $includeAttsId ) {
-			$attrSelected = $includeAttsId;
+			$attrSelected     = $includeAttsId;
 			$filter['is_ids'] = true;
 		}
 		if ( ! empty( $slugs ) ) {
-			foreach ( $slugs as &$value ) {
-				$value = strtolower( urlencode( $value ) );
+			$changeToId = false;
+			$module     = FrameWpf::_()->getModule( 'woofilterpro' );
+
+			if ( isset( $module->acf_prefix ) && 0 === strpos( $filterName, $module->acf_prefix ) ) {
+				$key        = str_replace( $module->acf_prefix, '', $filterName );
+				$keyId      = FrameWpf::_()->getModule('woofilters')->getMetaKeyId( $key );
+				$changeToId = true;
 			}
+
+			foreach ( $slugs as &$value ) {
+				$value = ( $changeToId && ! is_numeric( $value ) )
+					? FrameWpf::_()->getModule( 'meta' )->getModel( 'meta_values' )->getMetaValueId( $keyId, $value )
+					: strtolower( urlencode( $value ) );
+			}
+
 			$attrSelected = $slugs;
 		}
 
@@ -2274,7 +2400,7 @@ class WoofiltersViewWpf extends ViewWpf {
 		$htmlOpt = '';
 		if ($defSelected && !$hideEmptyActive) {
 			$showedTerms = ( !empty($allTerms) ) ? $allTerms : false;
-			$showFilter = true;
+			$showFilter  = true;
 		}
 
 		if (in_array($type, $frontendTypes)) {
@@ -2290,8 +2416,8 @@ class WoofiltersViewWpf extends ViewWpf {
 				$htmlOpt = '<ul class="wpfFilterVerScroll' . $inLineClass . '">' . $htmlOpt . '</ul>';
 			} elseif ('dropdown' == $type) {
 				$htmlOpt =
-					'<select><option value="" data-slug="">' .
-					esc_html($this->getFilterSetting($settings, 'f_dropdown_first_option_text', esc_attr__('Select all', 'woo-product-filter'))) .
+					'<select><option value="" data-slug="" data-file="2299">' .
+					esc_html__($this->getFilterSetting($settings, 'f_dropdown_first_option_text', 'Select all'), 'woo-product-filter') .
 					'</option>' . $htmlOpt . '</select>';
 			} elseif ('mul_dropdown' == $type) {
 				$htmlOpt = $this->getMultiSelectHtml( $htmlOpt, $settings );
@@ -2320,9 +2446,10 @@ class WoofiltersViewWpf extends ViewWpf {
 		$noActive  = $hidden_atts ? 'wpfHidden' : $noActive;
 		$showCount = $filter['settings']['f_show_count'] ? ' wpfShowCount' : '';
 
+		$preselected = $hidden_atts ? ' wpfPreselected' : '';
 
 		$html =
-			'<div class="wpfFilterWrapper ' . $noActive . $showCount . '"' .
+			'<div class="wpfFilterWrapper ' . $noActive . $showCount . $preselected . '"' .
 
 				$this->setFitlerId() .
 				$this->setCommonFitlerDataAttr($filter, $filterName, $type, esc_attr($filterNameSlug)) .
@@ -2332,7 +2459,8 @@ class WoofiltersViewWpf extends ViewWpf {
 				'" data-taxonomy="' . $attrName .
 				'" data-label="' . ( '' !== $attrLabel ? $attrLabel : $filterNameSlug ) .
 				'" data-hide-active="' . ( $hideEmptyActive ? '1' : '0' ) .
-				'" data-show-all="' . ( (int) $show_all_atts ) . '"' .
+				'" data-show-all="' . ( (int) $show_all_atts ) .
+				'" data-hide-single="' . ( (int) $hideBySingle ) . '"' .
 				$filter['blockAttributes'] .
 			'>';
 		$html .= $this->generateFilterHeaderHtml($filter, $filterSettings, $noActive);
@@ -2346,9 +2474,7 @@ class WoofiltersViewWpf extends ViewWpf {
 
 	public function generateSearchFieldList( $html, $settings, $labels ) {
 		$type = $this->getFilterSetting($settings, 'f_frontend_type', 'list');
-		if (
-			'list' != $type &&
-			'radio' != $type ||
+		if ( ( 'list' != $type && 'radio' != $type ) ||
 			!$this->getFilterSetting($settings, 'f_show_search_input', false
 		) ) {
 			return $html;
@@ -2356,7 +2482,7 @@ class WoofiltersViewWpf extends ViewWpf {
 		$isPro = FrameWpf::_()->isPro();
 
 		$search = '<div class="wpfSearchWrapper"><input class="wpfSearchFieldsFilter passiveFilter" type="text" placeholder="' .
-			esc_html($this->getFilterSetting($settings, 'f_search_label', $labels['search'])) . '">';
+			esc_html__($this->getFilterSetting($settings, 'f_search_label', $labels['search']), 'woo-product-filter') . '">';
 
 		if ($isPro && $this->getFilterSetting($settings, 'f_show_search_button', false)) {
 			$search .= '<button></button>';
@@ -2378,40 +2504,46 @@ class WoofiltersViewWpf extends ViewWpf {
 	 *
 	 * @return array
 	 */
-	public function getShowedTerms( $taxonomy, $showAll ) {
-		$showFilter  = true;
-		$showedTerms = false;
-		$countsTerms = false;
-		$allTerms = false;
-		$terms       = self::$filterExistsTerms;
+	public function getShowedTerms( $taxonomy, $showAll, $filterName = '' ) {
+		$showFilter       = true;
+		$showedTerms      = false;
+		$countsTerms      = false;
+		$allTerms         = false;
+		$terms            = self::$filterExistsTerms;
 		$withoutFiltering = self::$filterExistsTermsWithotFiltering;
 
 		if (is_array($terms)) {
 			$countsTerms = array();
+
 			if (isset($terms[$taxonomy])) {
 				if (!$showAll) {
 					$showedTerms = array_keys($terms[$taxonomy]);
 				}
 				$countsTerms = $terms[$taxonomy];
+
 			} elseif (!$showAll) {
 				$showedTerms = array();
 			}
 			if (!$showAll && empty($showedTerms)) {
 				$showFilter = false;
 			}
+			if (!self::$currentFilterRecount && isset($withoutFiltering[$taxonomy])) {
+				$countsTerms = $withoutFiltering[$taxonomy];
+			}
 		}
 
 		if (!$showAll) {
 			$allTerms = empty($withoutFiltering[$taxonomy]) ? array() : array_keys($withoutFiltering[$taxonomy]);
 		}
-
-		/*if (empty($termsWithotQuery[$taxonomy])) {
-			$showedTermsWithotFiltering = array();
-		} else {
-			$showedTermsWithotFiltering = $termsWithotQuery[$taxonomy];
-		}*/
-
+		
 		return array($showedTerms, $countsTerms, $showFilter, $allTerms);
+	}
+	
+	public function wpfAddTermsClauses( $clauses, $taxonomies, $args ) {
+		if (isset($args['wpf_orderby'])) {
+			$clauses['orderby'] = ' ORDER BY FIELD( t.term_id, ' . $args['wpf_orderby'] . ')';
+		}
+		return $clauses;
 	}
 
 	public function wpfGetTermsOrderby( $orderby, $args ) {
@@ -2431,6 +2563,7 @@ class WoofiltersViewWpf extends ViewWpf {
 		$taxonomy = is_array( $taxonomy ) ? array_shift( $taxonomy ) : $taxonomy;
 		// get all direct decendants of the $parent
 		$args = array(
+			'taxonomy' => $taxonomy,
 			'hide_empty' => $argsIn['hide_empty'],
 		);
 		if (isset($argsIn['order'])) {
@@ -2465,7 +2598,7 @@ class WoofiltersViewWpf extends ViewWpf {
 			}
 		}
 
-		$terms = get_terms( $taxonomy, $args );
+		$terms = get_terms( $args );
 		// prepare a new array.  these are the children of $parent
 		// we'll ultimately copy all the $terms into this new array, but only after they
 		// find their own children
@@ -2505,10 +2638,10 @@ class WoofiltersViewWpf extends ViewWpf {
 		global $wpdb;
 
 		list( $tax, $taxSql ) = DispatcherWpf::applyFilters( 'priceTax', array( '', '' ), 'add', $settings );
-		$module = FrameWpf::_()->getModule('woofilters');
-		$metas = apply_filters( 'woocommerce_price_filter_meta_keys', array( '_price' ));
-		$metaIds = array();
-		$wpfMeta = true;
+		$module               = FrameWpf::_()->getModule('woofilters');
+		$metas                = apply_filters( 'woocommerce_price_filter_meta_keys', array( '_price' ));
+		$metaIds              = array();
+		$wpfMeta              = true;
 		foreach ($metas as $key) {
 			$id = $module->getMetaKeyId($key);
 			if ($id) {
@@ -2539,10 +2672,8 @@ class WoofiltersViewWpf extends ViewWpf {
 				WHERE meta_key IN ("' . implode( "','", array_map( 'esc_sql', $metas ) ) . '")';
 		}
 		$price = DbWpf::get($query, 'row', OBJECT);
-		//$price = $wpdb->get_row( $wpdb->wpf_prepared_query );
-		
 
-		if ( !is_null($price) && $convert ) {
+		if ( $price && $convert ) {
 			$price->wpfMaxPrice = $module->getCurrencyPrice( (float) $price->wpfMaxPrice, $dec );
 			$price->wpfMinPrice = $module->getCurrencyPrice( (float) $price->wpfMinPrice, $dec );
 		}
@@ -2563,10 +2694,10 @@ class WoofiltersViewWpf extends ViewWpf {
 		return $this->generateTaxonomyOptionsHtml($filterItemList, $selectedElem, $filter, $excludeIds, $pre, $layout, $includeIds, $showedTerms, $countsTerms);
 	}
 
-	private function generateTaxonomyOptionsHtml( $filterItemList, $selectedElem, $filter = false, $excludeIds = false, $pre = '', $layout = 0, $includeIds = false, $showedTerms = false, $countsTerms = false, $itemLevel = 0 ) {
-		$html = '';
+	private function generateTaxonomyOptionsHtml( $filterItemList, $selectedElem, $filter = false, $excludeIds = false, $pre = '', $layout = 0, $includeIds = false, $showedTerms = false, $countsTerms = false, $itemLevel = 0, $currentCategoryId = 0 ) {
+		$html     = '';
 		$settings = $this->getCurrentSettings();
-		$options = FrameWpf::_()->getModule( 'options' )->getModel( 'options' )->getAll();
+		$options  = FrameWpf::_()->getModule( 'options' )->getModel( 'options' )->getAll();
 
 		if ( $excludeIds && !is_array($excludeIds) ) {
 			$excludeIds = explode(',', $excludeIds);
@@ -2574,8 +2705,8 @@ class WoofiltersViewWpf extends ViewWpf {
 		if ( $includeIds && !is_array($includeIds) ) {
 			$includeIds = explode(',', $includeIds);
 		}
-		$showCount = $this->getFilterSetting($filter['settings'], 'f_show_count');
-		$showImage = FrameWpf::_()->isPro() && $this->getFilterSetting($filter['settings'], 'f_show_images', false);
+		$showCount            = $this->getFilterSetting($filter['settings'], 'f_show_count');
+		$showImage            = FrameWpf::_()->isPro() && $this->getFilterSetting($filter['settings'], 'f_show_images', false);
 		$allProductsFiltering = $this->getFilterSetting($settings['settings'], 'all_products_filtering', false);
 		if ( $allProductsFiltering && ( !empty($filter['custom_taxonomy'] ) || !empty($filter['custom_meta']) ) ) {
 			$allProductsFiltering = false;
@@ -2589,7 +2720,7 @@ class WoofiltersViewWpf extends ViewWpf {
 
 		if (FrameWpf::_()->isPro()) {
 			if ( method_exists(FrameWpf::_()->getModule('woofilterpro'), 'getCollapsibleFiltreOptions') ) {
-				$collapsibleList = FrameWpf::_()->getModule('woofilterpro')->getCollapsibleFiltreOptions();
+				$collapsibleList = FrameWpf::_()->getModule('woofilterpro')->getCollapsibleFiltreOptions($filter['id']);
 			} else {
 				$collapsibleList = array('multi');
 			}
@@ -2600,8 +2731,10 @@ class WoofiltersViewWpf extends ViewWpf {
 
 		$isHierarchical = $this->getFilterSetting($filter['settings'], 'f_show_hierarchical', false);
 		$hideParent     = $isHierarchical && $this->getFilterSetting($filter['settings'], 'f_hide_parent', false);
+		$hideAllParent  = $isHierarchical && $this->getFilterSetting($filter['settings'], 'f_hide_all_parent', false);
 		$showCustomTags = $this->getFilterSetting($filter['settings'], 'f_custom_tags', false);
 		$titleTag       = $this->getFilterSetting($filter['settings'], 'f_custom_tags_settings[title_1]', 0);
+		$menuMode       = ( 'mul_dropdown' == $type || 'multi' == $type ? false : $this->getFilterSetting($filter['settings'], 'f_menu_mode', false) );
 		if ($pre) {
 			$preCount = count( explode(';', $pre) );
 
@@ -2615,7 +2748,7 @@ class WoofiltersViewWpf extends ViewWpf {
 
 			$titleTag = $this->getFilterSetting($filter['settings'], 'f_custom_tags_settings[title_' . $preCount . ']', 0);
 		}
-		$titleTag = $titleTag && $showCustomTags ? FrameWpf::_()->getModule('woofilters')->getFilterTagsList()[$titleTag] : 'div';
+		$titleTag = $titleTag && $showCustomTags ? FrameWpf::_()->getModule('woofilters')->getFilterTagsList()[$titleTag] : 'span';
 
 		if ( is_array($layout) && 'dropdown' != $type && 'mul_dropdown' != $type ) {
 			if ($layout['is_ver']) {
@@ -2626,10 +2759,10 @@ class WoofiltersViewWpf extends ViewWpf {
 			}
 		}
 		$filterName = $this->getFilterSetting($filter, 'name', '');
-		$isSlug = $this->getFilterSetting($filter, 'is_slugs', false) || ( !$this->getFilterSetting($filter, 'is_ids', false) && ( 'product_tag' == $filterName || 'product_brand' == $filterName || ( strpos($filterName, 'filter_') === 0 && $this->getFilterSetting($filter, 'id', '') == 'wpfAttribute' ) ) );
+		$isSlug     = $this->getFilterSetting($filter, 'is_slugs', false) || ( !$this->getFilterSetting($filter, 'is_ids', false) && ( 'product_tag' == $filterName || 'product_brand' == $filterName || ( strpos($filterName, 'filter_') >= 0 && $this->getFilterSetting($filter, 'id', '') == 'wpfAttribute' ) ) );
 
 		$iconCollapsible = '<span class="wpfCollapsible">' . DispatcherWpf::applyFilters('getIconHtml', '+', 'categories_icon', $settings) . '</span>';
-		$collapseLevel = $this->getFilterSetting($filter['settings'], 'f_collapse_level', false);
+		$collapseLevel   = $this->getFilterSetting($filter['settings'], 'f_collapse_level', false);
 
 		foreach ($filterItemList as $filterItem) {
 			if ( !empty($excludeIds) && in_array($filterItem->term_id, $excludeIds) ) {
@@ -2642,9 +2775,15 @@ class WoofiltersViewWpf extends ViewWpf {
 			if (!isset($filterItem->parent)) {
 				$filterItem->parent = 0;
 			}
-			$termId = isset($filterItem->term_id) ? $filterItem->term_id : '';
-			$style  = '';
-			$displayName = $filterItem->name;
+			$termId      = isset($filterItem->term_id) ? $filterItem->term_id : '';
+			$style       = '';
+			$displayName = DispatcherWpf::applyFilters('getItemDisplayName', empty($filterItem->name_label) ? $filterItem->name : $filterItem->name_label, $filterItem);
+
+			$addAttrs = $menuMode ? ' data-link="' . get_term_link($termId, 'product_cat') . '"' : '';
+
+			$hasChildren = ! empty( $filterItem->children );
+
+			$isChild = 0 != $filterItem->parent;
 
 			if ( 'dropdown' === $type || 'mul_dropdown' === $type ) {
 
@@ -2655,7 +2794,7 @@ class WoofiltersViewWpf extends ViewWpf {
 
 				if ( is_array($showedTerms) && ( empty($showedTerms) || !in_array($filterItem->term_id, $showedTerms) ) ) {
 					$style = ' display:none;';
-				} else {
+				} elseif ( ! $hideParent || ( $isChild && ( ! $hideAllParent || ! $hasChildren ) ) ) {
 					self::$leer = false;
 				}
 
@@ -2664,12 +2803,11 @@ class WoofiltersViewWpf extends ViewWpf {
 
 				$count = isset($filterItem->count) ? $filterItem->count : '';
 				if (!$allProductsFiltering) {
-					//$count = isset($countsTerms[$termId]) ? $countsTerms[$termId] : ( false === $showedTerms ? 0 : $count );
 					$count = isset($countsTerms[$termId]) ? $countsTerms[$termId] : 0;
 				}
 
 				$countHtml = $showCount ? '<span class="wpfCount">(' . $count . ')</span>' : '';
-				if ( ( empty($filterItem->children) && 0 != $filterItem->parent ) || !$hideParent || 0 != $filterItem->parent ) {
+				if ( ! $hideParent || ( $isChild && ( ! $hideAllParent || ! $hasChildren ) ) ) {
 					$img = '';
 					if ($showImage) {
 						$metaSlug     = $this->getTaxonomyOptionality($filterItem->taxonomy, 'thumbnail_id');
@@ -2687,29 +2825,32 @@ class WoofiltersViewWpf extends ViewWpf {
 						'" data-term-id="' . $termId .
 						'" data-slug="' . $slug .
 						'" ' . $selected .
-						' data-img="' . $img .
-						'">' . $pre . $displayName . ' ' . $countHtml . '</option>';
+						' data-img="' . $img . 
+						'"' . $addAttrs . '>' . $pre . $displayName . ' ' . $countHtml . '</option>';
 				}
-				if (!empty($filterItem->children)) {
-					$tmpPre = $isHierarchical ? $pre . '&nbsp;&nbsp;&nbsp;' : $pre;
+				if ( $hasChildren ) {
+					$tmpPre = ( $isHierarchical && ! $hideAllParent ) ? $pre . '&nbsp;&nbsp;&nbsp;' : $pre;
 					$html  .= $this->generateTaxonomyOptionsHtml($filterItem->children, $selectedElem, $filter, false, $tmpPre, false, $includeIds, $showedTerms, $countsTerms);
 				}
 			} else {
+
 				if ( is_array($showedTerms) && ( empty($showedTerms) || !in_array($filterItem->term_id, $showedTerms) ) ) {
 					$style .= 'display:none;';
-				} else {
+				} elseif ( ! $hideParent || ( $isChild && ( ! $hideAllParent || ! $hasChildren ) ) ) {
 					self::$leer = false;
 				}
-				$hasChildren = !empty($filterItem->children);
 
-				$tagWrapper = ( isset( $options['content_accessibility'] ) && '1' === $options['content_accessibility']['value'] ) ? 'div' : 'label';
+				$tagWrapper = ( 'text' !== $type && isset( $options['content_accessibility'] ) && '1' === $options['content_accessibility']['value'] ) ? 'div' : 'label';
 
-				if ( ( empty($filterItem->children) && 0 != $filterItem->parent ) || !$hideParent || 0 != $filterItem->parent ) {
+				if ( ! $hideParent || ( $isChild && ( ! $hideAllParent || ! $hasChildren ) ) ) {
 
 					if (!empty($style)) {
 						$this->setFilterCss('#' . self::$blockId . ' li[data-term-id="' . $filterItem->term_id . '"] {' . $style . '}');
 					}
-					$html .= '<li data-term-id="' . $filterItem->term_id . '" data-parent="' . $filterItem->parent . '" data-term-slug="' . urldecode($filterItem->slug) . '">';
+
+					$hidePageCategoryClass = ( $filterItem->term_id === $currentCategoryId ) ? ' class="hidePageCategory"' : '';
+
+					$html .= '<li data-term-id="' . $filterItem->term_id . '" data-parent="' . $filterItem->parent . '" data-term-slug="' . urldecode($filterItem->slug) . '"' . $addAttrs . $hidePageCategoryClass . '>';
 					$html .= "<{$tagWrapper}" . ' class="wpfLiLabel">';
 
 					$checked = '';
@@ -2741,7 +2882,6 @@ class WoofiltersViewWpf extends ViewWpf {
 					if ($showCount) {
 						$count = isset($filterItem->count) ? $filterItem->count : '';
 						if (!$allProductsFiltering) {
-							//$count = isset($countsTerms[$termId]) ? $countsTerms[$termId] : ( false === $showedTerms ? 0 : $count );
 							$count = isset($countsTerms[$termId]) ? $countsTerms[$termId] : 0;
 						}
 
@@ -2749,28 +2889,28 @@ class WoofiltersViewWpf extends ViewWpf {
 					}
 					$html .= '</span>';
 
-					if ( ( !$collapseLevel || $itemLevel>=$collapseLevel ) && !empty($isCollapsible) && $hasChildren && $isHierarchical) {
+					if ( ( ! $collapseLevel || $itemLevel >= $collapseLevel ) && ! empty( $isCollapsible ) && $hasChildren && $isHierarchical ) {
 						$html .= $iconCollapsible;
 					}
 
 					$html .= "</{$tagWrapper}>";
 				}
 				if ($hasChildren) {
-					$tmpPre = $isHierarchical ? $pre . '&nbsp;&nbsp;&nbsp;' : $pre;
+					$tmpPre = ( $isHierarchical && ! $hideAllParent ) ? $pre . '&nbsp;&nbsp;&nbsp;' : $pre;
 					if ( $isHierarchical && !$hideParent ) {
-						$html .= '<ul' . ( ( ( $collapseLevel && $itemLevel<$collapseLevel ) || empty($isCollapsible) ) ? '' : ' class="wpfHidden"' ) . '>';
+						$html .= '<ul' . ( ( ( $collapseLevel && $itemLevel < $collapseLevel ) || empty( $isCollapsible ) || $hideAllParent ) ? '' : ' class="wpfHidden"' ) . '>';
 					} elseif ( $isHierarchical && $hideParent && 0 != $filterItem->parent ) {
-						$html .= '<ul class="wpfHideParent' . ( empty($isCollapsible) ? '' : ' wpfHidden' ) . '">';
+						$html .= '<ul class="wpfHideParent' . ( $hideAllParent ? ' wpfHideAllParent' : ( empty( $isCollapsible ) ? '' : ' wpfHidden' ) ) . '">';
 					}
 					$childrenLevel = $itemLevel+1;
-					$html .= $this->generateTaxonomyOptionsHtml($filterItem->children, $selectedElem, $filter, $excludeIds, $tmpPre, false, $includeIds, $showedTerms, $countsTerms, $childrenLevel);
+					$html         .= $this->generateTaxonomyOptionsHtml($filterItem->children, $selectedElem, $filter, $excludeIds, $tmpPre, false, $includeIds, $showedTerms, $countsTerms, $childrenLevel);
 					if ( $isHierarchical && !$hideParent ) {
 						$html .= '</ul>';
 					} elseif ( $isHierarchical && $hideParent && 0 != $filterItem->parent ) {
 						$html .= '</ul>';
 					}
 				}
-				if ( ( empty($filterItem->children) && 0 != $filterItem->parent ) || !$hideParent || 0 != $filterItem->parent ) {
+				if ( ! $hideParent || ( $isChild && ( ! $hideAllParent || ! $hasChildren ) ) ) {
 					$html .= '</li>';
 				}
 			}
@@ -2780,12 +2920,12 @@ class WoofiltersViewWpf extends ViewWpf {
 	}
 
 	private function generatePriceRangeOptionsHtml( $filter, $ranges, $layout ) {
-		$html  = '';
-		$isPro = FrameWpf::_()->isPro();
+		$html    = '';
+		$isPro   = FrameWpf::_()->isPro();
 		$options = FrameWpf::_()->getModule( 'options' )->getModel( 'options' )->getAll();
 
-		$minValue  = ReqWpf::getVar('min_price');
-		$maxValue  = ReqWpf::getVar('max_price');
+		$minValue  = ReqWpf::getVar('wpf_min_price');
+		$maxValue  = ReqWpf::getVar('wpf_max_price');
 		$urlRange  = $minValue . ',' . $maxValue;
 		$type      = $filter['settings']['f_frontend_type'];
 		$underOver = $isPro && $this->getFilterSetting($filter['settings'], 'f_under_over', false);
@@ -2841,11 +2981,11 @@ class WoofiltersViewWpf extends ViewWpf {
 					$wc_price = $range;
 				}
 
-				$priceRange = ( 'i' === $wc_price[0] ? $underText . wc_price($wc_price[1] + 0.01) : ( 'i' === $wc_price[1] ? $overText . wc_price( $wc_price[0] - 0.01 ) : wc_price( $wc_price[0] ) . ' - ' . wc_price( $wc_price[1] ) ) );
+				$priceRange      = ( 'i' === $wc_price[0] ? $underText . wc_price($wc_price[1] + 0.01) : ( 'i' === $wc_price[1] ? $overText . wc_price( $wc_price[0] - 0.01 ) : wc_price( $wc_price[0] ) . ' - ' . wc_price( $wc_price[1] ) ) );
 				$priceRangeLabel = ( 'i' === $wc_price[0] ? $wc_price[1] + 0.01 : ( 'i' === $wc_price[1] ? $wc_price[0] - 0.01 : $wc_price[0] . ' - ' . $wc_price[1] ) );
-				$dataRange  = ( 'i' === $range[0] ? '' : $module->getCurrencyPrice($range[0]) ) . ',' . ( 'i' === $range[1] ? '' : $module->getCurrencyPrice($range[1]) );
-				$selected   = ( $dataRange === $urlRange );
-
+				$dataRange       = ( 'i' === $range[0] ? '' : $module->getCurrencyPrice($range[0]) ) . ',' . ( 'i' === $range[1] ? '' : $module->getCurrencyPrice($range[1]) );
+				$selected        = ( $dataRange === $urlRange );
+				
 				if ($isList) {
 					$html   .= '<li data-range="' . $dataRange . '"><' . $tagWrapper . ' class="wpfLiLabel">';
 					$checkId = 'wpfPriceRangeCheckbox' . rand(1, 99999);
@@ -2871,7 +3011,7 @@ class WoofiltersViewWpf extends ViewWpf {
 				$html      .= '<li data-range="' . ( $selected ? $urlRange : '' ) . '"><' . $tagWrapper . ' class="wpfLiLabel">';
 				$html      .= '<span class="wpfCheckbox wpfPriceCheckboxCustom"><input type="checkbox" id="' . $checkId . '"' . ( $selected ? ' checked' : '' ) . '><label aria-label="' . esc_attr( $customText ) . '" for="' . $checkId . '"></label></span>';
 				$html      .= '<span class="wpfDisplay"><span class="wpfValue">' . $customText . '</span></span>';
-				$html      .= '<span class="wpfPriceRangeCustom"><input class="passiveFilter" type="text" name="wpf_custom_min" value="' . ( $selected ? ReqWpf::getVar('min_price') : '' ) . '"> - <input class="passiveFilter" type="text" name="wpf_custom_max"  value="' . ( $selected ? ReqWpf::getVar('max_price') : '' ) . '"><i class="fa fa-chevron-right"></i></span>';
+				$html      .= '<span class="wpfPriceRangeCustom"><input class="passiveFilter" type="text" name="wpf_custom_min" value="' . ( $selected ? ReqWpf::getVar('wpf_min_price') : '' ) . '"> - <input class="passiveFilter" type="text" name="wpf_custom_max"  value="' . ( $selected ? ReqWpf::getVar('wpf_max_price') : '' ) . '"><i class="fa fa-chevron-right"></i></span>';
 				$html      .= '</' . $tagWrapper . '></li>';
 			}
 		} else {
@@ -2945,10 +3085,10 @@ class WoofiltersViewWpf extends ViewWpf {
 		if (empty($_SERVER['HTTP_HOST'])) {
 			return '';
 		}
-		if (isset($_SERVER['HTTPS']) &&
-			( ( 'on' == $_SERVER['HTTPS'] ) || ( 1 == $_SERVER['HTTPS'] ) ) ||
-			isset($_SERVER['HTTP_X_FORWARDED_PROTO']) &&
-			( 'https' == $_SERVER['HTTP_X_FORWARDED_PROTO'] ) ) {
+		if ( ( isset($_SERVER['HTTPS']) &&
+			( ( 'on' == $_SERVER['HTTPS'] ) || ( 1 == $_SERVER['HTTPS'] ) ) ) ||
+			( isset($_SERVER['HTTP_X_FORWARDED_PROTO']) &&
+			( 'https' == $_SERVER['HTTP_X_FORWARDED_PROTO'] ) ) ) {
 			$protocol = 'https://';
 		} else {
 			$protocol = 'http://';
@@ -2960,7 +3100,7 @@ class WoofiltersViewWpf extends ViewWpf {
 	protected function getCatsByGetVar( $getVars, $slugs = true) {
 		$cats = array();
 		foreach ($getVars as $getVar => $items) {
-			if (strpos($getVar, 'filter_cat') !== false) {
+			if (strpos($getVar, 'wpf_filter_cat') !== false) {
 				$ids = explode('|', $items);
 				if (count($ids) <= 1) {
 					$ids = explode(',', $items);
@@ -3070,6 +3210,7 @@ class WoofiltersViewWpf extends ViewWpf {
 	 */
 	public function findTaxonomyIncludeChildrenStatus( $isHideChild, $isExtendParentFiltering, $type ) {
 		$typeWIthotHierarchyList = array(
+			'mul_dropdown',
 			'multi',
 			'buttons',
 			'text',
@@ -3111,7 +3252,7 @@ class WoofiltersViewWpf extends ViewWpf {
 	}
 
 	public function getChildrenOfIncludedCategories( $taxonomy, $categoryIds ) {
-		remove_all_filters('get_terms');
+		//remove_all_filters('get_terms');
 		$output = array();
 		foreach ($categoryIds as $categoryId) {
 			/*$args  = array(
@@ -3135,7 +3276,7 @@ class WoofiltersViewWpf extends ViewWpf {
 	 */
 	public function getPaginationBase() {
 		$paginationBase = array();
-		$isShortcode = false;
+		$isShortcode    = false;
 
 		global $post;
 		if (!empty($post->post_content)) {
@@ -3176,12 +3317,12 @@ class WoofiltersViewWpf extends ViewWpf {
 			}
 			// pagination in a query url structure like &paged=999999999
 		} else {
-			$queryUrl = parse_url($base, PHP_URL_QUERY);
+			$queryUrl     = parse_url($base, PHP_URL_QUERY);
 			$queryUrlList = explode('&', $queryUrl);
 
 			foreach ($queryUrlList as $query) {
 				if (strpos($query, '999999999') !== false) {
-					 $queryDelimiter = explode('=', $query);
+					 $queryDelimiter         = explode('=', $query);
 					 $paginationBase['base'] = $queryDelimiter[0];
 					 $paginationBase['type'] = 'query';
 				}
@@ -3209,8 +3350,8 @@ class WoofiltersViewWpf extends ViewWpf {
 	 * @return void
 	 */
 	public function setCommonFitlerDataAttr( $filter, $filterName, $displayType, $filterSlug = '') {
-		$filerList = FrameWpf::_()->getModule('woofilters')->getModel('woofilters')->getAllFilters();
-		$filterSlug = $filterSlug ? $filterSlug : $filerList[$filter['id']]['slug'];
+		$filerList         = FrameWpf::_()->getModule('woofilters')->getModel('woofilters')->getAllFilters();
+		$filterSlug        = $filterSlug ? $filterSlug : $filerList[$filter['id']]['slug'];
 		$filterContentType = $filerList[$filter['id']]['content_type'];
 
 		return
@@ -3218,7 +3359,8 @@ class WoofiltersViewWpf extends ViewWpf {
 			' data-get-attribute="' . $filterName . '"' .
 			( $displayType ? ' data-display-type="' . $displayType . '"'  : '' ) .
 			( $filterContentType ? ' data-content-type="' . $filterContentType . '"'  : '' ) .
-			( $filterSlug ? ' data-slug="' . $filterSlug . '"' : '' );
+			( $filterSlug ? ' data-slug="' . $filterSlug . '"' : '' ) .
+			( empty($filter['uniqId']) ? '' : ' data-uniq-id="' . $filter['uniqId'] . '"' ) ;
 	}
 
 	public function getFilterUrlData( $filterName, $defFilterName = '' ) {
@@ -3243,7 +3385,7 @@ class WoofiltersViewWpf extends ViewWpf {
 		$singleSelect   = ( $this->getFilterSetting( $settings, 'f_single_select', false ) ) ? 'data-single-select' : '';
 		$hideCheckboxes = ( $this->getFilterSetting( $settings, 'f_hide_checkboxes', false ) ) ? 'data-hide-checkboxes' : '';
 
-		return '<select multiple data-placeholder="' . esc_attr( $this->getFilterSetting( $settings, 'f_dropdown_first_option_text', esc_attr__( 'Select all', 'woo-product-filter' ) ) ) . '"
+		return '<select class="needsclick" multiple data-placeholder="' . esc_attr__( $this->getFilterSetting( $settings, 'f_dropdown_first_option_text', 'Select all' ), 'woo-product-filter' ) . '"
 				data-search="' . esc_attr( json_encode( $search, JSON_UNESCAPED_UNICODE ) ) . '" ' . $singleSelect . ' ' . $hideCheckboxes . '>' . $htmlOpt . '</select>';
 	}
 }

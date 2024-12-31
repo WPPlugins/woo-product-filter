@@ -92,6 +92,9 @@
     font-size: 2.2em;
     margin-bottom: 5px;
 }
+.woobewoo-navigation .woobewoo-tab-gopro a, .woobewoo-navigation .woobewoo-tab-gopro i {
+	color: green !important;
+}
 .woobewoo-navigation ul li.woobewoo-pro {
     background-color: #e74c3c;
 }
@@ -303,7 +306,7 @@ ul.woobewoo-bar-controls > li.separator {
     background: #f8fafb;
     padding: 10px 20px 0 20px;
     position: relative;
-    min-height: 320px;
+    min-height: 500px;
 }
 .woobewoo-item p {
     padding: 0;
@@ -464,6 +467,7 @@ ul.woobewoo-bar-controls > li.separator {
 	background-color: #b0bec5 !important;
     text-shadow: none !important;
     cursor: pointer !important;
+    pointer-events: auto !important;
 }
 .button.button-small.wp-picker-default {
 	margin: 10px 0 0 10px;
@@ -642,6 +646,7 @@ select.woobewoo-flat-input option {
     cursor: pointer;
     text-indent: -9999px;
     width: 30px;
+	min-width: 30px;
     height: 16px;
     background: #b0bec5;
     display: block;
@@ -1148,4 +1153,7 @@ a.search-choice-close {
 	.pl-sm-0 {
 		padding-left: 0!important;
 	}
+}
+.s-notify i {
+	margin: 0 5px;
 }

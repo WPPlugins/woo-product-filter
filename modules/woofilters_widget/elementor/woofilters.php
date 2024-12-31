@@ -7,6 +7,7 @@ class Woofilters_ElementorWidgetWpf extends Widget_Base {
 	
 	public static $adPath = '';
 	public static $labelPro = '';
+	public static $scriptsLoaded = false;
 	
 	public function __construct ( $data = array(), $args = null ) {
 		parent::__construct($data, $args);
@@ -15,55 +16,78 @@ class Woofilters_ElementorWidgetWpf extends Widget_Base {
 		if (!$isWooCommercePluginActivated) {
 			return;
 		}
+
+		if (static::$scriptsLoaded) {
+			return;
+		}
 		
+		if ( !is_admin() && !( \Elementor\Plugin::$instance->preview->is_preview_mode() ) ) {
+			return;
+		}
+
 		$isPro = FrameWpf::_()->isPro();
 		$modPath = FrameWpf::_()->getModule('woofilters')->getModPath();
-		if (is_admin()) {
-			FrameWpf::_()->getModule('templates')->loadCoreJs();
-			FrameWpf::_()->getModule('templates')->loadAdminCoreJs();
-			wp_enqueue_style( 'wp-color-picker' );
+		$tempPath = FrameWpf::_()->getModule('templates')->getModPath();
 
-			FrameWpf::_()->getModule('templates')->loadCoreCss();
-			FrameWpf::_()->getModule('templates')->loadChosenSelects();
-			FrameWpf::_()->addScript('notify-js', WPF_JS_PATH . 'notify.js', array(), false, true);
-			FrameWpf::_()->addScript('chosen.order.jquery.min.js', $modPath . 'js/chosen.order.jquery.min.js');
-			FrameWpf::_()->addJSVar('wp-color-picker', 'wpColorPickerL10n', array());
-			FrameWpf::_()->addScript('admin.filters', $modPath . 'js/admin.woofilters.js', array('wp-color-picker'));
-			FrameWpf::_()->addScript('admin.wp.colorpicker.alhpa.js', WPF_JS_PATH . 'admin.wp.colorpicker.alpha.js', array('wp-color-picker'));
-			FrameWpf::_()->addScript('adminOptionsWpf', WPF_JS_PATH . 'admin.options.js', array(), false, true);
+		wp_register_script('commonWpf', WPF_JS_PATH . 'common.js', array('jquery'), WPF_VERSION);
+		wp_register_script('coreWpf', WPF_JS_PATH . 'core.js', array('jquery'), WPF_VERSION);
 
-			FrameWpf::_()->addStyle('admin.filters', $modPath . 'css/admin.woofilters.css');
+		wp_register_script('tooltipster', $tempPath . 'lib/tooltipster/jquery.tooltipster.min.js', false, WPF_VERSION);
+		wp_register_style('tooltipster', $tempPath . 'lib/tooltipster/tooltipster.css', false, WPF_VERSION);
+
+		//addCommonAssets
+		$options = FrameWpf::_()->getModule( 'options' )->getModel( 'options' )->getAll();
+		wp_register_style('frontend.filters', $modPath . 'css/frontend.woofilters.css', false, WPF_VERSION);
+		wp_register_script('frontend.filters', $modPath . 'js/frontend.woofilters.js', false, WPF_VERSION);
+		if ( \Elementor\Plugin::$instance->preview->is_preview_mode() ) {
+			$code = 'var isElementorPreview=1;';
+			wp_add_inline_script('frontend.filters', $code, 'before');
+		}
+
+		if ( isset( $options['content_accessibility'] ) && '1' === $options['content_accessibility']['value'] ) {
+			wp_register_style('frontend.filters.accessibility', $modPath . 'css/frontend.woofilters.accessibility.css', false, WPF_VERSION);
+		}
+
+		wp_register_style('frontend.multiselect', $modPath . 'css/frontend.multiselect.css', false, WPF_VERSION);
+		wp_register_script('frontend.multiselect', $modPath . 'js/frontend.multiselect.js', false, WPF_VERSION);
+		$selectedTitle = esc_attr__(( isset($options['selected_title']['value']) && ''!==$options['selected_title']['value'] ) ? $options['selected_title']['value'] : 'selected', 'woo-product-filter');
+		wp_add_inline_script( 'frontend.multiselect', "var wpfMultySelectedTraslate = '{$selectedTitle}';", 'before' );
+		
+		//loadJqueryUi
+		wp_register_style('jquery-ui', WPF_CSS_PATH . 'jquery-ui.min.css', false, WPF_VERSION);
+		wp_register_style('jquery-ui.structure', WPF_CSS_PATH . 'jquery-ui.structure.min.css', false, WPF_VERSION);
+		wp_register_style('jquery-ui.theme', WPF_CSS_PATH . 'jquery-ui.theme.min.css', false, WPF_VERSION);
+		wp_register_style('jquery-slider', WPF_CSS_PATH . 'jquery-slider.css', false, WPF_VERSION);
+		wp_register_script('jquery-ui-slider', '', false, WPF_VERSION);
 			
-			FrameWpf::_()->getModule('woofilters')->getView()->addCommonAssets($modPath);
-			FrameWpf::_()->getModule('woofilters')->getView()->addPluginCustomStyles($modPath, true);
-			
-			FrameWpf::_()->addScript('jquery.slider.js.jshashtable', $modPath . 'js/jquery_slider/jshashtable-2.1_src.js');
-			FrameWpf::_()->addScript('jquery.slider.js.numberformatter', $modPath . 'js/jquery_slider/jquery.numberformatter-1.2.3.js');
-			FrameWpf::_()->addScript('jquery.slider.js.dependClass', $modPath . 'js/jquery_slider/jquery.dependClass-0.1.js');
-			FrameWpf::_()->addScript('jquery.slider.js.draggable', $modPath . 'js/jquery_slider/draggable-0.1.js');
-			FrameWpf::_()->addScript('jquery.slider.js', $modPath . 'js/jquery_slider/jquery.slider.js');
-			FrameWpf::_()->addStyle('jquery.slider.css', $modPath . 'css/jquery.slider.min.css');
-			
-			if ( $isPro ) {
-				FrameWpf::_()->getModule('woofilterpro')->addScriptsContent(true, array());
-			}
-			
-			FrameWpf::_()->addStyle('admin.woofilters.elementor', FrameWpf::_()->getModule('woofilters_widget')->getModPath() . 'css/admin.woofilters.elementor.css');
-			FrameWpf::_()->addScript('admin.woofilters.elementor', FrameWpf::_()->getModule('woofilters_widget')->getModPath() . 'js/admin.woofilters.elementor.js', array('admin.filters'), false, true);
-			
-			if ( \Elementor\Plugin::$instance->editor->is_edit_mode() ) {
-				FrameWpf::_()->addJSVar('admin.filters', 'isElementorEditMode', '1');
-			}
-			FrameWpf::_()->addJSVar('admin.filters', 'url', admin_url('admin-ajax.php'));
-			list( $filtersOpts, $filtersSettings ) = $this->getFiltersSettings();
-			FrameWpf::_()->addJSVar('admin.filters', 'filtersSettings', $filtersSettings);
-			FrameWpf::_()->addJSVar('admin.filters', 'wpfNonce', wp_create_nonce('wpf-save-nonce'));
+		//addPluginCustomStyles
+		$params = ReqWpf::get( 'get' );
+		if ( !is_admin() || ( isset($params['page']) && 'wpf-filters' === $params['page'] ) ) {
+			wp_register_style('custom.filters', $modPath . 'css/custom.woofilters.css', false, WPF_VERSION);
+		}
+
+		//addScriptsContent
+		if ( $isPro ) {
+			$modPathPRO = FrameWpf::_()->getModule('woofilterpro')->getModPath();		
+			wp_register_script('frontend.filters.pro', $modPathPRO . 'js/frontend.woofilters.pro.js', array('frontend.filters'), WPF_VERSION, true);
+			wp_localize_script('frontend.filters.pro', 'wpfTraslate', array(
+				'ShowMore'  => __( 'Show More', 'woo-product-filter' ),
+				'ShowFewer' => __( 'Show Fewer', 'woo-product-filter' ),
+			));
+			wp_register_style('frontend.filters.pro', $modPathPRO . 'css/frontend.woofilters.pro.css', false, WPF_VERSION);
+			wp_register_style('custom.filters.pro', $modPathPRO . 'css/custom.woofilters.pro.css', false, WPF_VERSION);
+			wp_register_script('jquery-ui-autocomplete', '', false, WPF_VERSION);
+			wp_register_style('jquery-ui-autocomplete', $modPathPRO . 'css/jquery-ui-autocomplete.css', false, WPF_VERSION);
+			wp_register_script('ion.slider', $modPathPRO . 'js/ion.rangeSlider.min.js', false, WPF_VERSION);
+			wp_register_style('ion.slider', $modPathPRO . 'css/ion.rangeSlider.css', false, WPF_VERSION);
+		
 		}
 		
 		if (!$isPro) {
 			static::$adPath = FrameWpf::_()->getModule('woofilters')->getModPath() . 'img/ad/';
 			static::$labelPro = ' Pro';
 		}
+		static::$scriptsLoaded = true;	
 	}
 	
 	protected function getFiltersSettings() {
@@ -78,6 +102,15 @@ class Woofilters_ElementorWidgetWpf extends Widget_Base {
 		}
 		
 		return array( $filtersOpts, $filtersSettings );
+	}
+
+	public function get_script_depends() {
+		return array('commonWpf', 'coreWpf', 'jquery-ui-slider', 'tooltipster', 'frontend.filters', 'frontend.multiselect', 'frontend.filters.pro', 'jquery-ui-autocomplete', 'ion.slider');
+	}
+
+	public function get_style_depends() {
+		return array('frontend.filters', 'tooltipster', 'frontend.filters.accessibility', 'frontend.multiselect', 'frontend.filters.pro',
+			 'jquery-ui', 'jquery-ui.structure', 'jquery-ui.theme', 'jquery-slider', 'custom.filters', 'custom.filters.pro', 'jquery-ui-autocomplete', 'ion.slider');
 	}
 	
 	public function get_name() {
@@ -100,15 +133,11 @@ class Woofilters_ElementorWidgetWpf extends Widget_Base {
 		return array( 'general', 'woocommerce-elements' );
 	}
 	
-	public function get_script_depends() {
-		return array();
-	}
-	
 	public function is_reload_preview_required() {
 		return true;
 	}
 	
-	protected function _register_controls() {
+	protected function register_controls() {
 		if (!is_admin()) {
 			return false;
 		}
@@ -118,6 +147,7 @@ class Woofilters_ElementorWidgetWpf extends Widget_Base {
 			'section_content',
 			array(
 				'label' => __( 'Select Woofilter', 'woo-product-filter' ),
+				'tab' => Controls_Manager::TAB_CONTENT,
 			)
 		);
 		
@@ -181,7 +211,7 @@ class Woofilters_ElementorWidgetWpf extends Widget_Base {
 		echo $shortcode ? do_shortcode( '[wpf-filters id="' . $shortcode . '"]' ) : '';
 	}
 	
-	protected function _content_template() {}
+	protected function content_template() {}
 	
 	public function addWooFilterContentTabControls() {
 		$this->start_controls_section(

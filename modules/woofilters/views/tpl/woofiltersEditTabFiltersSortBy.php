@@ -24,7 +24,7 @@
 <div class="row-settings-block">
 	<div class="settings-block-label settings-w100 col-xs-4 col-sm-3">
 		<?php esc_html_e('Sort options', 'woo-product-filter'); ?>
-		<i class="fa fa-question woobewoo-tooltip no-tooltip" title="<?php echo esc_attr(__('Select the sorting options available for site users (min two options).', 'woo-product-filter') . ' <a href="https://woobewoo.com/documentation/sort-by/" target="_blank">' . __('Learn More', 'woo-product-filter') . '</a>.'); ?>"></i>
+		<i class="fa fa-question woobewoo-tooltip no-tooltip"  title="<?php echo esc_attr(__('Select the sorting options available for site users (min two options).', 'woo-product-filter') . ' <a href="' . esc_url('https://' . WPF_WP_PLUGIN_URL . '/documentation/sort-by/') . '" class="wupsales-wc-hidden" target="_blank">' . __('Learn More', 'woo-product-filter') . '</a>'); ?>"></i>
 	</div>
 	<div class="sub-block-values settings-w100 col-xs-8 col-sm-9" id="wpfContainerSortBy">
 		<?php
@@ -34,7 +34,14 @@
 			<?php
 			$options = array();
 			$strMove = '';
-			foreach ($this->getModel('woofilters')->getSortByFilterLabels(json_decode($this->settings['settings']['filters']['order'])) as $key => $value) {
+
+			if (isset($this->settings['settings']['filters']['order'])) {
+				$labels = $this->getModel('woofilters')->getSortByFilterLabels(json_decode($this->settings['settings']['filters']['order']));
+			} else {
+				$labels = array();
+			}
+
+			foreach ($labels as $key => $value) {
 				$strMove = '<div class="wpfMoveWrap' . $classMobile . '"><a href="#" class="wpfMove wpfMoveUp js-wpfMove"><i class="fa fa-chevron-up"></i></a><a href="#" class="wpfMove wpfMoveDown js-wpfMove"><i class="fa fa-chevron-down"></i></a></div>';
 				$options[] = array(
 					'id' => 'f_sortby_' . $key,

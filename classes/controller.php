@@ -55,7 +55,9 @@ abstract class ControllerWpf {
 		}
 		$parentModule = FrameWpf::_()->getModule( $this->getCode() );
 		$className = '';
-		if (importWpf($parentModule->getModDir() . 'models' . DS . $name . '.php')) {
+		if (file_exists($parentModule->getModDir() . 'models' . DS . $name . '.php')) {
+			require $parentModule->getModDir() . 'models' . DS . $name . '.php';
+		//if (importWpf($parentModule->getModDir() . 'models' . DS . $name . '.php')) {
 			$className = toeGetClassNameWpf($name . 'Model');
 		}
 		
@@ -72,8 +74,9 @@ abstract class ControllerWpf {
 		}
 		$parentModule = FrameWpf::_()->getModule( $this->getCode() );
 		$className = '';
-		
-		if (importWpf($parentModule->getModDir() . 'views' . DS . $name . '.php')) {
+		if (file_exists($parentModule->getModDir() . 'views' . DS . $name . '.php')) {
+			require $parentModule->getModDir() . 'views' . DS . $name . '.php';
+			//if (importWpf($parentModule->getModDir() . 'views' . DS . $name . '.php')) {
 			$className = toeGetClassNameWpf($name . 'View');
 		}
 		
@@ -133,6 +136,10 @@ abstract class ControllerWpf {
 	 * Common method for list table data
 	 */
 	public function getListForTbl() {
+		check_ajax_referer('wpf-save-nonce', 'wpfNonce');
+		if (!current_user_can('manage_options')) {
+			wp_die();
+		}
 		$res = new ResponseWpf();
 		$res->ignoreShellData();
 		$model = $this->getModel();
@@ -140,7 +147,7 @@ abstract class ControllerWpf {
 		$page = (int) ReqWpf::getVar('page');
 		$rowsLimit = (int) ReqWpf::getVar('rows');
 		$orderBy = ReqWpf::getVar('sidx');
-		$sortOrder = ReqWpf::getVar('sord');
+		$sortOrder = ReqWpf::getVar('sord') == 'asc' ? 'asc' : 'desc';
 
 		// Our custom search
 		$search = ReqWpf::getVar('search');
@@ -163,8 +170,8 @@ abstract class ControllerWpf {
 		// jqGrid search
 		$isSearch = ReqWpf::getVar('_search');
 		if ($isSearch) {
-			$searchField = trim(ReqWpf::getVar('searchField'));
-			$searchString = trim(ReqWpf::getVar('searchString'));
+			$searchField = trim(ReqWpf::getVar('searchField', 'all', ''));
+			$searchString = trim(ReqWpf::getVar('searchString', 'all', ''));
 			if (!empty($searchField) && !empty($searchString)) {
 				// For some cases - we will need to modify search keys and/or values before put it to the model
 				$model->addWhere(array(
@@ -188,7 +195,11 @@ abstract class ControllerWpf {
 		if ($limitStart < 0) {
 			$limitStart = 0;
 		}
-		
+		$tbl = FrameWpf::_()->getTable( $model->getTbl() );
+		if (is_null($tbl) || !$tbl->haveField($orderBy)) {
+			$orderBy = 'id';
+		}
+
 		$data = $model
 			->setLimit($limitStart . ', ' . $rowsLimit)
 			->setOrderBy( $this->_prepareSortOrder($orderBy) )

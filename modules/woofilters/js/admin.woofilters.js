@@ -9,7 +9,7 @@
 	function AdminPage() {
 		this.$obj = this;
 		this.$allowMultipleFilters = ['wpfAttribute', 'wpfBrand', 'wpfCustomMeta'];
-		this.$multiSelectFields = ['f_mlist[]', 'f_cglist[][]'];
+		this.$multiSelectFields = ['f_mlist[]', 'f_cglist[][]', 'f_search_by_attributes_list[]', 'f_additional_attributes_list[]'];
 		this.$noOptionsFilters = [''];
 		this.filtersSettings = [];
 		return this.$obj;
@@ -76,9 +76,9 @@
 						});
 
 						var filterBlock = jQuery('.wpfFiltersBlock .wpfFilter[data-filter="wpfPriceRange"]'),
-							preselect = (minValue == 'i' || minValue === false ? '' : 'min_price=' + minValue);
+							preselect = (minValue == 'i' || minValue === false ? '' : 'wpf_min_price=' + minValue);
 						filterBlock.find('input[name="f_range_by_hands_values"]').val(options);
-						if(maxValue != 'i' && maxValue !== false) preselect += (preselect.length ? ';' : '') + 'max_price=' + maxValue;
+						if(maxValue != 'i' && maxValue !== false) preselect += (preselect.length ? ';' : '') + 'wpf_max_price=' + maxValue;
 						filterBlock.find('input[name="f_preselect"]').val(preselect);
 						filterBlock.find('input[name="f_range_by_hands_default"]').val(minValue + ',' + maxValue);
 						$container.empty();
@@ -100,7 +100,7 @@
 		};
 		var $container = jQuery('<div id="wpfSetupPriceRangeByHand"></div>').dialog( options );
 
-		jQuery('body').on('click', '.wpfRangeByHandSetup', function (e) {
+		jQuery('body').off('click', '.wpfRangeByHandSetup').on('click', '.wpfRangeByHandSetup', function (e) {
 			e.preventDefault();
 			var appendTemplate = '',
 				priceRange = jQuery('input[name="f_range_by_hands_values"]').val(),
@@ -141,14 +141,14 @@
 
 		});
 
-		jQuery('body').on('click', '.wpfAddPriceRange', function (e) {
+		jQuery('body').off('click', '.wpfAddPriceRange').on('click', '.wpfAddPriceRange', function (e) {
 			e.preventDefault();
 			var templates = jQuery('.wpfRangeByHandTemplate').clone().html();
 			jQuery(templates).insertBefore('.wpfRangeByHandAddButton');
 			sortablePrice();
 		});
 
-		jQuery('body').on('click', '.wpfRangeByHandRemove', function(e){
+		jQuery('body').off('click', '.wpfRangeByHandRemove').on('click', '.wpfRangeByHandRemove', function(e){
 			e.preventDefault();
 			var _this = jQuery(this);
 			_this.closest('.wpfRangeByHand').remove();
@@ -193,7 +193,7 @@
 
 		$mainTabsContent.filter($currentTab).addClass('active');
 
-		$mainTabs.on('click', function (e) {
+		$mainTabs.off('click').on('click', function (e) {
 			e.preventDefault();
 			var $this = jQuery(this),
 				$curTab = $this.attr('href');
@@ -207,7 +207,7 @@
 			activateSubTab($curTabContent);
 		});
 
-		jQuery('.sub-tab a').on('click', function (e) {
+		jQuery('.sub-tab a').off('click').on('click', function (e) {
 			e.preventDefault();
 			var $this = jQuery(this),
 				$mainTab = $(this).closest('.row-tab');
@@ -233,7 +233,7 @@
 
 		_thisObj.initColorPicker(jQuery('.row-tab:not(#row-tab-filters) .woobewoo-color-result'));
 
-		jQuery('.wpfFiltersTabContents').on('change', '.woobewoo-color-result-text', function() {
+		jQuery('.wpfFiltersTabContents').off('change', '.woobewoo-color-result-text').on('change', '.woobewoo-color-result-text', function() {
 			var $this = jQuery(this),
 				color = $this.val(),
 				$picker = $this.closest('.woobewoo-color-picker');
@@ -241,12 +241,12 @@
 			else $picker.find('.woobewoo-color-result').wpColorPicker('color', $this.val());
 		});
 
-		$form.find('input[name="settings[filter_loader_icon_color]"]').on('color-change', function(e){
+		$form.find('input[name="settings[filter_loader_icon_color]"]').off('color-change').on('color-change', function(e){
 			jQuery('.woobewoo-filter-loader').css({color:jQuery(this).val()});
 		});
 
 
-		jQuery('.chooseLoaderIcon').on('click', function(e){
+		jQuery('.chooseLoaderIcon').off('click').on('click', function(e){
 			e.preventDefault();
 			if(typeof(_thisObj.chooseIconPopup) == 'function') {
 				_thisObj.chooseIconPopup();
@@ -282,7 +282,7 @@
 
 		});
 
-		jQuery('body').on('click', '#buttonDelete', function (e) {
+		jQuery('body').off('click', '#buttonDelete').on('click', '#buttonDelete', function (e) {
 			e.preventDefault();
 			var deleteForm = confirm("Are you sure you want to delete filter?");
 			if (deleteForm) {
@@ -355,19 +355,19 @@
 		});
 		//-- Work with title --//
 
-		jQuery('body').on('focus', '.wpfFilter div > input', function() {
+		jQuery('body').off('focus', '.wpfFilter div > input').on('focus', '.wpfFilter div > input', function() {
 			if( typeof jQuery(this).attr('placeholder') !== 'undefined' && jQuery(this).attr('placeholder').length > 0){
 				jQuery(this).attr('data-placeholder', jQuery(this).attr('placeholder') );
 				jQuery(this).attr('placeholder', '');
 			}
 		});
-		jQuery('body').on('blur', '.wpfFilter div > input', function() {
+		jQuery('body').off('blur', '.wpfFilter div > input').on('blur', '.wpfFilter div > input', function() {
 			jQuery(this).attr('placeholder', jQuery(this).attr('data-placeholder'));
 		});
 
 		var settingsValues = jQuery('.wpfFiltersTabContents');
 
-		settingsValues.on('change wpf-change', 'input[type="checkbox"],select', function () {
+		settingsValues.off('change wpf-change', 'input[type="checkbox"],select').on('change wpf-change', 'input[type="checkbox"],select', function () {
 			var elem = jQuery(this),
 				valueWrapper = elem.closest('.settings-value'),
 				name = elem.attr('name'),
@@ -420,17 +420,21 @@
 				childrens.find('select,input[type="checkbox"]').trigger('wpf-change');
 			}
 		});
-		settingsValues.on('change wpf-change', 'select', function () {
+		settingsValues.off('change wpf-change', 'select').on('change wpf-change', 'select', function () {
 			var elem = jQuery(this),
 				value = elem.val(),
-				hidden = elem.closest('.settings-value').hasClass('wpfHidden'),
+				hidden = elem.closest('.settings-value').hasClass('wpfHidden') || ( elem.closest('.wpfHidden', '.sub-tab-content').length && !elem.closest('.wpfHidden', '.sub-tab-content').is('.wpfOptions')),
 				name = elem.attr('name'),
 				filterBlock = elem.closest('.wpfFilter'),
 				block = filterBlock.length ? filterBlock : settingsValues,
-				subOptions = block.find('.row-settings-block[data-select="' + name + '"], .settings-value[data-select="' + name + '"]');
+				//subOptions = block.find('.row-settings-block[data-select="' + name + '"], .settings-value[data-select="' + name + '"]');
+				subOptions = block.find('[data-select="' + name + '"]');
 			if(subOptions.length) {
 				subOptions.addClass('wpfHidden');
-				if(!hidden) subOptions.filter('[data-select-value*="'+value+'"]').removeClass('wpfHidden');
+				if(!hidden) {
+					subOptions.filter('[data-select-value*="'+value+'"]').removeClass('wpfHidden');
+					subOptions.filter('[data-not-value][data-not-value!="'+value+'"]').removeClass('wpfHidden');
+				}
 			}
 		});
 
@@ -444,6 +448,19 @@
 			let level = /.*?(\d+)]$/.exec(name);
 			if (level !== null && level[1] > 1) {
 				jQuery(this).hide();
+			}
+		});
+		
+		$(document).keydown(function(e) {
+			if (e.keyCode == 65 && e.ctrlKey) {
+				var $multiBlock = $('.wpfFiltersBlock .wpfFilter .wpfOptions:not(.wpfHidden) .wpf-multi-select');
+				if ($multiBlock.length == 1 && $multiBlock.find('.chosen-container-multi').hasClass('chosen-container-active')) {
+					var ctrlAttr = $multiBlock.attr('data-ctrl-a') != '1',
+						$select = $multiBlock.find('select');
+					$select.find('option').prop('selected', ctrlAttr);
+					$select.trigger('chosen:updated');
+					$multiBlock.attr('data-ctrl-a', ctrlAttr ? '1' : '0');
+				}
 			}
 		});
 
@@ -505,9 +522,12 @@
 			jQuery(".chosen-choices").sortable();
 			jQuery('.color-group').trigger('color-group');
 		});
+		if (WPF_DATA.isWCLicense) {
+			jQuery('.wpfProLabel a').attr('href','');
+		}
 
 
-		jQuery("body").on('change', "[name='f_show_inputs']", function (e) {
+		jQuery("body").off('change', "[name='f_show_inputs']").on('change', "[name='f_show_inputs']", function (e) {
 			e.preventDefault();
 			if(jQuery(this).prop('checked')) {
 				if (jQuery("[name='f_skin_type']").val() == 'default') {
@@ -518,17 +538,20 @@
 				jQuery(".f_show_inputs_enabled_position").show();
 				jQuery(".f_show_inputs_enabled_currency").show();
 			} else {
+				var curSlider = jQuery('[name="f_price_show_currency_slider"]');
 				jQuery(".f_show_inputs_enabled_tooltip").hide();
 				jQuery(".f_show_inputs_enabled_position").hide();
 				jQuery(".f_show_inputs_enabled_currency").hide();
-				jQuery("[name='f_currency_position']").val('before');
-				jQuery("[name='f_currency_show_as']").val('symbol');
+				if (curSlider.length == 0 || !curSlider.prop('checked')) {
+					jQuery("[name='f_currency_position']").val('before');
+					jQuery("[name='f_currency_show_as']").val('symbol');
+				}
 				jQuery("[name='f_price_tooltip_show_as']").prop("checked",false);
 				jQuery("[name='f_price_tooltip_show_as']").attr("checked",false);
 			}
 		});
 
-		jQuery("body").on('change', "[name='f_skin_type']", function (e) {
+		jQuery("body").off('change', "[name='f_skin_type']").on('change', "[name='f_skin_type']", function (e) {
 			e.preventDefault();
 			if(jQuery(this).val() == 'default') {
 				if ( jQuery("[name='f_show_inputs']").prop("checked") ) {
@@ -543,25 +566,25 @@
 			}
 		});
 
-		jQuery('body').on('change wpf-update', '.wpfFiltersTabContents select, .wpfFiltersTabContents input', function(e) {
+		jQuery('body').off('change wpf-update', '.wpfFiltersTabContents select, .wpfFiltersTabContents input').on('change wpf-update', '.wpfFiltersTabContents select, .wpfFiltersTabContents input', function(e) {
 			if(jQuery(this).closest('div[data-no-preview="1"]').length == 0) {
 			   _this.getPreviewAjax();
 			}
 		});
 
-		jQuery("body").on("change", '.wpfFiltersTabContents [name="f_hidden_attributes"]', function(e) {
+		jQuery("body").off("change", '.wpfFiltersTabContents [name="f_hidden_attributes"]').on("change", '.wpfFiltersTabContents [name="f_hidden_attributes"]', function(e) {
 			if(! jQuery(this).closest(".wpfFiltersBlockPreview").length ) {
 				_this.getPreviewAjax();
 			}
 		});
 
-		jQuery('#wpfFiltersEditForm select[name="f_mlist[]"]').on('chosen:updated',function() {
+		jQuery('#wpfFiltersEditForm select[name="f_mlist[]"]').off('chosen:updated').on('chosen:updated',function() {
 			if(! jQuery(this).closest(".wpfFiltersBlockPreview").length ) {
 				_this.getPreviewAjax();
 			}
 		});
 
-		jQuery("body").on("change", '#wpfFiltersEditForm [name="f_hide_taxonomy"]', function(e) {
+		jQuery("body").off("change", '#wpfFiltersEditForm [name="f_hide_taxonomy"]').on("change", '#wpfFiltersEditForm [name="f_hide_taxonomy"]', function(e) {
 			var mList = jQuery(this).closest('table').find('select[name="f_mlist[]"]'),
 				parentCats = mList.data('parents');
 
@@ -577,7 +600,7 @@
 			mList.trigger("chosen:updated");
 		});
 
-		jQuery('#wpfChooseFilters').on('change', function(){
+		jQuery('#wpfChooseFilters').off('change').on('change', function(){
 			var option = jQuery('#wpfChooseFilters option:selected'),
 				variants = jQuery('#wpfChooseFiltersBlock [data-option]').addClass('wpfHidden');
 			variants.filter('[data-option="'+option.attr('data-available')+'"]').removeClass('wpfHidden');
@@ -670,7 +693,7 @@
 			},
 		});
 
-		jQuery(document).on('change wpf-dependent', '.wpfFiltersBlock input.toggle, #row-tab-options input.toggle', function() {
+		jQuery(document).off('change wpf-dependent', '.wpfFiltersBlock input.toggle, #row-tab-options input.toggle').on('change wpf-dependent', '.wpfFiltersBlock input.toggle, #row-tab-options input.toggle', function() {
 			var parent   = jQuery(this).closest('.wpfFilter, #row-tab-options'),
 				name     = jQuery(this).attr('name'),
 				isActive = jQuery(this).is(':checked'),
@@ -678,7 +701,12 @@
 			if (elem.length) {
 				if (isActive) {
 					if (elem.hasClass('wpfDependencyHidden')) {
-						elem.removeClass('wpfHidden');
+						var hide = false;
+						if (elem.closest('.wpfAddTypeControl').length) {
+							var $blockType = elem.closest('.wpfFilterOptions').find('select[name="f_frontend_type"]');
+							if ($blockType.length && !elem.closest('.wpfAddTypeControl').is('[data-type~="'+$blockType.val()+'"]')) hide = true;
+						}
+						if (!hide) elem.removeClass('wpfHidden');
 					} else {
 						elem.each(function() {
 							var el = jQuery(this);
@@ -705,7 +733,7 @@
 		});
 
 		// resets the checkboxes if the value 0 is selected
-		jQuery('.wpfFiltersTabContents').on('change', '.wpfTypeSwitchable select', function (e) {
+		jQuery('.wpfFiltersTabContents').off('change', '.wpfTypeSwitchable select').on('change', '.wpfTypeSwitchable select', function (e) {
 			var el = $(this),
 				name = el.attr('name');
 			parent = el.closest('.wpfTypeSwitchable');
@@ -714,7 +742,7 @@
 			}
 		});
 
-		jQuery('.wpfFiltersBlock').on('change wpf-change', 'select[name="f_frontend_type"]', function(e){
+		jQuery('.wpfFiltersBlock').off('change wpf-change', 'select[name="f_frontend_type"]').on('change wpf-change', 'select[name="f_frontend_type"]', function(e){
 			e.preventDefault();
 			var el = $(this),
 				value = el.val(),
@@ -778,12 +806,12 @@
 			resetEnabledFilters();
 		}
 
-		jQuery("body").on('change', 'select[name="f_list"]', function (e) {
+		jQuery("body").off('change', 'select[name="f_list"]').on('change', 'select[name="f_list"]', function (e) {
 			e.preventDefault();
 			_this.fListChanged(jQuery(this), 'change');
 		});
 
-		jQuery('.wpfFiltersBlock').on('change', '.wpfAutomaticOrByHand input[type="checkbox"]', function(){
+		jQuery('.wpfFiltersBlock').off('change', '.wpfAutomaticOrByHand input[type="checkbox"]').on('change', '.wpfAutomaticOrByHand input[type="checkbox"]', function(){
 			var _this = jQuery(this),
 				checked = _this.prop('checked');
 
@@ -791,87 +819,7 @@
 			jQuery('.wpfAutomaticOrByHand input[type="checkbox"]').trigger('wpf-change');
 		});
 
-		jQuery('.wpfFiltersBlock').on('color-group', '.color-group', function () {
-			var colorGroup = jQuery(this),
-				filterBlock = colorGroup.closest('.wpfFilter'),
-				frontendType = filterBlock.find('select[name="f_frontend_type"]').val();
-			if (frontendType !== 'colors') return;
-			var attrSlug = filterBlock.find('select[name="f_list"]').val();
-			if (attrSlug === '0') return;
-
-			try {
-				var filters = JSON.parse(jQuery('input[name="settings[filters][order]"]').val()),
-					terms = JSON.parse(jQuery('.wpfAttributesTerms input[name="attr-' + attrSlug + '"]').val());
-			} catch (e) {
-				return;
-			}
-			var	option = '',
-				li = '',
-			    settings = [],
-				cgIndex = null;
-
-			// display all attributes
-			jQuery.each(terms, function (i, v) {
-				option +='<option value="' + i + '">' + v + '</option>';
-			});
-			jQuery.each(terms, function (i, v) {
-				li += '<li><div class="settings-value woobewoo-width120">' + v + '</div><select multiple="multiple" data-id="' + i + '" name="f_cglist[' + i + '][]">' + option + '</select></li>';
-			});
-			colorGroup.html('<ul>' + li + '</ul>');
-
-			// removing ourselves from the selection list
-			jQuery('select', colorGroup).each(function () {
-				jQuery('option[value="' + jQuery(this).data('id') + '"]', this).hide();
-			});
-
-			// apply the saved state
-			jQuery.each(filters, function (i, v) {
-				if (v.uniqId === filterBlock.data('uniq-id')) {
-					jQuery.each(v.settings, function (i, v) {
-						cgIndex = i.match(/^f_cglist\[(\d+)\]/);
-						if ( cgIndex !== null && typeof cgIndex[1] !== 'undefined' && v!=='') {
-							var selectedArr = v.split(',');
-							jQuery.each(selectedArr, function (i, v) {
-								var select = jQuery('select[name="f_cglist[' + cgIndex[1] + '][]"]', colorGroup);
-								select.find("option[value='" + v + "']").prop("selected", true);
-								jQuery('select[name="f_cglist[' + v + '][]"]', colorGroup).closest('li').hide();
-							});
-							jQuery('select option[value="' + cgIndex[1] + '"]', colorGroup).hide();
-						}
-					});
-				}
-			});
-
-			// initialization and reaction to changes in selection
-			jQuery('select', colorGroup).chosen({width: "95%"}).change(function (e, action) {
-
-				if (action.selected !== undefined) {
-					jQuery('select[name="f_cglist[' + action.selected + '][]"]', colorGroup).closest('li').hide();
-					jQuery('select option[value="' + jQuery(this).data('id') + '"]', colorGroup).hide();
-					jQuery('select', colorGroup).trigger("chosen:updated");
-				}
-
-				if (action.deselected !== undefined) {
-					var selectedFromOthers = false;
-					jQuery('select', colorGroup).each(function () {
-						if (jQuery(this).val().includes(action.deselected)) {
-							selectedFromOthers = true;
-						}
-					});
-					if (!selectedFromOthers) {
-						jQuery('select[name="f_cglist[' + action.deselected + '][]"]', colorGroup).closest('li').show();
-					}
-
-					if (jQuery(this).val().length === 0) {
-						jQuery('select option[value="' + jQuery(this).data('id') + '"]', colorGroup).show();
-						jQuery('select', colorGroup).trigger("chosen:updated");
-					}
-				}
-			});
-
-		});
 	});
-
 
 	AdminPage.prototype.setAttrTerms = (function(mlist, slug){
 		var _this = this,
@@ -1126,6 +1074,10 @@
 			jQuery('#wpfContainerSortBy a.js-wpfMove').on('click', function(e) {
 				wpfSortBy_MoveRow(e, this);
 			});
+		} else if( id === 'wpfTags' ){
+			if(typeof(_this.changeAttributeTermsPro) == 'function') {
+				_this.changeAttributeTermsPro(blockTemplate);
+			}
 		}
 		if(typeof(_this.eventsFiltersPro) == 'function') {
 			_this.eventsFiltersPro(blockTemplate, settings);
@@ -1185,12 +1137,13 @@
 					var elmNameClear = elm.name.replace(/\[(\d+)\]/g, "[]");
 					if( _this.$multiSelectFields.includes(elmNameClear) ){
 						//add more filter for this type
-						var arrayValues = $elm.getSelectionOrder();
+						var arrayValues = typeof ChosenOrder !== 'undefined' && ChosenOrder.isChosenified(elm) ? $elm.getSelectionOrder() : $elm.val();
+						//var arrayValues = $elm.getSelectionOrder();
 						if(arrayValues){
 							items[elm.name] = arrayValues.toString();
 						}
 					}
-				}else if (value !== '') {
+				}else if (value !== '' && elm.name) {
 					items[elm.name] = $elm.val();
 				}
 			});

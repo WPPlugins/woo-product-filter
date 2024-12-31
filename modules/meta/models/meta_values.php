@@ -74,6 +74,7 @@ class Meta_ValuesModelWpf extends ModelWpf {
 
 	public function getMetaValueTerms( $keyId, $keys = array()) {
 		$cntField = ( empty($keys['fbv']) ? 'product_cnt' : 'variation_cnt' );
+		
 		if ( !isset($keys['field']) || ( 'id' == $keys['field'] ) ) {
 			$metaModel = FrameWpf::_()->getModule('meta')->getModel('meta');
 			$maxKeySize = $metaModel->maxKeySize;
@@ -101,8 +102,12 @@ class Meta_ValuesModelWpf extends ModelWpf {
 			$data = $this->setSelectFields($select)->addWhere($where)->getFromTbl();
 		} else {
 			$field = $keys['field'];
-			$query = 'SELECT val_' . $field . ' as id, val_' . $field . ' as value, count(*) as cnt FROM @__meta_data WHERE key_id=' . $keyId . ' GROUP BY val_' . $field;
-			$data = DbWpf::get($query);
+			$where = ( 'int' === $field ) ? ' AND val_int IS NOT NULL' : '';
+			$query = "SELECT val_{$field} as id, val_{$field} as value, count(*) as cnt FROM @__meta_data WHERE key_id={$keyId} {$where} GROUP BY val_{$field}";
+			if (isset($keys['order'])) {
+				$query .= ' ORDER BY value ' . ( 'desc' == $keys['order'] ? 'desc' : 'asc' );
+			}
+			$data  = DbWpf::get( $query );
 		}
 		$terms = array();
 	
@@ -121,6 +126,7 @@ class Meta_ValuesModelWpf extends ModelWpf {
 		/*if (empty($value) && '' === $value) {
 			return false;
 		}*/
+		$value = trim($value);
 		$key = implode('|', $keys) . '|' . $value;
 		if (!isset($this->keyValueIds[$key])) {
 			$id = $this->insert(array_merge($keys, array('key_id' => $keyId, 'value' => $value)));
@@ -143,17 +149,30 @@ class Meta_ValuesModelWpf extends ModelWpf {
 	}
 
 	public function getMetaValueIds( $keyId, $values, $like = '', $keys = array() ) {
+
 		if (is_array($values) && !empty($values)) {
-			$this->addWhere("value in ('" . implode("','", $values) . "')");
+
+			foreach ( $values as &$value ) {
+				if ( false === strpos( $value, '%' ) ) {
+					$value = strtolower( rawurlencode( $value ) );
+				}
+			}
+
+			$valueStr = implode( "','", $values );
+
+			$this->addWhere( "value in ('" . $valueStr . "')" );
 		} else if (!empty($like)) {
 			$this->addWhere('value' . $like);
 		} else {
 			return array(0);
 		}
+
 		if (!empty($keys)) {
 			$this->addWhere(array($keys));
 		}
+
 		$ids = $this->setSelectFields('id')->addWhere(array('key_id' => $keyId))->getFromTbl(array('return' => 'col'));
+
 		return empty($ids) ? array(0) : $ids;
 	}
 

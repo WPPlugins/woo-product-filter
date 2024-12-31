@@ -1,6 +1,7 @@
 <?php
 class ModInstallerWpf {
 	private static $_current = array();
+	private static $extPlugName = '';
 	/**
 	 * Install new ModuleWpf into plugin
 	 *
@@ -27,7 +28,7 @@ class ModInstallerWpf {
 						FrameWpf::_()->getTable('modules')->delete(array('code' => $module['code']));
 					}
 					if ('license' != $module['code']) {
-						$module['active'] = 0;
+						$module['active'] = FrameWpf::_()->getTable('modules')->get('active', array('code' => 'access'), '', 'one' ) == 1 ? 1 : 0;
 					}
 					FrameWpf::_()->getTable('modules')->insert($module);
 					self::_runModuleInstall($module);
@@ -51,7 +52,10 @@ class ModInstallerWpf {
 		}
 		if (is_dir($moduleLocationDir . $module['code'])) {
 			if (!class_exists($module['code'] . strFirstUpWpf(WPF_CODE))) {
-				importClassWpf($module['code'] . strFirstUpWpf(WPF_CODE), $moduleLocationDir . $module['code'] . DS . 'mod.php');
+				//importClassWpf($module['code'] . strFirstUpWpf(WPF_CODE), $moduleLocationDir . $module['code'] . DS . 'mod.php');
+				if (file_exists($moduleLocationDir . $module['code'] . DS . 'mod.php')) {
+					require $moduleLocationDir . $module['code'] . DS . 'mod.php';
+				}
 			}
 			$moduleClass = toeGetClassNameWpf($module['code']);
 			$moduleObj = new $moduleClass($module);
@@ -92,8 +96,16 @@ class ModInstallerWpf {
 	private static function _getPluginLocations() {
 		$locations = array();
 		$plug = ReqWpf::getVar('plugin');
+		if ( ( empty( $plug ) || is_array($plug) ) && !empty(self::$extPlugName) ) {
+			$plug = self::$extPlugName;
+		}
+			
 		if ( empty( $plug ) ) {
 			$plug = ReqWpf::getVar( 'checked' );
+			if ( isset( $plug[0] ) ) {
+				$plug = $plug[0];
+			}
+		} else if (is_array($plug)) {
 			if ( isset( $plug[0] ) ) {
 				$plug = $plug[0];
 			}
@@ -154,6 +166,9 @@ class ModInstallerWpf {
 		if (WPF_TEST_MODE) {
 			add_action('activated_plugin', array(FrameWpf::_(), 'savePluginActivationErrors'));
 		}
+		if (!empty($extPlugName)) {
+			self::$extPlugName = $extPlugName;
+		}
 		$locations = self::_getPluginLocations();
 
 		$modules = self::_getModulesFromXml($locations['xmlPath']);
@@ -171,6 +186,7 @@ class ModInstallerWpf {
 				}
 			}
 		}
+		self::$extPlugName = '';
 		if (ErrorsWpf::haveErrors(ErrorsWpf::MOD_INSTALL)) {
 			self::displayErrors(false);
 			return false;
@@ -191,7 +207,7 @@ class ModInstallerWpf {
 	public static function deactivate( $exclude = array() ) {
 		$locations = self::_getPluginLocations();
 		$modules = self::_getModulesFromXml($locations['xmlPath']);
-		if (empty($exclude)) {
+		if (empty($exclude) || !is_array($exclude)) {
 			$exclude = array();
 		}
 

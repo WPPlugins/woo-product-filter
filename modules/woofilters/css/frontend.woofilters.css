@@ -245,6 +245,10 @@
 	visibility: hidden;
 	white-space: nowrap;
 }
+.rtl .wpfVisibleBufferMin, .rtl .wpfVisibleBufferMax{
+    right: -1000px;
+    left: 0;
+}
 .wpfTitleToggle {
 	position:relative;
 	display:inline-block;
@@ -266,7 +270,7 @@
 .wpfFilterWrapper .ui-slider-horizontal {
 	margin-top:20px !important;
 }
-.wpfFilterWrapper input[type=checkbox], input[type=radio] {
+.wpfFilterWrapper input[type=checkbox], .wpfFilterWrapper input[type=radio] {
     clear: none;
     cursor: pointer;
     display: inline-block;
@@ -278,7 +282,7 @@
 .wpfFilterWrapper ul li::before {
   display:none !important;
 }
-.wpfFilterWrapper ul li {
+.wpfFilterWrapper ul:not(.wpfButtonsFilter) li {
 	width: auto !important;
 }
 .wpfFilterWrapper ul:not(.wpfButtonsFilter) li {
@@ -301,6 +305,7 @@
 	padding: 0px;
 	padding-inline-start: 0;
 	padding-left: 0px;
+	padding-bottom: 1px;
 }
 .wpfFilterLayoutVer, .wpfFilterLayoutHor {
 	display: -ms-flexbox;
@@ -402,4 +407,26 @@
 	.wpfFilterWrapper .wpfPriceInputs {
 		white-space: nowrap;
 	}
+}
+
+.hidePageCategory {
+	display: none !important;
+}
+
+ul ul.wpfHideAllParent {
+	margin: 0;
+}
+.rtl .wpfSingleInputSearch button, .rtl .wpfSearchWrapper button {
+	left: 0 !important;
+	right: auto !important;
+}
+.rtl .wpfSingleInputSearch input, .rtl .wpfSearchWrapper input {
+	padding-left: 25px !important;
+}
+.rtl .wpfMainWrapper .wpfCount {
+	padding-left: 0;
+	padding-right: 10px;
+}
+.rtl .wpfFilterWrapper i, .rtl .wpfFilterWrapper svg {
+    float: left;
 }

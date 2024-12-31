@@ -7,10 +7,25 @@ class ReqWpf {
 	public static function init() {
 		add_filter('sanitize_text_field', array('ReqWpf', 'sanitizeData'), 999, 2);
 	}
+
 	public static function startSession() {
+
 		if (!UtilsWpf::isSessionStarted()) {
-			session_start();
+			if (version_compare(phpversion(), '5.7.0', '<')) {
+				session_start();
+			} else {
+				session_start(['read_and_close' => true]);
+			}
 		}
+
+	}
+
+	public static function endSession() {
+
+		if ( UtilsWpf::isSessionStarted() ) {
+			session_write_close();
+		}
+
 	}
 
 	/**
@@ -53,7 +68,7 @@ class ReqWpf {
 			case 'file':
 			case 'files':
 				if (isset($_FILES[$name])) {
-					return sanitize_file_name($_FILES[$name]);
+					return sanitize_text_field($_FILES[$name]);
 				}
 				break;
 			case 'session':
@@ -78,6 +93,17 @@ class ReqWpf {
 				break;
 		}
 		return $default;
+	}
+	
+	public static function existGetVar( $begin ) {
+		if (isset($_GET) && is_array($_GET)) {
+			foreach ($_GET as $k => $v) {
+				if (strpos($k, $begin) === 0) {
+					return true;
+				}
+			}
+		}
+		return false;
 	}
 
 

@@ -11,16 +11,17 @@ jQuery(document).ready(function(){
 		datatype: 'json',
 		autowidth: true,
 		shrinkToFit: true,
-		colNames:[toeLangWpf('ID'), toeLangWpf('Title'), toeLangWpf('Shortcode')],
+		colNames:tableObj.data('columns').split(';'),
 		colModel:[
 			{name: 'id', index: 'id', searchoptions: {sopt: ['eq']}, width: '50', align: 'center'},
 			{name: 'title', index: 'title', searchoptions: {sopt: ['eq']}, align: 'center'},
-			{name: 'shortcode', index: 'shortcode', searchoptions: {sopt: ['eq']}, align: 'center'}
+			{name: 'shortcode', index: 'shortcode', searchoptions: {sopt: ['eq']}, align: 'center', sortable:false}
 		],
 		postData: {
 			search: {
 				text_like: jQuery('#'+ tblId+ 'SearchTxt').val()
-			}
+			},
+			wpfNonce: window.wpfNonce
 		},
 		rowNum: 10,
 		rowList: [10, 20, 30, 1000],
@@ -39,7 +40,7 @@ jQuery(document).ready(function(){
 				totalRows = jQuery('#'+ tblId).getGridParam('reccount'),
 				totalRowsSelected = selectedRowIds.length;
 			if(totalRowsSelected) {
-				jQuery('#wpfTableRemoveGroupBtn').removeAttr('disabled');
+				jQuery('#wpfTableRemoveGroupBtn,#wpfTableExportBtn').removeAttr('disabled');
 				if(totalRowsSelected == totalRows) {
 					jQuery('#cb_'+ tblId).prop('indeterminate', false);
 					jQuery('#cb_'+ tblId).prop('checked', true);
@@ -48,7 +49,7 @@ jQuery(document).ready(function(){
 					jQuery('#cb_'+ tblId).prop('checked', false);
 				}
 			} else {
-				jQuery('#wpfTableRemoveGroupBtn').attr('disabled', 'disabled');
+				jQuery('#wpfTableRemoveGroupBtn,#wpfTableExportBtn').attr('disabled', 'disabled');
 				jQuery('#cb_'+ tblId).prop('indeterminate', false);
 				jQuery('#cb_'+ tblId).prop('checked', false);
 			}
@@ -60,7 +61,7 @@ jQuery(document).ready(function(){
 		}
 	,	gridComplete: function(a, b, c) {
 			var tblId = jQuery(this).attr('id');
-			jQuery('#wpfTableRemoveGroupBtn').attr('disabled', 'disabled');
+			jQuery('#wpfTableRemoveGroupBtn,#wpfTableExportBtn').attr('disabled', 'disabled');
 			jQuery('#cb_'+ tblId).prop('indeterminate', false);
 			jQuery('#cb_'+ tblId).prop('checked', false);
 			// Custom checkbox manipulation
@@ -82,6 +83,13 @@ jQuery(document).ready(function(){
 	jQuery(window).on('load resize', tableObj, function(event) {
 		tableObj.jqGrid('setGridWidth', jQuery('#containerWrapper').width());
 	});
+	jQuery('#'+ tblId).on('change', '.cbox', function() {
+		if(!jQuery('#'+ tblId+ ' .cbox:checked').length){
+			jQuery('#wpfTableRemoveGroupBtn,#wpfTableExportBtn').attr('disabled', 'disabled');
+			grid.jqGrid('resetSelection');
+			wpfCheckUpdate(tableObj.find('input[type=checkbox].cbox')); // what it does?
+		}
+	});
 	jQuery('#'+ tblId+ 'NavShell').append( jQuery('#'+ tblId+ 'Nav') );
 	jQuery('#'+ tblId+ 'Nav').find('.ui-pg-selbox').insertAfter( jQuery('#'+ tblId+ 'Nav').find('.ui-paging-info') );
 	jQuery('#'+ tblId+ 'Nav').find('.ui-pg-table td:first').remove();
@@ -102,16 +110,16 @@ jQuery(document).ready(function(){
 
 	jQuery('#'+ tblId+ 'EmptyMsg').insertAfter(jQuery('#'+ tblId+ '').parent());
 	jQuery('#'+ tblId+ '').jqGrid('navGrid', '#'+ tblId+ 'Nav', {edit: false, add: false, del: false});
-	jQuery('#cb_'+ tblId+ '').change(function(){
+	jQuery('#cb_'+ tblId+ '').change(function(){ // check all
 		if (jQuery(this).is(':checked')) {
-			jQuery('#wpfTableRemoveGroupBtn').removeAttr('disabled');
+			jQuery('#wpfTableRemoveGroupBtn,#wpfTableExportBtn').removeAttr('disabled');
 			grid.jqGrid('resetSelection');
     		var ids = grid.getDataIDs();
     		for (var i=0, il=ids.length; i < il; i++) {
         		grid.jqGrid('setSelection',ids[i], true);
     		}
 		} else {
-			jQuery('#wpfTableRemoveGroupBtn').attr('disabled', 'disabled');
+			jQuery('#wpfTableRemoveGroupBtn,#wpfTableExportBtn').attr('disabled', 'disabled');
 			grid.jqGrid('resetSelection');
 			wpfCheckUpdate(tableObj.find('input[type=checkbox].cbox'));
 		}
@@ -149,5 +157,175 @@ jQuery(document).ready(function(){
 		}
 		return false;
 	});
+	jQuery('#wpfTableExportBtn').on('click', function(e){
+		e.preventDefault();
+		
+		var selectedRowIds = jQuery('#wpfTableTbl').jqGrid('getGridParam', 'selarrrow'),
+			listIds = [];
+		for(var i in selectedRowIds) {
+			var rowData = jQuery('#wpfTableTbl').jqGrid('getRowData', selectedRowIds[i]);
+			listIds.push( rowData.id );
+		}
+
+		if (listIds.length) {
+			jQuery.sendFormWpf({
+				btn: this,
+				data: {mod: 'woofilterpro', action: 'exportGroup', listIds: listIds, wpfNonce: window.wpfNonce},
+				onSuccess: function(res) {
+					if(!res.error) {
+						var blob = new Blob(
+							[ res.data.tables ],
+							{ type: 'text/sql' }
+						);
+						var fileName = 'wpf_export.sql';
+						var link = document.createElement('a');
+						link.href = window.URL.createObjectURL(blob);
+						link.download = fileName;
+						link.click();
+						
+						jQuery('#wpfTableTbl').trigger( 'reloadGrid' );
+						link.remove();
+					}
+				}
+			});
+		}
+		return false;
+	});
+	// *******  import filters START  *******
+	var $importForm = jQuery('#wpfImportForm');
+	jQuery('<input type="hidden" name="wpfNonce" value="'+window.wpfNonce+'">').appendTo($importForm);
+	var $importWnd = jQuery('#wpfImportWnd').dialog({
+		modal:    true,
+		autoOpen: false,
+		width: 500,
+		height: 250,
+		buttons:  {
+			'Import': function() {
+				$importForm.submit();
+			}
+		},
+		create:function () {
+			jQuery(this).closest('.ui-dialog').addClass('woobewoo-plugin');
+			if (WPF_DATA.isWCLicense) jQuery(this).closest('.ui-dialog').find('.ui-dialog-buttonset button').addClass('button button-primary');
+		}
+	});
+	var $importSubmitBtn = $importWnd.parents('.ui-dialog:first')
+			.find('.ui-dialog-buttonpane .ui-dialog-buttonset')
+			.find('button:first');
+
+	$importForm.submit(function(){
+		$importSubmitBtn.width( $importSubmitBtn.width() );
+		$importSubmitBtn.showLoaderWpf();
+		var url = '';
+		if(typeof(ajaxurl) == 'undefined' || typeof(ajaxurl) !== 'string'){
+			url = WPF_DATA.ajaxurl;
+		}else{
+			url = ajaxurl;
+		}
+
+		var formData = new FormData($importForm.get(0));
+
+		jQuery.ajax({
+			url: url,
+			data: formData,
+			type: 'POST',
+			processData: false,
+			contentType: false,
+			success: function(res) {
+				if(!res.error) {
+					$importWnd.dialog('close');
+					jQuery('#wpfImportInput').val('');
+					jQuery('#wpfTableTbl').trigger( 'reloadGrid' );
+					$importSubmitBtn.html('Import')
+				}
+			}
+		});
+		return false;
+	});
+	jQuery('#wpfTableImportBtn').on('click', function(e){
+		e.preventDefault();
+		$importWnd.dialog('open');
+		return false;
+	});
+	// *******  import filters END  *******
 	wpfInitCustomCheckRadio('#'+ tblId+ '_cb');
+	
+	// *******  enable/disable statistics  *******
+	var $statEForm = jQuery('#wpfStatsEForm'),
+		$statDForm = jQuery('#wpfStatsDForm'),
+		$statEWnd = jQuery('#wpfStatsEWnd').dialog({
+		modal:    true,
+		autoOpen: false,
+		width: 500,
+		height: 300,
+		buttons: [
+			{
+				text: $statEForm.attr('data-submit'),
+				click: function() {
+					$statEForm.submit();
+				}
+			}
+		],
+		create:function () {
+			jQuery(this).closest('.ui-dialog').addClass('woobewoo-plugin');
+			if (WPF_DATA.isWCLicense) jQuery(this).closest('.ui-dialog').find('.ui-dialog-buttonset button').addClass('button button-primary');
+		}
+	}), $statDWnd = jQuery('#wpfStatsDWnd').dialog({
+		modal:    true,
+		autoOpen: false,
+		width: 500,
+		height: 250,
+		buttons:  [
+			{
+				text: $statDForm.attr('data-submit'),
+				click: function() {
+					$statDForm.submit();
+				}
+			}
+		],
+		create:function () {
+			jQuery(this).closest('.ui-dialog').addClass('woobewoo-plugin');
+			if (WPF_DATA.isWCLicense) jQuery(this).closest('.ui-dialog').find('.ui-dialog-buttonset button').addClass('button button-primary');
+		}
+	});
+				
+	tableObj.on('click', '.wpf-statistics', function(e){
+		e.preventDefault();
+		var $this = jQuery(this),
+			id = $this.attr('data-id');
+		if ($this.hasClass('wpf-action-on')) {
+			$statDWnd.dialog('open');
+			$statDWnd.find('input[name="id"]').val(id);
+		} else {
+			$statEWnd.dialog('open');
+			$statEWnd.find('input[name="id"]').val(id);
+		}
+		return false;
+	});
+	jQuery('#wpfStatsEForm, #wpfStatsDForm').on('submit', function (e) {
+		e.preventDefault();
+		var $form = jQuery(this),
+		$submitButton = $form.parents('.ui-dialog:first').find('.ui-dialog-buttonpane .ui-dialog-buttonset').find('button:first');
+		$submitButton.width($submitButton.width());
+		$submitButton.showLoaderWpf();
+		$form.sendFormWpf({
+			btn: $submitButton,
+			data: {mod: 'statistics', action: $form.find('[name="action"]').val(), id: $form.find('[name="id"]').val(), wpfNonce: window.wpfNonce},
+			onSuccess: function(res) {
+				if(!res.error) {
+					var $icon = tableObj.find('.wpf-statistics[data-id="'+$form.find('input[name="id"]').val()+'"]');
+					if ($form.is('#wpfStatsEForm')) {
+						$statEWnd.dialog('close');
+						$icon.addClass('wpf-action-on').removeClass('wpf-action-off');
+					} else {
+						$statDWnd.dialog('close');
+						$icon.addClass('wpf-action-off').removeClass('wpf-action-on');
+					}
+					$submitButton.html($form.attr('data-submit'));
+					$icon.blur();
+				}
+			}
+		});
+		return false;
+	});
 });

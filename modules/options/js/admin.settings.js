@@ -126,6 +126,7 @@ jQuery(document).ready(function(){
 			},
 			create:function () {
 				jQuery(this).closest(".ui-dialog").addClass('woobewoo-plugin');
+				if (WPF_DATA.isWCLicense) jQuery(this).closest('.ui-dialog').find('.ui-dialog-buttonset button').addClass('button');
 			}
 		});
 
@@ -148,6 +149,26 @@ jQuery(document).ready(function(){
 			},
 			btn: jQuery('#wpfStartMetaIndexing'),
 			appendData: {wpfNonce: window.wpfNonce, inCron: jQuery('#wpfStartIndexingCron').is(':checked') ? 1 : 0},
+			onSuccess: function(res) {
+				if (!res.error && res['messages'] && res['messages'].length) {
+					jQuery.sNotify({
+						'icon': 'fa fa-check',
+						'content': ' <span> '+res['messages'][0]+'</span>',
+						'delay' : 2500
+					});
+				}
+			}
+		});
+		return false;
+	});
+	jQuery('#wpfStartOptimizing').click(function(){
+		jQuery.sendFormWpf({
+			data: {
+			mod: 'meta',
+			action: 'doMetaOptimizing',
+			},
+			btn: jQuery('#wpfStartOptimizing'),
+			appendData: {wpfNonce: window.wpfNonce},
 			onSuccess: function(res) {
 				if (!res.error && res['messages'] && res['messages'].length) {
 					jQuery.sNotify({

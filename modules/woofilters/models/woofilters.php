@@ -35,7 +35,7 @@ class WoofiltersModelWpf extends ModelWpf {
 				'enabled'      => true,
 				'unique'       => false,
 				'content_type' => 'taxonomy',
-				'filtername'   => 'filter_cat'
+				'filtername'   => 'wpf_filter_cat'
 			),
 			'wpfTags' => array(
 				'name'         => esc_html__('Product tags', 'woo-product-filter'),
@@ -92,6 +92,13 @@ class WoofiltersModelWpf extends ModelWpf {
 				'slug'         => esc_attr__('text', 'woo-product-filter'),
 				'enabled'      => false,
 				'unique'       => true,
+				'content_type' => '',
+			),
+			'wpfSearchNumber' => array(
+				'name'         => esc_html__('Search by Number', 'woo-product-filter'),
+				'slug'         => esc_attr__('number', 'woo-product-filter'),
+				'enabled'      => false,
+				'unique'       => false,
 				'content_type' => '',
 			),
 		);
@@ -152,7 +159,7 @@ class WoofiltersModelWpf extends ModelWpf {
 			$field = 'f_options[]';
 			
 			foreach ( $params as $key=>$value ) {
-				if ('wpfSortBy' == $value->id && isset($value->settings) ) {
+				if ('wpfSortBy' == $value->id && isset($value->settings) && !empty($value->settings->{$field})) {
 					foreach ( explode(',', $value->settings->{$field}) as $_key=>$_value ) {
 						if ( isset($labels[$_value]) ) {
 							$newLabels[$_value] = $labels[$_value];
@@ -184,12 +191,19 @@ class WoofiltersModelWpf extends ModelWpf {
 					'popularity' => esc_html__('Popularity', 'woo-product-filter'),
 					'rating' => esc_html__('Rating', 'woo-product-filter'),
 					'date' => esc_html__('Newness', 'woo-product-filter'),
+					'date-asc' => esc_html__('Oldest first', 'woo-product-filter'),
 					'price' => esc_html__('Price: low to high', 'woo-product-filter'),
 					'price-desc' => esc_html__('Price: high to low', 'woo-product-filter'),
 					'rand' => esc_html__('Random', 'woo-product-filter'),
 					'title' => esc_html__('Name A to Z', 'woo-product-filter'),
 					'title-desc' => esc_html__('Name Z to A', 'woo-product-filter'),
+					'sku' => esc_html__('SKU ascending', 'woo-product-filter'),
+					'sku-desc' => esc_html__('SKU descending', 'woo-product-filter'),
 					);
+				$custom = apply_filters('woocommerce_catalog_orderby', array());
+				if (!empty($custom)) {
+					$labels = array_merge($labels, $custom);
+				}
 				break;
 			case 'InStock':
 				$labels = array(
@@ -220,6 +234,7 @@ class WoofiltersModelWpf extends ModelWpf {
 	}
 
 	public function save( $data = array() ) {
+
 		$id = isset($data['id']) ? $data['id'] : false;
 
 		$title = !empty($data['title']) ? $data['title'] : gmdate('Y-m-d-h-i-s');
@@ -256,7 +271,13 @@ class WoofiltersModelWpf extends ModelWpf {
 		return false;
 	}
 	protected function _dataSave( $data, $update = false ) {
+		$esettings = isset($data['esettings']) ? UtilsWpf::jsonDecode(stripslashes($data['esettings'])) : array();
+		if (!empty($esettings)) {
+			$data['settings'] = array_merge($esettings, ( isset($data['settings']) && is_array($data['settings']) ? $data['settings'] : array() ));
+		}
+
 		$settings                             = isset($data['settings']) ? $data['settings'] : array();
+		
 		$data['settings']['css_editor']       = isset($settings['css_editor']) ? base64_encode($settings['css_editor']) : '';
 		$data['settings']['js_editor']        = isset($settings['js_editor']) ? base64_encode($settings['js_editor']) : '';
 		$data['settings']['filters']['order'] = isset($settings['filters']) && isset($settings['filters']['order']) ? stripslashes($settings['filters']['order']) : '';
@@ -272,7 +293,79 @@ class WoofiltersModelWpf extends ModelWpf {
 
 		$settingData          = array('settings' => $data['settings']);
 		$data['setting_data'] = addslashes(serialize($settingData));
+
+		$this->translateStrings($data['settings']);
+
 		return $data;
+	}
+
+	/**
+	 * WPML string translation 
+	 */
+	private function translateStrings( $data_settings ) {
+		$filters_arr = json_decode($data_settings['filters']['order'], true);
+		// print_r($filters_arr);
+		// die;
+		// here goes othes filter options strings
+		if ( is_array( $filters_arr ) ) {
+			foreach ( $filters_arr as $key => $filter ) {
+				if ( isset( $filter['settings']['f_dropdown_first_option_text'] ) ) {
+					wpf_translate_string( $filter['settings']['f_dropdown_first_option_text'] );
+				}
+				if ( isset( $filter['settings']['f_title'] ) ) {
+					wpf_translate_string( $filter['settings']['f_title'] );
+				}
+				if ( isset( $filter['settings']['f_description'] ) ) {
+					wpf_translate_string( $filter['settings']['f_description'] );
+				}
+				if ( isset( $filter['settings']['f_custom_title'] ) ) {
+					wpf_translate_string( $filter['settings']['f_custom_title'] );
+				}
+				if ( isset( $filter['settings']['f_search_label'] ) ) {
+					wpf_translate_string( $filter['settings']['f_search_label'] );
+				}
+				if ( isset( $filter['settings']['f_stock_statuses[in]'] ) ) {
+					wpf_translate_string( $filter['settings']['f_stock_statuses[in]'] );
+				}
+				if ( isset( $filter['settings']['f_stock_statuses[out]'] ) ) {
+					wpf_translate_string( $filter['settings']['f_stock_statuses[out]'] );
+				}
+				if ( isset( $filter['settings']['f_stock_statuses[on]'] ) ) {
+					wpf_translate_string( $filter['settings']['f_stock_statuses[on]'] );
+				}
+				if ( isset( $filter['settings']['f_add_text'] ) ) {
+					wpf_translate_string( $filter['settings']['f_add_text'] );
+				}
+				if ( isset( $filter['settings']['f_add_text5'] ) ) {
+					wpf_translate_string( $filter['settings']['f_add_text5'] );
+				}
+				if ( isset( $filter['settings']['f_checkbox_label'] ) ) {
+					wpf_translate_string( $filter['settings']['f_checkbox_label'] );
+				}
+			}
+		}
+		// here goes other plugin settings strings
+		if (!empty($data_settings['filtering_button_word'])) {
+			wpf_translate_string($data_settings['filtering_button_word']); // ?
+		}
+		if (!empty($data_settings['show_clean_button_word'])) {
+			wpf_translate_string($data_settings['show_clean_button_word']); // ?
+		}
+		if (!empty($data_settings['hide_button_hide_text'])) {
+			wpf_translate_string($data_settings['hide_button_hide_text']); // ?
+		}
+		if (!empty($data_settings['hide_button_show_text'])) {
+			wpf_translate_string($data_settings['hide_button_show_text']); // ?
+		}
+		if (!empty($data_settings['text_no_products'])) {
+			wpf_translate_string($data_settings['text_no_products']); // ?
+		}
+		if (!empty($data_settings['enable_overlay_word']) && '1' == $data_settings['enable_overlay_word'] && !empty($data_settings['overlay_word'])) {
+			wpf_translate_string($data_settings['overlay_word']); // ?
+		}
+		if (!empty($data_settings['selected_params_clear']) && '1' == $data_settings['selected_params_clear'] && !empty($data_settings['selected_clean_word'])) {
+			wpf_translate_string($data_settings['selected_clean_word']); // ?
+		}
 	}
 
 	public function getDataFilterMetaKeys( $filters, $save = true ) {
