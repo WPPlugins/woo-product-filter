@@ -199,9 +199,23 @@ class OptionsWpf extends ModuleWpf {
 							'def'   => '0',
 							'html'  => 'checkboxHiddenVal',
 						),
+						'index_group_bundle' => array(
+							'label' => esc_html__( 'Indexing stockstatus for Grouped+Bundle Products', 'woo-product-filter' ),
+							'desc'  => esc_html__( 'If you have groupped products and have bundle products in them and you go to properly index the stockstatus of these groupped products, then enable this option. Attention: enable this option only if it is really necessary, as it can significantly slow down the indexing process.', 'woo-product-filter' ),
+							'def'   => '0',
+							'html'  => 'checkboxHiddenVal',
+						),
 					),
 				),
 			));
+			if (class_exists('WooCommerceB2B')) {
+				$this->_options['general']['opts']['use_wcb2b_prices'] = array(
+					'label' => esc_html__( 'Use WooCommerce B2B prices', 'woo-product-filter' ),
+					'desc'  => esc_html__( 'If you are using the WooCommerce B2B plugin and want the WBW Filter plugin to work with price lists created by this plugin, enable this option and resave the filter with the price block and then start indexing.', 'woo-product-filter' ),
+					'def'   => '0',
+					'html'  => 'checkboxHiddenVal',
+				);
+			}
 			$isPro = FrameWpf::_()->getModule('promo')->isPro();
 			foreach ($this->_options as $catKey => $cData) {
 				foreach ($cData['opts'] as $optKey => $opt) {

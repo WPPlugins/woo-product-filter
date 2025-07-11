@@ -150,6 +150,8 @@ class MetaModelWpf extends ModelWpf {
 		
 		$maxCountProducts += 100;
 		DbWpf::query('SET session wait_timeout=600');
+		global $wpfMetaSeparator;
+		$wpfMetaSeparator = ',';
 
 		foreach ($keys as $key) {
 			$keyName = $key['meta_key'];
@@ -207,7 +209,7 @@ class MetaModelWpf extends ModelWpf {
 					}
 				}
 				//$keyMode = $key['meta_mode'];
-				$keyType = DispatcherWpf::applyFilters('getMetaFieldType', $key['meta_type'], $keyName);
+				$keyType = $this->controlMetaFieldType($key['meta_type'], $keyName);
 				if (false === $keyType) {
 					continue;
 				}
@@ -347,6 +349,7 @@ class MetaModelWpf extends ModelWpf {
 						case 3:
 							$query = "{$insert} val_int, val_dec ) SELECT post_id, {$selectType} {$keyId}, ROUND( CAST(meta_value AS DECIMAL(19,4))), CAST( meta_value AS DECIMAL( 19,4 ) ) {$from} {$whereMeta}";
 							break;
+						case 5:
 						case 7:
 						case 8:
 						case 9:
@@ -369,11 +372,15 @@ class MetaModelWpf extends ModelWpf {
 								$lastData     = count($data) - 1;
 								$insertValues = '';
 								foreach ($data as $k => $values) {
-									$valuesArr = ( 7 == $keyType ? $values['meta_value'] : @unserialize($values['meta_value']) );
+									if (5 == $keyType) {
+										$valuesArr = empty($values['meta_value']) ? false : explode($wpfMetaSeparator, $values['meta_value']);
+									} else {
+										$valuesArr = ( 7 == $keyType ? $values['meta_value'] : @unserialize($values['meta_value']) );
+									}
 									if (is_array($valuesArr)) {
 										$j++;
 										
-										if (9 == $keyType) {
+										if (9 == $keyType || 5 == $keyType) {
 											$insValues = $this->saveMetaList($keyId, $values['post_id'], $values['is_var'] , $valuesArr);
 										} else {
 											$insValues = $this->saveMetaArray($keyName, $keyId, $values['post_id'], $values['is_var'], $valuesArr);
@@ -416,6 +423,12 @@ class MetaModelWpf extends ModelWpf {
 						} else {
 							$this->pushError(DbWpf::getError());
 							$this->pushError($query);
+							return false;
+						}
+					}
+					$func = 'afterCalcMeta' . $keyName;
+					if (method_exists($this, $func )) {
+						if (!$this->$func($productId, $keyData, $tempTable)) {
 							return false;
 						}
 					}
@@ -680,6 +693,89 @@ class MetaModelWpf extends ModelWpf {
 		}
 		return true;
 	}
+	
+	public function afterCalcMeta_stock_status( $productId, $keyData, $tempTable ) {
+		$groupedTerm = get_term_by('name', 'grouped', 'product_type', ARRAY_A);
+		if ($groupedTerm && !empty( $groupedTerm['term_id'])) {
+			$grId = $groupedTerm['term_id'];
+			$keyId = $keyData['id'];
+			$instockId = $this->valsModel->getMetaValueId($keyId, 'instock');
+			$outofstockId = $this->valsModel->getMetaValueId($keyId, 'outofstock');
+			$query = 'SELECT 1 FROM @__meta_data WHERE key_id=' . $keyId . ' AND val_id!=' . $outofstockId . ' AND product_id IN '; 
+			$updateO = 'UPDATE @__meta_data SET val_id=' . $outofstockId . ' WHERE key_id=' . $keyId . ' AND val_id!=' . $outofstockId . ' AND product_id IN ';
+			$updateI = 'UPDATE @__meta_data SET val_id=' . $instockId . ' WHERE key_id=' . $keyId . ' AND val_id!=' . $instockId . ' AND product_id IN ';
+			$controlBundle = FrameWpf::_()->getModule('options')->getModel()->get('index_group_bundle') == 1;
+			
+			$limit = 500;
+			$offset = 0;
+			$limitQuery = ' SELECT p.id, m.meta_id, m.meta_value' . 
+				' FROM ' . ( $tempTable ? $tempTable : ' `#__posts` ' ) . ' as p' .
+				' INNER JOIN `#__term_relationships` AS tr ON (tr.`object_id`=p.ID AND tr.`term_taxonomy_id`=' . $grId . ') '. 
+				" INNER JOIN `#__postmeta` as m ON (m.post_id=p.ID AND m.meta_key='_children' AND m.meta_value!='')" .
+				' ORDER BY meta_id LIMIT ';
+			do {
+				$q = $limitQuery . $offset . ',' . $limit;
+				$data = DbWpf::get($q,0);
+				if (false === $data) { 
+					$this->pushError(DbWpf::getError());
+					$this->pushError($q);
+					return false;
+				}
+				$listIdsO = '';
+				$listIdsI = '';
+				foreach ($data as $k => $values) {
+					$valuesArr = @unserialize($values['meta_value']);
+					if (is_array($valuesArr)) {
+						if ($controlBundle) {
+							$vars = array();
+							foreach ($valuesArr as $vId) {
+								$child = wc_get_product($vId);
+								if ($child->get_type() != 'bundle') {
+									$vars[] = $vId;
+								}
+							}
+						} else {
+							$vars = $valuesArr;
+						}
+						if (empty($vars)) {
+							continue;
+						}
+
+						$q = $query . '(' . implode(',', UtilsWpf::controlNumericValues($vars, 'id')) . ') LIMIT 1';
+						$exist = DbWpf::get($q, 'one');
+						if (false === $exist) { 
+							$this->pushError(DbWpf::getError());
+							$this->pushError($q);
+							return false;
+						}
+						if (is_null($exist)) { 
+							$listIdsO .= $values['id'] . ',';
+						} else {
+							$listIdsI .= $values['id'] . ',';
+						}
+					}
+				}
+				if (!empty($listIdsO)) {
+					$q = $updateO . '(' . substr($listIdsO, 0, -1) . ')';
+					if (!DbWpf::query($q)) {
+						$this->pushError(DbWpf::getError());
+						$this->pushError($q);
+						return false;
+					}
+				}
+				if (!empty($listIdsI)) {
+					$q = $updateI . '(' . substr($listIdsI, 0, -1) . ')';
+					if (!DbWpf::query($q)) {
+						$this->pushError(DbWpf::getError());
+						$this->pushError($q);
+						return false;
+					}
+				}
+				$offset += $limit;
+			} while ( !empty($data) && ( count($data) >= $limit ) );
+		}
+		return true;
+	}
 
 	public function optimizeMetaTables() {
 		$optimizeTables = array( 'meta_data', 'meta_values', 'meta_values_bk' );
@@ -794,5 +890,29 @@ class MetaModelWpf extends ModelWpf {
 		$emojis_regex = '/[\x{1F600}-\x{1F64F}\x{2700}-\x{27BF}\x{1F680}-\x{1F6FF}\x{24C2}-\x{1F251}\x{1F30D}-\x{1F567}\x{1F900}-\x{1F9FF}\x{1F300}-\x{1F5FF}\x{1FA70}-\x{1FAF6}]/u';
 		preg_match($emojis_regex, $string, $matches);
 		return ( empty($matches) ? false : true );
+	}
+	public function controlMetaFieldType( $metaType, $keyName ) {
+		if ( 'wcb2b_product_group_prices' == $keyName ) {
+			$metaType = 8;
+		}
+		
+		return DispatcherWpf::applyFilters('getMetaFieldType', $metaType, $keyName);
+	}
+	public function saveMetaArraywcb2b_product_group_prices( $keyId, $productId, $isVar, $data ) {
+		$insert     = '';
+		$queryValue = '(' . $productId . ',' . $isVar . ',' . $keyId . ',';
+		$keys       = $this->keysArray;
+		$valsModel  = $this->valsModel;
+		foreach ($data as $k2 => $v2) {
+			$keys['key2'] = $this->getCutKeyValue($k2);
+			if (is_array($v2)) {
+				$v = !empty($v2['sale_price']) ? $v2['sale_price'] : ( empty($v2['regular_price']) ? '0' : $v2['regular_price'] );
+				$id = $valsModel->insertValueId($keyId, $keys, round($v, 2));
+				if ($id) {
+					$insert .= $queryValue . $id . '),';
+				}
+			}
+		}
+		return $insert;
 	}
 }
