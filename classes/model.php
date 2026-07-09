@@ -1,4 +1,14 @@
 <?php
+/**
+ * Product Filter by WBW - ModelWpf Class
+ *
+ * @version 3.2.0
+ *
+ * @author woobewoo
+ */
+
+defined( 'ABSPATH' ) || exit;
+
 abstract class ModelWpf extends BaseObjectWpf {
 	protected $_data = array();
 	protected $_code = '';

@@ -1,4 +1,14 @@
 <?php
+/**
+ * Product Filter by WBW - TableWpf Class
+ *
+ * @version 3.2.0
+ *
+ * @author woobewoo
+ */
+
+defined( 'ABSPATH' ) || exit;
+
 abstract class TableWpf {
 	/**
 	 * ID column name

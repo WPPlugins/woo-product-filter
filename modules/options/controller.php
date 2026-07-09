@@ -1,4 +1,14 @@
 <?php
+/**
+ * Product Filter by WBW - OptionsControllerWpf Class
+ *
+ * @version 3.2.0
+ *
+ * @author woobewoo
+ */
+
+defined( 'ABSPATH' ) || exit;
+
 class OptionsControllerWpf extends ControllerWpf {
 	public function saveGroup() {
 		check_ajax_referer('wpf-save-nonce', 'wpfNonce');
