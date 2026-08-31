@@ -2,7 +2,7 @@
 /**
  * Product Filter by WBW - Config
  *
- * @version 3.3.0
+ * @version 3.4.0
  *
  * @author woobewoo
  */
@@ -59,11 +59,11 @@ define( 'WPF_CURRENT', 'current' );
 define( 'WPF_EOL', "\n" );
 
 define( 'WPF_PLUGIN_INSTALLED', true );
-define( 'WPF_VERSION', '3.3.1' );
-define( 'WPF_PRO_REQUIRES', '3.3.1' );
+define( 'WPF_VERSION', '3.4.0' );
+define( 'WPF_PRO_REQUIRES', '3.4.0' );
 define( 'WPF_USER', 'user' );
 
-define( 'WPF_CLASS_PREFIX', 'wpfc' );
+define( 'WPF_CLASS_PREFIX', 'WooBeWoo_PF_' );
 define( 'WPF_FREE_VERSION', false );
 define( 'WPF_TEST_MODE', true );
 

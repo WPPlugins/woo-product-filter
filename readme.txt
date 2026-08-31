@@ -3,8 +3,8 @@ Contributors: woobewoo
 Donate link: https://woobewoo.com/product/woocommerce-filter/
 Tags: product filter, WooCommerce product filter, shop filter, e-commerce filter, WooCommerce filter
 Requires at least: 5.0
-Tested up to: 7.0
-Stable tag: 3.3.1
+Tested up to: 7.1
+Stable tag: 3.4.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -165,6 +165,15 @@ This plugin may communicate with the following third-party services:
 * **Google Fonts** (https://fonts.googleapis.com) — Loaded only when a Google Font is explicitly selected in the plugin's design settings. No data is sent to Google; the request is a standard CSS font-stylesheet fetch. [Google Privacy Policy](https://policies.google.com/privacy).
 
 == Changelog ==
+
+= 3.4.0 - 31/08/2026 =
+* Dev - Updated checkbox border color.
+* Dev - Fixed "Filter" text translation.
+* Dev - Security - Escaped shortcode output.
+* Dev - Prefixed PHP class names with `WooBeWoo_PF_`.
+* Dev - Prefixed class file names with `class-woobewoo-pf-`.
+* Dev - Code refactoring.
+* Tested up to: 7.1.
 
 = 3.3.1 - 13/08/2026 =
 * Fix - Fixed WPML translation issues.

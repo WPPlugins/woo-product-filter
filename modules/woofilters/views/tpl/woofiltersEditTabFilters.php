@@ -2,15 +2,16 @@
 /**
  * Product Filter by WBW - Woofilters Edit Tab Filters
  *
- * @version 3.3.0
+ * @version 3.4.0
  *
  * @author woobewoo
  */
 
 defined( 'ABSPATH' ) || exit;
 
+// phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound
 $filtersList = $this->getModel()->getAllFilters();
-$pro_label = FrameWpf::_()->getModule( 'woofilters' )->pro_label();
+$pro_label = WooBeWoo_PF_Frame::_()->getModule( 'woofilters' )->pro_label();
 ?>
 <div class="woobewoo_row row-tab active" id="row-tab-filters">
 	<div class="col-xs-12 row-settings-block">
@@ -41,7 +42,7 @@ $pro_label = FrameWpf::_()->getModule( 'woofilters' )->pro_label();
 						</svg>
 				</button>
 			</div>
-			<span data-option='pro' class="wpfProLabel wpfHidden"><?php HtmlWpf::echoEscapedHtml( $pro_label ); ?></span>
+			<span data-option='pro' class="wpfProLabel wpfHidden"><?php WooBeWoo_PF_Html::echoEscapedHtml( $pro_label ); ?></span>
 			<span data-option='uniq' class="wpfProLabel wpfHidden"><?php esc_html_e( 'Already in the list', 'woo-product-filter' ); ?></span>
 			<span data-option='group' class="wpfProLabel wpfHidden">
 			<?php
@@ -61,11 +62,11 @@ $pro_label = FrameWpf::_()->getModule( 'woofilters' )->pro_label();
 	<div class="wpfTemplates wpfHidden">
 		<div class="wpfAttributesTerms">
 			<?php
-			echo '<input type="hidden" name="attr_types" value="' . esc_attr( UtilsWpf::jsonEncode( $attrTypes ) ) . '">';
-			echo '<input type="hidden" name="attr_filternames" value="' . esc_attr( UtilsWpf::jsonEncode( $attrNames ) ) . '">';
+			echo '<input type="hidden" name="attr_types" value="' . esc_attr( WooBeWoo_PF_Utils::jsonEncode( $attrTypes ) ) . '">';
+			echo '<input type="hidden" name="attr_filternames" value="' . esc_attr( WooBeWoo_PF_Utils::jsonEncode( $attrNames ) ) . '">';
 
 			if ( isset( $this->settings['settings']['filters']['order'] ) ) {
-				$filtersOrder = UtilsWpf::jsonDecode( $this->settings['settings']['filters']['order'] );
+				$filtersOrder = WooBeWoo_PF_Utils::jsonDecode( $this->settings['settings']['filters']['order'] );
 				$module       = $this->getModule();
 				$slugs        = array();
 				foreach ( $filtersOrder as $filter ) {
@@ -76,8 +77,8 @@ $pro_label = FrameWpf::_()->getModule( 'woofilters' )->pro_label();
 							$terms   = $module->getAttributeTerms( $slug );
 							$keys    = array_keys( $terms );
 
-							echo '<input type="hidden" name="attr-' . esc_attr( $slug ) . '" data-order="' . esc_attr( UtilsWpf::jsonEncode( $keys ) ) . '" value="' .
-								esc_attr( UtilsWpf::jsonEncode( $terms ) ) . '">';
+							echo '<input type="hidden" name="attr-' . esc_attr( $slug ) . '" data-order="' . esc_attr( WooBeWoo_PF_Utils::jsonEncode( $keys ) ) . '" value="' .
+								esc_attr( WooBeWoo_PF_Utils::jsonEncode( $terms ) ) . '">';
 						}
 					}
 				}
@@ -118,7 +119,7 @@ $pro_label = FrameWpf::_()->getModule( 'woofilters' )->pro_label();
 		<div class="wpfFilter wpfFiltersBlockTemplate">
 			<div class="wpfHeaders">
 				<?php
-				HtmlWpf::checkbox(
+				WooBeWoo_PF_Html::checkbox(
 					'f_enable',
 					array(
 						'checked' => 1,
@@ -131,7 +132,7 @@ $pro_label = FrameWpf::_()->getModule( 'woofilters' )->pro_label();
 				<a href="#" class="wpfToggle"><i class="fa fa-chevron-down"></i></a>
 				<div class="wpfFilterFrontDescOpt">
 					<?php
-						HtmlWpf::text(
+						WooBeWoo_PF_Html::text(
 							'f_description',
 							array(
 								'placeholder' => esc_attr__( 'Description', 'woo-product-filter' ),
@@ -141,7 +142,7 @@ $pro_label = FrameWpf::_()->getModule( 'woofilters' )->pro_label();
 				</div>
 				<div class="wpfFilterFrontTitleOpt">
 					<?php
-						HtmlWpf::text(
+						WooBeWoo_PF_Html::text(
 							'f_title',
 							array(
 								'placeholder' => esc_attr__( 'Title', 'woo-product-filter' ),
@@ -161,7 +162,7 @@ $pro_label = FrameWpf::_()->getModule( 'woofilters' )->pro_label();
 				?>
 			<div class="wpfFilterOptions" data-filter="<?php echo esc_attr( $filter ); ?>">
 				<?php
-				HtmlWpf::hidden( 'f_name', array( 'value' => $data['name'] ) );
+				WooBeWoo_PF_Html::hidden( 'f_name', array( 'value' => $data['name'] ) );
 				include_once 'woofiltersEditTabFilters' . substr( $filter, 3 ) . '.php';
 				?>
 			</div>
@@ -170,3 +171,4 @@ $pro_label = FrameWpf::_()->getModule( 'woofilters' )->pro_label();
 	</div>
 </div>
 <?php
+// phpcs:enable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound

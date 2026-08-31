@@ -2,18 +2,19 @@
 /**
  * Product Filter by WBW - Options Admin Page
  *
- * @version 3.3.0
+ * @version 3.4.0
  *
  * @author woobewoo
  */
 
 defined( 'ABSPATH' ) || exit;
 
+// phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound
 ?>
 	<div class="wrap woobewoo-wrap">
 		<div class="woobewoo-plugin woobewoo-main">
 			<section id="mainContainer" class="woobewoo-content woobewoo-d-flex woobewoo-items-stretch">
-				<nav class="woobewoo-navigation woobewoo-sticky <?php DispatcherWpf::doAction( 'adminMainNavClassAdd' ); ?>">
+				<nav class="woobewoo-navigation woobewoo-sticky <?php WooBeWoo_PF_Dispatcher::doAction( 'adminMainNavClassAdd' ); ?>">
 					<span class="woobewoo_logo woobewoo-d-inline-block">
 						<svg width="48" height="35" viewBox="0 0 48 35" fill="none" xmlns="http://www.w3.org/2000/svg">
 							<g clip-path="url(#clip0_1_769)">
@@ -54,14 +55,14 @@ defined( 'ABSPATH' ) || exit;
 				</nav>
 				<div class="contantArea woobewoo-container woobewoo-wdt-100 woobewoo-relative woobewoo-<?php echo esc_attr( $this->activeTab ); ?>">
 					<div class="breadcrumb_heading">
-						<?php HtmlWpf::echoEscapedHtml( $this->breadcrumbs ); ?>
+						<?php WooBeWoo_PF_Html::echoEscapedHtml( $this->breadcrumbs ); ?>
 					</div>
-					<?php HtmlWpf::echoEscapedHtml( $this->content ); ?>
+					<?php WooBeWoo_PF_Html::echoEscapedHtml( $this->content ); ?>
 					<div class="clear"></div>
 				</div>
 			</section>
 			<?php
-			$filtersList = FrameWpf::_()->getModule( 'woofilters' )->getModel()->getAllFilters();
+			$filtersList = WooBeWoo_PF_Frame::_()->getModule( 'woofilters' )->getModel()->getAllFilters();
 			?>
 			<div
 				id="wpfAddDialog"
@@ -125,4 +126,5 @@ defined( 'ABSPATH' ) || exit;
 		</div>
 	</div>
 <?php
-DispatcherWpf::doAction( 'afterWoobewooWrap' );
+WooBeWoo_PF_Dispatcher::doAction( 'afterWoobewooWrap' );
+// phpcs:enable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound

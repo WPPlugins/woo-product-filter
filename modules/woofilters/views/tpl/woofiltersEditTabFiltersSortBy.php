@@ -2,14 +2,15 @@
 /**
  * Product Filter by WBW - Woofilters Edit Tab Filters Sort By
  *
- * @version 3.3.0
+ * @version 3.4.0
  *
  * @author woobewoo
  */
 
 defined( 'ABSPATH' ) || exit;
 
-ViewWpf::display( 'woofiltersEditTabCommonTitle' );
+// phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound
+WooBeWoo_PF_View::display( 'woofiltersEditTabCommonTitle' );
 ?>
 <div class="row-settings-block">
 	<div class="settings-block-label settings-w100 col-xs-4 col-sm-3">
@@ -19,7 +20,7 @@ ViewWpf::display( 'woofiltersEditTabCommonTitle' );
 	<div class="settings-block-values settings-w100 col-xs-8 col-sm-9">
 		<div class="settings-value settings-w100">
 			<?php
-				HtmlWpf::selectbox(
+				WooBeWoo_PF_Html::selectbox(
 					'f_frontend_type',
 					array(
 						'options' => array(
@@ -41,7 +42,7 @@ ViewWpf::display( 'woofiltersEditTabCommonTitle' );
 	</div>
 	<div class="sub-block-values settings-w100 col-xs-8 col-sm-9" id="wpfContainerSortBy">
 		<?php
-			$classMobile = ( UtilsWpf::isMobile() ) ? ' wpfMoveWrapMobile' : '';
+			$classMobile = ( WooBeWoo_PF_Utils::isMobile() ) ? ' wpfMoveWrapMobile' : '';
 		?>
 		<div class="settings-value settings-value-elementor-row-revert js-wpf-row-move">
 			<?php
@@ -63,10 +64,11 @@ ViewWpf::display( 'woofiltersEditTabCommonTitle' );
 					'text'    => '<div><input type="text" class="woobewoo-flat-input js-sortby-item" name="f_option_labels[' . $key . ']" data-name="' . $key . '" placeholder="' . esc_attr( $value ) . '"/></div>' . $strMove,
 				);
 			}
-			HtmlWpf::checkboxlist( 'f_options', array( 'options' => $options ), '</div><div class="settings-value settings-value-elementor-row-revert js-wpf-row-move">' );
+			WooBeWoo_PF_Html::checkboxlist( 'f_options', array( 'options' => $options ), '</div><div class="settings-value settings-value-elementor-row-revert js-wpf-row-move">' );
 			?>
 		</div>
 	</div>
 </div>
 
-<?php DispatcherWpf::doAction( 'addEditTabFilters', 'partEditTabFiltersSortBy' );
+<?php WooBeWoo_PF_Dispatcher::doAction( 'addEditTabFilters', 'partEditTabFiltersSortBy' );
+// phpcs:enable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound

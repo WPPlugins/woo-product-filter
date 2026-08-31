@@ -2,15 +2,16 @@
 /**
  * Product Filter by WBW - Woofilters Edit Tab Filters Price
  *
- * @version 3.3.0
+ * @version 3.4.0
  *
  * @author woobewoo
  */
 
 defined( 'ABSPATH' ) || exit;
 
-ViewWpf::display( 'woofiltersEditTabCommonTitle' );
-$pro_label = FrameWpf::_()->getModule( 'woofilters' )->pro_label();
+// phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound
+WooBeWoo_PF_View::display( 'woofiltersEditTabCommonTitle' );
+$pro_label = WooBeWoo_PF_Frame::_()->getModule( 'woofilters' )->pro_label();
 
 $skins = array(
 	'default' => esc_attr__( 'default', 'woo-product-filter' ),
@@ -43,7 +44,7 @@ $skins = array(
 	<div class="settings-block-values settings-w100 col-xs-8 col-sm-9">
 		<div class="settings-value settings-w100">
 			<?php
-			HtmlWpf::selectbox(
+			WooBeWoo_PF_Html::selectbox(
 				'f_skin_type',
 				array(
 					'options' => $skins,
@@ -55,27 +56,28 @@ $skins = array(
 	</div>
 </div>
 <?php
-ob_start();
-foreach ( $skins as $key => $value ) {
-	if ( strpos( $value, $labelPro ) ) {
-		?>
-		<div class="row-settings-block wpfPriceSkinPro wpfHidden" data-type="<?php echo esc_attr( $key ); ?>">
-			<?php if ( FrameWpf::_()->isWCLicense() ) { ?>
-			<img class="wpfProAd" src="<?php echo esc_url( $adPath . 'price_skin_' . $key . '.png' ); ?>">
-			<?php } else { ?>
-			<a href="<?php echo esc_url( 'https://' . WPF_WP_PLUGIN_URL . '/plugins/woocommerce-filter/' ); ?>" target="_blank">
-				<img class="wpfProAd" src="<?php echo esc_url( $adPath . 'price_skin_' . $key . '.png' ); ?>">
-			</a>
-			<?php } ?>
-		</div>
-		<?php
-	}
-	if ( 'square' == $key ) {
-		break;
+if ( ! apply_filters( 'woobewoo_pf_is_pro', false ) ) {
+	foreach ( $skins as $key => $value ) {
+		if ( strpos( $value, $labelPro ) ) {
+			?>
+			<div class="row-settings-block wpfPriceSkinPro wpfHidden" data-type="<?php echo esc_attr( $key ); ?>">
+				<?php if ( WooBeWoo_PF_Frame::_()->isWCLicense() ) { ?>
+					<img class="wpfProAd" src="<?php echo esc_url( $adPath . 'price_skin_' . $key . '.png' ); ?>">
+				<?php } else { ?>
+					<a href="<?php echo esc_url( 'https://' . WPF_WP_PLUGIN_URL . '/plugins/woocommerce-filter/' ); ?>"
+					   target="_blank">
+						<img class="wpfProAd" src="<?php echo esc_url( $adPath . 'price_skin_' . $key . '.png' ); ?>">
+					</a>
+				<?php } ?>
+			</div>
+			<?php
+		}
+		if ( 'square' == $key ) {
+			break;
+		}
 	}
 }
-
-echo DispatcherWpf::applyFilters( 'woobewoo_pf_price_skin_options', ob_get_clean() ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+WooBeWoo_PF_Dispatcher::doAction( 'addEditTabFilters', 'partEditTabFiltersPriceSkin' );
 ?>
 <div class="row-settings-block">
 	<div class="settings-block-label col-xs-4 col-sm-3">
@@ -83,7 +85,7 @@ echo DispatcherWpf::applyFilters( 'woobewoo_pf_price_skin_options', ob_get_clean
 	</div>
 	<div class="settings-block-values col-xs-8 col-sm-9">
 		<div class="settings-value settings-w100">
-			<?php HtmlWpf::checkboxToggle( 'f_show_inputs', array( 'checked' => 1 ) ); ?>
+			<?php WooBeWoo_PF_Html::checkboxToggle( 'f_show_inputs', array( 'checked' => 1 ) ); ?>
 		</div>
 	</div>
 </div>
@@ -94,7 +96,7 @@ echo DispatcherWpf::applyFilters( 'woobewoo_pf_price_skin_options', ob_get_clean
 	<div class="settings-block-values settings-w100 col-xs-8 col-sm-9">
 		<div class="settings-value settings-w100">
 			<?php
-				HtmlWpf::selectbox(
+				WooBeWoo_PF_Html::selectbox(
 					'f_currency_position',
 					array(
 						'options' => array(
@@ -115,7 +117,7 @@ echo DispatcherWpf::applyFilters( 'woobewoo_pf_price_skin_options', ob_get_clean
 	<div class="settings-block-values settings-w100 col-xs-8 col-sm-9">
 		<div class="settings-value settings-w100">
 			<?php
-				HtmlWpf::selectbox(
+				WooBeWoo_PF_Html::selectbox(
 					'f_currency_show_as',
 					array(
 						'options' => array(
@@ -129,25 +131,25 @@ echo DispatcherWpf::applyFilters( 'woobewoo_pf_price_skin_options', ob_get_clean
 		</div>
 	</div>
 </div>
-<?php echo DispatcherWpf::applyFilters( 'woobewoo_pf_price_show_currency_in_slider', '' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+<?php WooBeWoo_PF_Dispatcher::doAction( 'woobewoo_pf_price_show_currency_in_slider' ); ?>
 <div class="row-settings-block f_show_inputs_enabled_tooltip">
 	<div class="settings-block-label col-xs-4 col-sm-3">
 		<?php esc_html_e( 'Use text tooltip instead of input fields', 'woo-product-filter' ); ?>
 	</div>
 	<div class="settings-block-values settings-w100 col-xs-8 col-sm-9">
 		<div class="settings-value settings-w100">
-			<?php HtmlWpf::checkboxToggle( 'f_price_tooltip_show_as', array( 'checked' => 1 ) ); ?>
+			<?php WooBeWoo_PF_Html::checkboxToggle( 'f_price_tooltip_show_as', array( 'checked' => 1 ) ); ?>
 		</div>
 	</div>
 </div>
-<?php ob_start(); ?>
+<?php if ( ! apply_filters( 'woobewoo_pf_is_pro', false ) ) { ?>
 <div class="row-settings-block">
 	<div class="settings-block-label col-xs-4 col-sm-3">
 		<?php esc_html_e( 'Set min/max prices', 'woo-product-filter' ); ?>
 		<i class="fa fa-question woobewoo-tooltip no-tooltip" title="<?php echo esc_attr__( 'Set the price min/max value. Doesn\'t working with recount prices option!', 'woo-product-filter' ); ?>"></i>
 	</div>
 	<div class="settings-block-values col-xs-8 col-sm-9">
-		<?php HtmlWpf::echoEscapedHtml( $pro_label ); ?>
+		<?php WooBeWoo_PF_Html::echoEscapedHtml( $pro_label ); ?>
 	</div>
 </div>
 <div class="row-settings-block">
@@ -156,7 +158,9 @@ echo DispatcherWpf::applyFilters( 'woobewoo_pf_price_skin_options', ob_get_clean
 		<i class="fa fa-question woobewoo-tooltip no-tooltip" title="<?php echo esc_attr__( 'The values will be changed by the specified percentage', 'woo-product-filter' ); ?>"></i>
 	</div>
 	<div class="settings-block-values col-xs-8 col-sm-9">
-		<?php HtmlWpf::echoEscapedHtml( $pro_label ); ?>
+		<?php WooBeWoo_PF_Html::echoEscapedHtml( $pro_label ); ?>
 	</div>
 </div>
-<?php echo DispatcherWpf::applyFilters( 'woobewoo_pf_price_set_tax_and_min_max_option', ob_get_clean() ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+<?php }
+WooBeWoo_PF_Dispatcher::doAction( 'addEditTabFilters', 'partEditTabFiltersPriceOptions' );
+// phpcs:enable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound

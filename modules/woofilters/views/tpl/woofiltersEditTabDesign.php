@@ -2,13 +2,13 @@
 /**
  * Product Filter by WBW - Woofilters Edit Tab Design
  *
- * @version 3.3.0
+ * @version 3.4.0
  *
  * @author woobewoo
  */
 
 defined( 'ABSPATH' ) || exit;
-$pro_label = FrameWpf::_()->getModule( 'woofilters' )->pro_label();
+$pro_label = WooBeWoo_PF_Frame::_()->getModule( 'woofilters' )->pro_label(); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound
 ?>
 <div class="woobewoo_row row-tab" id="row-tab-design">
 	<div class="sub-tab woobewoo-input-group col-xs-12">
@@ -35,14 +35,14 @@ $pro_label = FrameWpf::_()->getModule( 'woofilters' )->pro_label();
 				</div>
 				<div class="settings-value settings-w50">
 					<?php
-						HtmlWpf::text(
+						WooBeWoo_PF_Html::text(
 							'settings[filter_width]',
 							array(
 								'value' => isset( $this->settings['settings']['filter_width'] ) ? $this->settings['settings']['filter_width'] : '100',
 								'attrs' => 'class="woobewoo-flat-input woobewoo-number woobewoo-width60"',
 							)
 						);
-						HtmlWpf::selectbox(
+						WooBeWoo_PF_Html::selectbox(
 							'settings[filter_width_in]',
 							array(
 								'options' => array(
@@ -62,14 +62,14 @@ $pro_label = FrameWpf::_()->getModule( 'woofilters' )->pro_label();
 				</div>
 				<div class="settings-value settings-w50">
 					<?php
-						HtmlWpf::text(
+						WooBeWoo_PF_Html::text(
 							'settings[filter_width_mobile]',
 							array(
 								'value' => isset( $this->settings['settings']['filter_width_mobile'] ) ? $this->settings['settings']['filter_width_mobile'] : '100',
 								'attrs' => 'class="woobewoo-flat-input woobewoo-number woobewoo-width60"',
 							)
 						);
-						HtmlWpf::selectbox(
+						WooBeWoo_PF_Html::selectbox(
 							'settings[filter_width_in_mobile]',
 							array(
 								'options' => array(
@@ -97,14 +97,14 @@ $pro_label = FrameWpf::_()->getModule( 'woofilters' )->pro_label();
 				</div>
 				<div class="settings-value settings-w50">
 					<?php
-						HtmlWpf::text(
+						WooBeWoo_PF_Html::text(
 							'settings[filter_block_width]',
 							array(
 								'value' => isset( $this->settings['settings']['filter_block_width'] ) ? $this->settings['settings']['filter_block_width'] : '100',
 								'attrs' => 'class="woobewoo-flat-input woobewoo-number woobewoo-width60"',
 							)
 						);
-						HtmlWpf::selectbox(
+						WooBeWoo_PF_Html::selectbox(
 							'settings[filter_block_width_in]',
 							array(
 								'options' => array(
@@ -124,14 +124,14 @@ $pro_label = FrameWpf::_()->getModule( 'woofilters' )->pro_label();
 				</div>
 				<div class="settings-value settings-w50">
 					<?php
-						HtmlWpf::text(
+						WooBeWoo_PF_Html::text(
 							'settings[filter_block_width_mobile]',
 							array(
 								'value' => isset( $this->settings['settings']['filter_block_width_mobile'] ) ? $this->settings['settings']['filter_block_width_mobile'] : '100',
 								'attrs' => 'class="woobewoo-flat-input woobewoo-number woobewoo-width60"',
 							)
 						);
-						HtmlWpf::selectbox(
+						WooBeWoo_PF_Html::selectbox(
 							'settings[filter_block_width_in_mobile]',
 							array(
 								'options' => array(
@@ -154,7 +154,7 @@ $pro_label = FrameWpf::_()->getModule( 'woofilters' )->pro_label();
 			<div class="settings-block-values col-xs-8 col-sm-9">
 				<div class="settings-value">
 					<?php
-						HtmlWpf::text(
+						WooBeWoo_PF_Html::text(
 							'settings[filter_block_height]',
 							array(
 								'value' => isset( $this->settings['settings']['filter_block_height'] ) ? $this->settings['settings']['filter_block_height'] : '',
@@ -173,7 +173,7 @@ $pro_label = FrameWpf::_()->getModule( 'woofilters' )->pro_label();
 			<div class="settings-block-values col-xs-8 col-sm-9">
 				<div class="settings-value">
 					<?php
-					HtmlWpf::text(
+					WooBeWoo_PF_Html::text(
 						'settings[padding_child_list]',
 						array(
 							'value' => isset( $this->settings['settings']['padding_child_list'] ) ? $this->settings['settings']['padding_child_list'] : '',
@@ -193,7 +193,7 @@ $pro_label = FrameWpf::_()->getModule( 'woofilters' )->pro_label();
 			<div class="settings-block-values col-xs-8 col-sm-9">
 				<div class="settings-value settings-w100" data-no-preview="1">
 					<?php
-						HtmlWpf::checkboxToggle(
+						WooBeWoo_PF_Html::checkboxToggle(
 							'settings[disable_fontawesome_loading]',
 							array(
 								'checked' => ( isset( $this->settings['settings']['disable_fontawesome_loading'] ) ? (int) $this->settings['settings']['disable_fontawesome_loading'] : '' ),
@@ -211,7 +211,7 @@ $pro_label = FrameWpf::_()->getModule( 'woofilters' )->pro_label();
 			<div class="settings-block-values col-xs-8 col-sm-9">
 				<div class="settings-value settings-w100" data-no-preview="1">
 					<?php
-						HtmlWpf::checkboxToggle(
+						WooBeWoo_PF_Html::checkboxToggle(
 							'settings[disable_plugin_styles]',
 							array(
 								'checked' => ( isset( $this->settings['settings']['disable_plugin_styles'] ) ? (int) $this->settings['settings']['disable_plugin_styles'] : '' ),
@@ -226,64 +226,72 @@ $pro_label = FrameWpf::_()->getModule( 'woofilters' )->pro_label();
 		<div class="settings-block-title">
 			<?php esc_html_e( 'Blocks Styling', 'woo-product-filter' ); ?>
 		</div>
-		<?php ob_start(); ?>
+		<?php if ( ! apply_filters( 'woobewoo_pf_is_pro', false ) ) { ?>
 		<div class="woobewoo_row row-settings-block">
 			<div class="settings-block-label col-xs-4 col-sm-3">
 				<?php esc_html_e( 'Use Custom Styles', 'woo-product-filter' ); ?>
 				<i class="fa fa-question woobewoo-tooltip" title="<?php echo esc_attr( __( 'Choose custom styles for filter blocks. Any settings you leave blank will default.', 'woo-product-filter' ) . ' <a href="' . esc_url( 'https://' . WPF_WP_PLUGIN_URL . '/documentation/filter-block-design/' ) . '" class="wupsales-wc-hidden" target="_blank">' . __( 'Learn More', 'woo-product-filter' ) . '</a>' ); ?>"></i>
 			</div>
 			<div class="settings-block-values col-xs-8 col-sm-9">
-				<?php HtmlWpf::echoEscapedHtml( $pro_label ); ?>
+				<?php WooBeWoo_PF_Html::echoEscapedHtml( $pro_label ); ?>
 			</div>
 		</div>
-		<?php echo DispatcherWpf::applyFilters( 'woobewoo_pf_custom_blocks_styling_option', ob_get_clean(), $this->settings ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+		<?php }
+		WooBeWoo_PF_Dispatcher::doAction( 'addEditTabDesign', 'partEditTabDesignBlocks', $this->settings );
+		?>
 	</div>
 	<div class="col-xs-12 sub-tab-content" id="sub-tab-design-titles">
 		<div class="settings-block-title">
 			<?php esc_html_e( 'Titles Styling', 'woo-product-filter' ); ?>
 		</div>
-		<?php ob_start(); ?>
+		<?php if ( ! apply_filters( 'woobewoo_pf_is_pro', false ) ) { ?>
 		<div class="woobewoo_row row-settings-block">
 			<div class="settings-block-label col-xs-4 col-sm-3">
 				<?php esc_html_e( 'Use Custom Styles', 'woo-product-filter' ); ?>
 				<i class="fa fa-question woobewoo-tooltip" title="<?php echo esc_attr( __( 'Choose custom styles for filter titles. Any settings you leave blank will default.', 'woo-product-filter' ) . ' <a href="' . esc_url( 'https://' . WPF_WP_PLUGIN_URL . '/documentation/filter-title-design/' ) . '" class="wupsales-wc-hidden" target="_blank">' . __( 'Learn More', 'woo-product-filter' ) . '</a>' ); ?>"></i>
 			</div>
 			<div class="settings-block-values col-xs-8 col-sm-9">
-				<?php HtmlWpf::echoEscapedHtml( $pro_label ); ?>
+				<?php WooBeWoo_PF_Html::echoEscapedHtml( $pro_label ); ?>
 			</div>
 		</div>
-		<?php echo DispatcherWpf::applyFilters( 'woobewoo_pf_custom_title_styles_option', ob_get_clean(), $this->settings ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+		<?php }
+		WooBeWoo_PF_Dispatcher::doAction( 'addEditTabDesign', 'partEditTabDesignTitles', $this->settings );
+		?>
 	</div>
 	<div class="col-xs-12 sub-tab-content" id="sub-tab-design-buttons">
 		<div class="settings-block-title">
 			<?php esc_html_e( 'Buttons Styling', 'woo-product-filter' ); ?>
 		</div>
-		<?php ob_start(); ?>
+		<?php if ( ! apply_filters( 'woobewoo_pf_is_pro', false ) ) { ?>
 		<div class="woobewoo_row row-settings-block">
 			<div class="settings-block-label col-xs-4 col-sm-3">
 				<?php esc_html_e( 'Use Custom Styles', 'woo-product-filter' ); ?>
 				<i class="fa fa-question woobewoo-tooltip" title="<?php echo esc_attr( __( 'Choose custom styles for filter buttons. Any settings you leave blank will default.', 'woo-product-filter' ) . ' <a href="' . esc_url( 'https://' . WPF_WP_PLUGIN_URL . '/documentation/buttons-design/' ) . '" class="wupsales-wc-hidden" target="_blank">' . __( 'Learn More', 'woo-product-filter' ) . '</a>' ); ?>"></i>
 			</div>
 			<div class="settings-block-values col-xs-8 col-sm-9">
-				<?php HtmlWpf::echoEscapedHtml( $pro_label ); ?>
+				<?php WooBeWoo_PF_Html::echoEscapedHtml( $pro_label ); ?>
 			</div>
 		</div>
-		<?php echo DispatcherWpf::applyFilters( 'woobewoo_pf_custom_buttons_styles_option', ob_get_clean(), $this->settings ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped  ?>
+		<?php }
+		WooBeWoo_PF_Dispatcher::doAction( 'addEditTabDesign', 'partEditTabDesignButtons', $this->settings );
+		?>
 	</div>
 	<div class="col-xs-12 sub-tab-content" id="sub-tab-design-floating">
 		<div class="settings-block-title">
 			<?php esc_html_e( 'Floating Modе Options', 'woo-product-filter' ); ?>
 		</div>
-		<?php ob_start(); ?>
+		<?php if ( ! apply_filters( 'woobewoo_pf_is_pro', false ) ) { ?>
 		<div class="woobewoo_row row-settings-block">
 			<div class="settings-block-label col-xs-4 col-sm-3">
 				<?php esc_html_e( 'Use Floating Modе', 'woo-product-filter' ); ?>
 				<i class="fa fa-question woobewoo-tooltip" title="<?php echo esc_attr( __( 'The filter will be located in a popup.', 'woo-product-filter' ) . ' <a href="' . esc_url( 'https://' . WPF_WP_PLUGIN_URL . '/documentation/buttons-design/' ) . '" class="wupsales-wc-hidden" target="_blank">' . __( 'Learn More', 'woo-product-filter' ) . '</a>' ); ?>"></i>
 			</div>
 			<div class="settings-block-values col-xs-8 col-sm-9">
-				<?php HtmlWpf::echoEscapedHtml( $pro_label ); ?>
+				<?php WooBeWoo_PF_Html::echoEscapedHtml( $pro_label ); ?>
 			</div>
 		</div>
-		<?php echo DispatcherWpf::applyFilters( 'woobewoo_pf_custom_floating_styles_option', ob_get_clean(), $this->settings ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+		<?php }
+		WooBeWoo_PF_Dispatcher::doAction( 'addEditTabDesign', 'partEditTabDesignFloating', $this->settings );
+		?>
 	</div>
 </div>

@@ -2,15 +2,16 @@
 /**
  * Product Filter by WBW - Woofilters Edit Tab Filters in Stock
  *
- * @version 3.3.0
+ * @version 3.4.0
  *
  * @author woobewoo
  */
 
 defined( 'ABSPATH' ) || exit;
 
-ViewWpf::display( 'woofiltersEditTabCommonTitle' );
-$pro_label = FrameWpf::_()->getModule( 'woofilters' )->pro_label();
+// phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound
+WooBeWoo_PF_View::display( 'woofiltersEditTabCommonTitle' );
+$pro_label = WooBeWoo_PF_Frame::_()->getModule( 'woofilters' )->pro_label();
 ?>
 <div class="row-settings-block">
 	<div class="settings-block-label settings-w100 col-xs-4 col-sm-3">
@@ -19,7 +20,7 @@ $pro_label = FrameWpf::_()->getModule( 'woofilters' )->pro_label();
 	<div class="settings-block-values settings-w100 col-xs-8 col-sm-9">
 		<div class="settings-value settings-w100">
 			<?php
-			HtmlWpf::selectbox(
+			WooBeWoo_PF_Html::selectbox(
 				'f_frontend_type',
 				array(
 					'options' => array(
@@ -34,7 +35,7 @@ $pro_label = FrameWpf::_()->getModule( 'woofilters' )->pro_label();
 		</div>
 	</div>
 </div>
-<?php DispatcherWpf::doAction( 'addEditTabFilters', 'partEditTabFiltersSwitchType' ); ?>
+<?php WooBeWoo_PF_Dispatcher::doAction( 'addEditTabFilters', 'partEditTabFiltersSwitchType' ); ?>
 <div class="row-settings-block wpfTypeSwitchable" data-type="dropdown">
 	<div class="settings-block-label settings-w100 col-xs-4 col-sm-3">
 		<?php esc_html_e( 'Dropdown label', 'woo-product-filter' ); ?>
@@ -43,7 +44,7 @@ $pro_label = FrameWpf::_()->getModule( 'woofilters' )->pro_label();
 	<div class="settings-block-values settings-w100 col-xs-8 col-sm-9">
 		<div class="settings-value settings-w100">
 			<?php
-				HtmlWpf::text(
+				WooBeWoo_PF_Html::text(
 					'f_dropdown_first_option_text',
 					array(
 						'placeholder' => esc_attr__( 'Select all', 'woo-product-filter' ),
@@ -72,7 +73,7 @@ $pro_label = FrameWpf::_()->getModule( 'woofilters' )->pro_label();
 					'text'    => $value,
 				);
 			}
-			HtmlWpf::checkboxlist( 'f_options', array( 'options' => $options ), '</div><div class="settings-value settings-value-elementor-row-revert">' );
+			WooBeWoo_PF_Html::checkboxlist( 'f_options', array( 'options' => $options ), '</div><div class="settings-value settings-value-elementor-row-revert">' );
 			?>
 		</div>
 	</div>
@@ -84,11 +85,11 @@ $pro_label = FrameWpf::_()->getModule( 'woofilters' )->pro_label();
 	</div>
 	<div class="sub-block-values settings-values-w100 col-xs-8 col-sm-9">
 		<div class="settings-value settings-w100">
-			<?php HtmlWpf::checkboxToggle( 'f_status_names', array() ); ?>
+			<?php WooBeWoo_PF_Html::checkboxToggle( 'f_status_names', array() ); ?>
 		</div>
 		<div class="settings-value settings-w100" data-parent="f_status_names">
 			<?php
-			HtmlWpf::text(
+			WooBeWoo_PF_Html::text(
 				'f_stock_statuses[in]',
 				array(
 					'placeholder' => esc_attr( $labels['instock'] ),
@@ -99,7 +100,7 @@ $pro_label = FrameWpf::_()->getModule( 'woofilters' )->pro_label();
 		</div>
 		<div class="settings-value settings-w100" data-parent="f_status_names">
 			<?php
-			HtmlWpf::text(
+			WooBeWoo_PF_Html::text(
 				'f_stock_statuses[out]',
 				array(
 					'placeholder' => esc_attr( $labels['outofstock'] ),
@@ -110,7 +111,7 @@ $pro_label = FrameWpf::_()->getModule( 'woofilters' )->pro_label();
 		</div>
 		<div class="settings-value settings-w100" data-parent="f_status_names">
 			<?php
-			HtmlWpf::text(
+			WooBeWoo_PF_Html::text(
 				'f_stock_statuses[on]',
 				array(
 					'placeholder' => esc_attr( $labels['onbackorder'] ),
@@ -121,7 +122,7 @@ $pro_label = FrameWpf::_()->getModule( 'woofilters' )->pro_label();
 		</div>
 	</div>
 </div>
-<?php ob_start(); ?>
+<?php if ( ! apply_filters( 'woobewoo_pf_is_pro', false ) ) { ?>
 <div class="row-settings-block">
 	<div class="settings-block-label col-xs-4 col-sm-3">
 		<?php esc_html_e( 'Use as default', 'woo-product-filter' ); ?>
@@ -129,8 +130,10 @@ $pro_label = FrameWpf::_()->getModule( 'woofilters' )->pro_label();
 	</div>
 	<div class="settings-block-values col-xs-8 col-sm-9">
 		<div class="settings-value">
-			<?php HtmlWpf::echoEscapedHtml( $pro_label ); ?>
+			<?php WooBeWoo_PF_Html::echoEscapedHtml( $pro_label ); ?>
 		</div>
 	</div>
 </div>
-<?php echo DispatcherWpf::applyFilters( 'woobewoo_pf_stock_use_as_default_option', ob_get_clean() ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+<?php }
+WooBeWoo_PF_Dispatcher::doAction( 'addEditTabFilters', 'partEditTabFiltersStock' );
+// phpcs:enable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound

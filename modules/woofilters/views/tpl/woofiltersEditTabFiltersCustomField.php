@@ -2,7 +2,7 @@
 /**
  * Product Filter by WBW - Edit Tab Filters Custom Field
  *
- * @version 3.1.7
+ * @version 3.4.0
  * @since   3.1.7
  *
  * @author woobewoo
@@ -10,7 +10,8 @@
 
 defined( 'ABSPATH' ) || exit;
 
-ViewWpf::display( 'woofiltersEditTabCommonTitle' );
+// phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound
+WooBeWoo_PF_View::display( 'woofiltersEditTabCommonTitle' );
 ?>
 <div class="row-settings-block">
 	<div class="settings-block-label settings-w100 col-xs-4 col-sm-3">
@@ -19,7 +20,7 @@ ViewWpf::display( 'woofiltersEditTabCommonTitle' );
 	</div>
 	<div class="sub-block-values settings-w100 col-xs-8 col-sm-9" id="wpfContainerCustomField">
 		<?php
-		$classMobile = ( UtilsWpf::isMobile() ) ? ' wpfMoveWrapMobile' : '';
+		$classMobile = ( WooBeWoo_PF_Utils::isMobile() ) ? ' wpfMoveWrapMobile' : '';
 		?>
 		<div class="settings-value settings-value-elementor-row-revert js-wpf-row-move">
 			<?php
@@ -43,9 +44,10 @@ ViewWpf::display( 'woofiltersEditTabCommonTitle' );
 					'text'    => '<div><input type="text" readonly class="woobewoo-flat-input js-sortby-item" name="f_option_labels[' . $key . ']" data-name="' . $key . '" placeholder="' . esc_attr( $label['label'] ) . '"/></div>' . $strMove,
 				);
 			}
-			HtmlWpf::checkboxlist( 'f_options', array( 'options' => $options ), '</div><div class="settings-value settings-value-elementor-row-revert js-wpf-row-move">' );
+			WooBeWoo_PF_Html::checkboxlist( 'f_options', array( 'options' => $options ), '</div><div class="settings-value settings-value-elementor-row-revert js-wpf-row-move">' );
 			?>
 		</div>
 	</div>
 </div>
 <?php
+// phpcs:enable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound

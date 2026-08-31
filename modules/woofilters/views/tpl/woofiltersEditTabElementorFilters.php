@@ -2,22 +2,23 @@
 /**
  * Product Filter by WBW - Woofilters Edit Tab Elementor Filters
  *
- * @version 3.3.0
+ * @version 3.4.0
  *
  * @author woobewoo
  */
 
 defined( 'ABSPATH' ) || exit;
 
+// phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound
 $labelPro = apply_filters( 'woobewoo_pf_pro_label', ' - Pro feature' );
 
-list($categoryDisplay, $parentCategories) = FrameWpf::_()->getModule( 'woofilters' )->getCategoriesDisplay();
+list($categoryDisplay, $parentCategories) = WooBeWoo_PF_Frame::_()->getModule( 'woofilters' )->getCategoriesDisplay();
 
-list($tagsDisplay) = FrameWpf::_()->getModule( 'woofilters' )->getTagsDisplay();
+list($tagsDisplay) = WooBeWoo_PF_Frame::_()->getModule( 'woofilters' )->getTagsDisplay();
 
-list($attrDisplay, $attrTypes, $attrNames) = FrameWpf::_()->getModule( 'woofilters' )->getAttributesDisplay();
+list($attrDisplay, $attrTypes, $attrNames) = WooBeWoo_PF_Frame::_()->getModule( 'woofilters' )->getAttributesDisplay();
 
-list($roles) = FrameWpf::_()->getModule( 'woofilters' )->getRolesDisplay();
+list($roles) = WooBeWoo_PF_Frame::_()->getModule( 'woofilters' )->getRolesDisplay();
 
 $wpfBrand = array(
 	'exist' => taxonomy_exists( 'product_brand' ),
@@ -41,7 +42,7 @@ if ( taxonomy_exists( 'pwb-brand' ) ) {
 	}
 }
 
-$formLink = FrameWpf::_()->getModule( 'options' )->getTabUrl( FrameWpf::_()->getModule( 'woofilters' )->getView()->getCode() );
+$formLink = WooBeWoo_PF_Frame::_()->getModule( 'options' )->getTabUrl( WooBeWoo_PF_Frame::_()->getModule( 'woofilters' )->getView()->getCode() );
 ?>
 
 <div class="woobewoo-plugin" id="containerWrapperElementor">
@@ -53,7 +54,7 @@ $formLink = FrameWpf::_()->getModule( 'options' )->getTabUrl( FrameWpf::_()->get
 						<?php echo esc_html__( 'Filter name:', 'woo-product-filter' ); ?>
 					</div>
 					<?php
-					HtmlWpf::text(
+					WooBeWoo_PF_Html::text(
 						'title',
 						array(
 							'value' => '',
@@ -71,25 +72,25 @@ $formLink = FrameWpf::_()->getModule( 'options' )->getTabUrl( FrameWpf::_()->get
 			</div>
 		</div>
 		<?php
-		HtmlWpf::hidden(
+		WooBeWoo_PF_Html::hidden(
 			'settings',
 			array(
 				'value' => '',
 			)
 		);
-		HtmlWpf::hidden(
+		WooBeWoo_PF_Html::hidden(
 			'settings[filters][order]',
 			array(
 				'value' => '',
 			)
 		);
-		HtmlWpf::hidden(
+		WooBeWoo_PF_Html::hidden(
 			'settings[filters][preselect]',
 			array(
 				'value' => '',
 			)
 		);
-		HtmlWpf::hidden(
+		WooBeWoo_PF_Html::hidden(
 			'esettings',
 			array(
 				'value' => '',
@@ -98,10 +99,11 @@ $formLink = FrameWpf::_()->getModule( 'options' )->getTabUrl( FrameWpf::_()->get
 		?>
 
 
-		<?php HtmlWpf::hidden( 'mod', array( 'value' => 'woofilters' ) ); ?>
-		<?php HtmlWpf::hidden( 'action', array( 'value' => 'woobewoo_pf_save' ) ); ?>
-		<?php HtmlWpf::hidden( 'id', array( 'value' => '' ) ); ?>
+		<?php WooBeWoo_PF_Html::hidden( 'mod', array( 'value' => 'woofilters' ) ); ?>
+		<?php WooBeWoo_PF_Html::hidden( 'action', array( 'value' => 'woobewoo_pf_save' ) ); ?>
+		<?php WooBeWoo_PF_Html::hidden( 'id', array( 'value' => '' ) ); ?>
 	</form>
 	<div class="woobewoo-clear"></div>
 </div>
 <?php
+// phpcs:enable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound

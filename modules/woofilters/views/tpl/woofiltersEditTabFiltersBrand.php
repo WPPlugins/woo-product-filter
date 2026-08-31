@@ -2,17 +2,17 @@
 /**
  * Product Filter by WBW - Woofilters Edit Tab Filters Brand
  *
- * @version 3.1.8
+ * @version 3.4.0
  *
  * @author woobewoo
  */
 
 defined( 'ABSPATH' ) || exit;
 
-ob_start();
+if ( ! apply_filters( 'woobewoo_pf_is_pro', false ) ) {
 ?>
 <div class="row-settings-block col-md-12">
-	<?php if ( FrameWpf::_()->isWCLicense() ) { ?>
+	<?php if ( WooBeWoo_PF_Frame::_()->isWCLicense() ) { ?>
 	<img class="wpfProAd" src="<?php echo esc_url( $adPath . 'product_brands.png' ); ?>">
 	<?php } else { ?>
 	<a href="<?php echo esc_url( 'https://' . WPF_WP_PLUGIN_URL . '/plugins/woocommerce-filter/' ); ?>" target="_blank">
@@ -20,4 +20,5 @@ ob_start();
 	</a>
 	<?php } ?>
 </div>
-<?php echo DispatcherWpf::applyFilters( 'woobewoo_pf_brand_option', ob_get_clean() ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+<?php }
+WooBeWoo_PF_Dispatcher::doAction( 'addEditTabFilters', 'partEditTabFiltersBrand' );

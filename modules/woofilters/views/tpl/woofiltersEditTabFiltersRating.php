@@ -2,14 +2,15 @@
 /**
  * Product Filter by WBW - Woofilters Edit Tab Filters Rating
  *
- * @version 3.3.0
+ * @version 3.4.0
  *
  * @author woobewoo
  */
 
 defined( 'ABSPATH' ) || exit;
 
-ViewWpf::display( 'woofiltersEditTabCommonTitle' );
+// phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound
+WooBeWoo_PF_View::display( 'woofiltersEditTabCommonTitle' );
 
 $ratingTypes = array(
 	'list'      => esc_attr__( 'Radiobuttons list', 'woo-product-filter' ),
@@ -30,7 +31,7 @@ $ratingTypes = array(
 	<div class="settings-block-values settings-w100 col-xs-8 col-sm-9">
 		<div class="settings-value settings-w100">
 			<?php
-				HtmlWpf::selectbox(
+				WooBeWoo_PF_Html::selectbox(
 					'f_frontend_type',
 					array(
 						'options' => $ratingTypes,
@@ -49,7 +50,7 @@ $ratingTypes = array(
 	<div class="settings-block-values settings-w100 col-xs-8 col-sm-9">
 		<div class="settings-value settings-w100">
 			<?php
-				HtmlWpf::text(
+				WooBeWoo_PF_Html::text(
 					'f_dropdown_first_option_text',
 					array(
 						'placeholder' => esc_attr__( 'Select all', 'woo-product-filter' ),
@@ -61,12 +62,12 @@ $ratingTypes = array(
 	</div>
 </div>
 <?php
-ob_start();
+if ( ! apply_filters( 'woobewoo_pf_is_pro', false ) ) {
 foreach ( $ratingTypes as $key => $value ) {
 	if ( strpos( $value, $labelPro ) ) {
 		?>
 		<div class="row-settings-block col-md-12 wpfFilterTypePro wpfHidden" data-type="<?php echo esc_attr( $key ); ?>">
-			<?php if ( FrameWpf::_()->isWCLicense() ) { ?>
+			<?php if ( WooBeWoo_PF_Frame::_()->isWCLicense() ) { ?>
 			<img class="wpfProAd" src="<?php echo esc_url( $adPath . 'rating_' . $key . '.png' ); ?>">
 			<?php } else { ?>
 			<a href="<?php echo esc_url( 'https://' . WPF_WP_PLUGIN_URL . '/plugins/woocommerce-filter/' ); ?>" target="_blank">
@@ -85,11 +86,13 @@ foreach ( $ratingTypes as $key => $value ) {
 	</div>
 	<div class="settings-block-values col-xs-8 col-sm-9">
 		<div class="settings-value">
-			<?php HtmlWpf::echoEscapedHtml( $pro_label ); ?>
+			<?php WooBeWoo_PF_Html::echoEscapedHtml( $pro_label ); ?>
 		</div>
 	</div>
 </div>
-<?php echo DispatcherWpf::applyFilters( 'woobewoo_pf_rating_use_exact_value_option', ob_get_clean() ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+<?php }
+WooBeWoo_PF_Dispatcher::doAction( 'addEditTabFilters', 'partEditTabFiltersRatingStars' );
+?>
 <div class="row-settings-block">
 	<div class="settings-block-label settings-w100 col-xs-4 col-sm-3">
 		<?php esc_html_e( 'Additional text for 1-4', 'woo-product-filter' ); ?>
@@ -98,7 +101,7 @@ foreach ( $ratingTypes as $key => $value ) {
 	<div class="settings-block-values settings-w100 col-xs-8 col-sm-9">
 		<div class="settings-value settings-w100">
 			<?php
-				HtmlWpf::text(
+				WooBeWoo_PF_Html::text(
 					'f_add_text',
 					array(
 						'placeholder' => esc_attr__( 'and up', 'woo-product-filter' ),
@@ -117,7 +120,7 @@ foreach ( $ratingTypes as $key => $value ) {
 	<div class="settings-block-values settings-w100 col-xs-8 col-sm-9">
 		<div class="settings-value settings-w100">
 			<?php
-				HtmlWpf::text(
+				WooBeWoo_PF_Html::text(
 					'f_add_text5',
 					array(
 						'placeholder' => esc_attr__( '5 only', 'woo-product-filter' ),
@@ -129,3 +132,4 @@ foreach ( $ratingTypes as $key => $value ) {
 	</div>
 </div>
 <?php
+// phpcs:enable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound
