@@ -2,7 +2,7 @@
 /**
  * Product Filter by WBW - WooBeWoo_PF_Woofilters_Controller Class
  *
- * @version 3.4.3
+ * @version 4.0.0
  *
  * @author woobewoo
  */
@@ -12,6 +12,20 @@ defined( 'ABSPATH' ) || exit;
 class WooBeWoo_PF_Woofilters_Controller extends WooBeWoo_PF_Controller {
 
 	protected $_code = 'woofilters';
+
+	/**
+	 * Largest page size the saved filter allows (count_product_shop, per-page dropdown), set per AJAX request.
+	 *
+	 * @since 4.0.1
+	 */
+	private $savedPerPage = 0;
+
+	/**
+	 * Whether the saved filter of the current AJAX request has a Sort by block (null outside that request).
+	 *
+	 * @since 4.0.1
+	 */
+	private $savedHasSort = null;
 
 	/**
 	 * Init.
@@ -105,6 +119,11 @@ class WooBeWoo_PF_Woofilters_Controller extends WooBeWoo_PF_Controller {
 			if ( ! $taxonomy && taxonomy_exists( $key ) ) {
 				// Key itself is taxonomy name, e.g. "product_cat", "product_tag", "pa_color"
 				$taxonomy = $key;
+			}
+			// 4.0.1: a key that is neither a taxonomy nor one of this plugin's filter parameters is ignored; before, any
+			// pair in the address (post_status, posts_per_page, ...) was written into the main query's variables.
+			if ( ! $taxonomy && ! WooBeWoo_PF_Woofilters::isFilterRequestKey( $key ) ) {
+				continue;
 			}
 
 			if ( $taxonomy ) {
@@ -223,14 +242,15 @@ class WooBeWoo_PF_Woofilters_Controller extends WooBeWoo_PF_Controller {
 	/**
 	 * woobewoo_pf_draw_filter_ajax.
 	 *
-	 * @since 3.4.0
+	 * @since 3.4.6
 	 */
 	public function woobewoo_pf_draw_filter_ajax() {
+		WooBeWoo_PF_Req::verifyRequest(); // 4.0.0: nonce + manage_options on every admin AJAX handler.
 		$res  = new WooBeWoo_PF_Response();
 		$data = WooBeWoo_PF_Req::get( 'post' );
 		if ( isset( $data ) && $data ) {
 			if ( ! empty( $data['settings']['filters']['order'] ) ) {
-				$metaKeys = $this->getDataFilterMetaKeys( stripcslashes( $data['settings']['filters']['order'] ) );
+				$metaKeys = $this->getDataFilterMetaKeys( $data['settings']['filters']['order'] );
 				if ( count( $metaKeys ) > 0 ) {
 					WooBeWoo_PF_Frame::_()->getModule( 'meta' )->calcNeededMetaValues();
 				}
@@ -252,6 +272,8 @@ class WooBeWoo_PF_Woofilters_Controller extends WooBeWoo_PF_Controller {
 	 * @version 3.4.0
 	 */
 	public function woobewoo_pf_save() {
+		// 4.0.1: the nonce and capability check comes first; the cache purge below used to run before it.
+		WooBeWoo_PF_Req::verifyRequest();
 
 		if ( is_plugin_active( 'litespeed-cache/litespeed-cache.php' ) ) {
 			do_action( 'litespeed_purge_all' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound
@@ -263,15 +285,13 @@ class WooBeWoo_PF_Woofilters_Controller extends WooBeWoo_PF_Controller {
 			}
 		}
 
-		WooBeWoo_PF_Req::verifyRequest();
-
 		$res = new WooBeWoo_PF_Response();
 		$id  = $this->getModel( 'woofilters' )->save( WooBeWoo_PF_Req::get( 'post' ) );
 		if ( false != $id ) {
 			$res->addMessage( esc_html__( 'Done', 'woo-product-filter' ) );
 			$res->addData( 'edit_link', $this->getModule()->getEditLink( $id ) );
 			$filter   = $this->getModel( 'woofilters' )->getById( $id );
-			$settings = maybe_unserialize( $filter['setting_data'] );
+			$settings = woobewoo_pf_decode_settings( $filter['setting_data'] );
 			$res->addData( 'filter', $filter );
 			$res->addData( 'filterSettings', $settings );
 		} else {
@@ -307,14 +327,59 @@ class WooBeWoo_PF_Woofilters_Controller extends WooBeWoo_PF_Controller {
 	}
 
 	/**
+	 * Version history of a filter (4.0.0).
+	 */
+	public function woobewoo_pf_versions_list() {
+		WooBeWoo_PF_Req::verifyRequest();
+		$res      = new WooBeWoo_PF_Response();
+		$filterId = absint( WooBeWoo_PF_Req::getVar( 'filter_id', 'post' ) );
+		if ( ! $filterId ) {
+			$res->pushError( esc_html__( 'Invalid ID', 'woo-product-filter' ) );
+			return $res->ajaxExec();
+		}
+		$res->addData( 'filter_id', $filterId );
+		$res->addData( 'versions', $this->getModel( 'versions' )->listForFilter( $filterId ) );
+		return $res->ajaxExec();
+	}
+
+	/**
+	 * Restore a version (creates a new version of the current state first) (4.0.0).
+	 */
+	public function woobewoo_pf_versions_restore() {
+		WooBeWoo_PF_Req::verifyRequest();
+		$res       = new WooBeWoo_PF_Response();
+		$versionId = absint( WooBeWoo_PF_Req::getVar( 'version_id', 'post' ) );
+		$filterId  = $versionId ? $this->getModel( 'versions' )->restore( $versionId ) : false;
+		if ( $filterId ) {
+			$res->addMessage( esc_html__( 'Restored.', 'woo-product-filter' ) );
+			$res->addData( 'filter_id', $filterId );
+			$res->addData( 'edit_link', $this->getModule()->getEditLink( $filterId ) );
+			$res->addData( 'versions', $this->getModel( 'versions' )->listForFilter( $filterId ) );
+		} else {
+			$res->pushError( $this->getModel( 'versions' )->getErrors() );
+		}
+		return $res->ajaxExec();
+	}
+
+	/**
+	 * Remove several filters and their version history (4.0.0 override).
+	 */
+	public function woobewoo_pf_remove_group() {
+		WooBeWoo_PF_Req::verifyRequest();
+		$this->getModel( 'versions' )->deleteForFilters( WooBeWoo_PF_Req::getVar( 'listIds', 'post' ) );
+		return parent::woobewoo_pf_remove_group();
+	}
+
+	/**
 	 * woobewoo_pf_delete_by_id.
 	 *
-	 * @version 3.4.0
+	 * @version 4.0.0
 	 */
 	public function woobewoo_pf_delete_by_id() {
 		WooBeWoo_PF_Req::verifyRequest();
 
 		$res = new WooBeWoo_PF_Response();
+		$this->getModel( 'versions' )->deleteForFilters( array( WooBeWoo_PF_Req::getVar( 'id', 'post' ) ) );
 
 		if ( $this->getModel( 'woofilters' )->delete( WooBeWoo_PF_Req::get( 'post' ) ) != false ) {
 			$res->addMessage( esc_html__( 'Done', 'woo-product-filter' ) );
@@ -322,6 +387,68 @@ class WooBeWoo_PF_Woofilters_Controller extends WooBeWoo_PF_Controller {
 			$res->pushError( $this->getModel( 'woofilters' )->getErrors() );
 		}
 
+		return $res->ajaxExec();
+	}
+
+	/**
+	 * Export filters as JSON (Free, 4.0.0): the same `wpf-filters/1` file Pro's `woobewoo_pf_export_group`
+	 * writes and both import paths read (ids in listIds[], the JSON text in data.tables), so files move
+	 * between Free and Pro stores unchanged. Rendered when Pro has not registered its own export handler
+	 * on `woobewoo_pf_filters_import_export`.
+	 *
+	 * @since 4.0.0
+	 */
+	public function woobewoo_pf_export_filters() {
+		WooBeWoo_PF_Req::verifyRequest(); // nonce + manage_options
+		$res = new WooBeWoo_PF_Response();
+		$ids = WooBeWoo_PF_Req::getVar( 'listIds', 'post' );
+		if ( ! is_array( $ids ) ) {
+			$ids = array( $ids );
+		}
+		$ids = array_values( array_unique( array_filter( array_map( 'absint', $ids ) ) ) );
+		if ( empty( $ids ) ) {
+			$res->pushError( esc_html__( 'Pick at least one filter to export.', 'woo-product-filter' ) );
+			return $res->ajaxExec();
+		}
+		$rows = array();
+		foreach ( $ids as $id ) {
+			$row = WooBeWoo_PF_Db::get( 'SELECT id, title, setting_data, is_stats, meta_keys FROM `@__filters` WHERE id = %d', 'row', ARRAY_A, array( (int) $id ) );
+			if ( ! $row ) {
+				continue;
+			}
+			$settings = woobewoo_pf_decode_settings( $row['setting_data'] );
+			if ( ! is_array( $settings ) || ! isset( $settings['settings'] ) || ! is_array( $settings['settings'] ) ) {
+				$settings = array( 'settings' => array() );
+			}
+			// A filter with no stored engine runs on the one engine_of() resolves (classic for filters from 3.x);
+			// the file names it, so the imported copy looks the same on the shop (same rule as Pro's export).
+			if ( ( ! isset( $settings['settings']['frontend_engine'] ) || '' === $settings['settings']['frontend_engine'] ) && class_exists( 'WooBeWoo_PF_Frontend4' ) ) {
+				$settings['settings']['frontend_engine'] = WooBeWoo_PF_Frontend4::engine_of( (int) $row['id'], $settings );
+			}
+			$rows[] = array(
+				'title'     => (string) $row['title'],
+				'settings'  => $settings['settings'],
+				'is_stats'  => (int) $row['is_stats'],
+				'meta_keys' => (string) $row['meta_keys'],
+			);
+		}
+		if ( empty( $rows ) ) {
+			$res->pushError( esc_html__( 'No filter with these ids.', 'woo-product-filter' ) );
+			return $res->ajaxExec();
+		}
+		$json = wp_json_encode(
+			array(
+				'format'   => 'wpf-filters/1',
+				'version'  => WPF_VERSION,
+				'site'     => home_url( '/' ),
+				'exported' => gmdate( 'c' ),
+				'filters'  => $rows,
+			),
+			JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE
+		);
+		$res->addData( 'tables', $json );
+		$res->addData( 'count', count( $rows ) );
+		$res->addData( 'fileName', 'wpf-filters-export.json' );
 		return $res->ajaxExec();
 	}
 
@@ -339,7 +466,7 @@ class WooBeWoo_PF_Woofilters_Controller extends WooBeWoo_PF_Controller {
 			$res->addMessage( esc_html__( 'Done', 'woo-product-filter' ) );
 			$res->addData( 'edit_link', $this->getModule()->getEditLink( $id ) );
 			$filter   = $this->getModel( 'woofilters' )->getById( $id );
-			$settings = maybe_unserialize( $filter['setting_data'] );
+			$settings = woobewoo_pf_decode_settings( $filter['setting_data'] );
 			$res->addData( 'filter', $filter );
 			$res->addData( 'filterSettings', $settings );
 		} else {
@@ -351,25 +478,30 @@ class WooBeWoo_PF_Woofilters_Controller extends WooBeWoo_PF_Controller {
 	/**
 	 * woobewoo_pf_filters_frontend.
 	 *
-	 * @version 3.4.3
+	 * @version 3.4.8
 	 */
 	public function woobewoo_pf_filters_frontend() {
+		check_ajax_referer( 'woobewoo_pf_filter_action', 'woobewoo_pf_filter_nonce' );
+
 		$res = new WooBeWoo_PF_Response();
 
 		$params = WooBeWoo_PF_Req::get( 'post' );
 
-		$filtersDataBackend          = WooBeWoo_PF_Utils::jsonDecode( stripslashes( $params['filtersDataBackend'] ) );
-		$queryvars                   = WooBeWoo_PF_Utils::jsonDecode( stripslashes( $params['queryvars'] ) );
-		$filterSettings              = WooBeWoo_PF_Utils::jsonDecode( stripslashes( $params['filterSettings'] ) );
-		$generalSettings             = WooBeWoo_PF_Utils::jsonDecode( stripslashes( $params['generalSettings'] ) );
-		$woocommerceSettings         = WooBeWoo_PF_Utils::jsonDecode( stripslashes( $params['woocommerceSettings'] ) );
-		$shortcodeAttr               = isset( $params['shortcodeAttr'] ) ? WooBeWoo_PF_Utils::jsonDecode( stripslashes( $params['shortcodeAttr'] ) ) : array();
+		$filtersDataBackend          = WooBeWoo_PF_Utils::jsonDecode( $params['filtersDataBackend'] );
+		$queryvars                   = WooBeWoo_PF_Utils::jsonDecode( $params['queryvars'] );
+		$filterSettings              = WooBeWoo_PF_Utils::jsonDecode( $params['filterSettings'] );
+		$generalSettings             = WooBeWoo_PF_Utils::jsonDecode( $params['generalSettings'] );
+		$woocommerceSettings         = WooBeWoo_PF_Utils::jsonDecode( $params['woocommerceSettings'] );
+		$shortcodeAttr               = isset( $params['shortcodeAttr'] ) ? WooBeWoo_PF_Utils::jsonDecode( $params['shortcodeAttr'] ) : array();
+		$filtersDataBackend          = is_array( $filtersDataBackend ) ? $filtersDataBackend : array();
+		$queryvars                   = is_array( $queryvars ) ? $queryvars : array();
+		$filterSettings              = $this->secureFilterSettings( is_array( $filterSettings ) ? $filterSettings : array() );
 		$curUrl                      = esc_url_raw( wp_unslash( $_POST['currenturl'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotValidated
 		$queryvars['posts_per_page'] = isset( $filterSettings['count_product_shop'] ) && ! empty( $filterSettings['count_product_shop'] ) ? $filterSettings['count_product_shop'] : $queryvars['posts_per_page'];
 		$use_category_filtration     = isset( $filterSettings['use_category_filtration'] ) ? $filterSettings['use_category_filtration'] : 1;
 		$onlyStatistics              = isset( $params['only_statistics'] );
 		$onlyFilterRecount           = $onlyStatistics || isset( $params['only_recound'] );
-		$synchroFilterId             = ! empty( $params['synchro_filter_id'] ) ? $params['synchro_filter_id'] : '';
+		$synchroFilterId             = ! empty( $params['synchro_filter_id'] ) ? sanitize_html_class( $params['synchro_filter_id'] ) : '';
 
 		if ( $onlyStatistics ) {
 			$filterSettings['only_have_found'] = true;
@@ -449,6 +581,10 @@ class WooBeWoo_PF_Woofilters_Controller extends WooBeWoo_PF_Controller {
 			}
 			$args['paged'] = $paged;
 
+			// 4.0.1: keep the page size within what the shop and the saved filter allow.
+			$args['posts_per_page']      = $this->safePerPage( isset( $args['posts_per_page'] ) ? $args['posts_per_page'] : $queryvars['posts_per_page'] );
+			$queryvars['posts_per_page'] = $args['posts_per_page'];
+
 			// other plugin compatibility
 			class_exists( 'WC_pif' ) && add_filter( 'post_class', array( $this->getModule(), 'WC_pif_product_has_gallery' ) );
 			class_exists( 'YITH_Request_Quote' ) && add_filter( 'woocommerce_loop_add_to_cart_link', array( $this->getModule(), 'YITH_hide_add_to_cart_loop' ), 10, 2 );
@@ -508,9 +644,13 @@ class WooBeWoo_PF_Woofilters_Controller extends WooBeWoo_PF_Controller {
 		}
 		$recount                  = isset( $filterSettings['filter_recount'] ) && $filterSettings['filter_recount'];
 		$removeActions            = isset( $filterSettings['remove_actions'] ) && $filterSettings['remove_actions'];
-		$filteringVariations      = isset( $filterSettings['filtering_by_variations'] ) ? $filterSettings['filtering_by_variations'] : false;
-		$displayProductVariations = $filteringVariations && isset( $filterSettings['display_product_variations'] ) ? $filterSettings['display_product_variations'] : false;
-		$wpfFId                   = ! empty( $filterSettings['wpf_fid'] ) ? $filterSettings['wpf_fid'] : '';
+		$filteringVariations      = $filterSettings['filtering_by_variations'] ?? false;
+		$displayProductVariations = (
+			$filteringVariations &&
+			isset( $filterSettings['display_product_variations'] ) &&
+			$filterSettings['display_product_variations']
+		);
+		$wpfFId                   = ! empty( $filterSettings['wpf_fid'] ) ? absint( $filterSettings['wpf_fid'] ) : 0;
 
 		if ( $removeActions ) {
 			remove_all_filters( 'posts_orderby' );
@@ -595,10 +735,10 @@ class WooBeWoo_PF_Woofilters_Controller extends WooBeWoo_PF_Controller {
 					endwhile;
 					$productsHtml = ob_get_clean();
 					if ( empty( $productsHtml ) ) {
-						$productsHtml = ' <div class="no-products-found">' . $filterSettings['text_no_products'] . '</div>';
+						$productsHtml = ' <div class="no-products-found">' . esc_html( $filterSettings['text_no_products'] ?? '' ) . '</div>';
 					}
 				} else {
-					$productsHtml = ' <div class="no-products-found">' . $filterSettings['text_no_products'] . '</div>';
+					$productsHtml = ' <div class="no-products-found">' . esc_html( $filterSettings['text_no_products'] ?? '' ) . '</div>';
 				}
 			}
 
@@ -740,8 +880,9 @@ class WooBeWoo_PF_Woofilters_Controller extends WooBeWoo_PF_Controller {
 
 		// Data required for client-side updates.
 		$state = array(
-			'exists'      => $filterItems['exists'],
-			'existsUsers' => $filterItems['existsUsers'],
+			// 4.0.1: getFilterExistsItems() returns false when the filter has no taxonomy blocks; send null as before, without the PHP warning.
+			'exists'      => ( is_array( $filterItems ) && isset( $filterItems['exists'] ) ) ? $filterItems['exists'] : null,
+			'existsUsers' => ( is_array( $filterItems ) && isset( $filterItems['existsUsers'] ) ) ? $filterItems['existsUsers'] : null,
 			'recount'     => $recount,
 			'synchroId'   => $synchroFilterId,
 			'fid'         => $wpfFId,
@@ -805,7 +946,9 @@ class WooBeWoo_PF_Woofilters_Controller extends WooBeWoo_PF_Controller {
 						foreach ( $levelTerms as $termId => $count ) {
 							if ( isset( $termsById[ $termId ] ) ) {
 								$term     = $termsById[ $termId ];
-								$termName = esc_attr( $term->name );
+								// 4.0.2: entities decoded and tags stripped first; the storefront script writes this name back into the page.
+								// 4.0.2: double_encode, so a double-encoded name cannot come back as markup after the browser decodes the attribute.
+								$termName = htmlspecialchars( wp_strip_all_tags( html_entity_decode( (string) $term->name, ENT_QUOTES, 'UTF-8' ) ), ENT_QUOTES, 'UTF-8', true );
 								$termSlug = esc_attr( $term->slug );
 
 								$optionsHtml[ $level ] .= '<option data-term-name="' . $termName . '" ' .
@@ -833,7 +976,7 @@ class WooBeWoo_PF_Woofilters_Controller extends WooBeWoo_PF_Controller {
 	 * @version 3.4.0
 	 */
 	public function woobewoo_pf_get_taxonomy_terms() {
-
+		WooBeWoo_PF_Req::verifyRequest(); // 4.0.0: nonce + manage_options on every admin AJAX handler.
 		$res   = new WooBeWoo_PF_Response();
 		$slug  = WooBeWoo_PF_Req::getVar( 'slug' );
 		$terms = array();
@@ -850,7 +993,7 @@ class WooBeWoo_PF_Woofilters_Controller extends WooBeWoo_PF_Controller {
 	/**
 	 * Create args for WP_Query.
 	 *
-	 * @version 3.4.0
+	 * @version 3.4.7
 	 *
 	 * @param array $filtersDataBackend Filters arranged with filtering order with some specific filtering data in it
 	 * @param array $queryvars Query filtering variables
@@ -860,6 +1003,69 @@ class WooBeWoo_PF_Woofilters_Controller extends WooBeWoo_PF_Controller {
 	 *
 	 * @return array
 	 */
+	/**
+	 * 4.0.1: settings that widen the query (private products, the third-party prefilter) come from the saved filter
+	 * (wpf_filter_id), not from the request; the prefilter is accepted only with the signature printed by the server
+	 * (see WooBeWoo_PF_Woofilters::defaultQuerySig()).
+	 *
+	 * @since 4.0.1
+	 */
+	private function secureFilterSettings( $filterSettings ) {
+		$saved    = array();
+		$filterId = isset( $_POST['wpf_filter_id'] ) ? absint( wp_unslash( $_POST['wpf_filter_id'] ) ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce checked by the caller.
+		if ( $filterId ) {
+			$row = $this->getModule()->getModel( 'woofilters' )->getById( $filterId );
+			if ( $row && ! empty( $row['setting_data'] ) ) {
+				$decoded = woobewoo_pf_decode_settings( $row['setting_data'] );
+				$saved   = ( isset( $decoded['settings'] ) && is_array( $decoded['settings'] ) ) ? $decoded['settings'] : array();
+			}
+		}
+		$isOn = function ( $key ) use ( $saved ) {
+			return isset( $saved[ $key ] ) && '1' === (string) $saved[ $key ];
+		};
+
+		$filterSettings['display_status_private'] = $isOn( 'display_status_private' );
+		$filterSettings['remove_actions']         = $isOn( 'remove_actions' );
+		$this->savedHasSort                       = ! empty( $saved['filters']['order'] ) && is_string( $saved['filters']['order'] ) && false !== strpos( $saved['filters']['order'], '"wpfSortBy"' );
+
+		unset( $filterSettings['default_query'], $filterSettings['default_query_raw'], $filterSettings['default_query_sig'] );
+		$raw = isset( $_POST['wpf_dq'] ) ? (string) wp_unslash( $_POST['wpf_dq'] ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- verified against the HMAC below, then JSON-decoded.
+		$sig = isset( $_POST['wpf_dq_sig'] ) ? sanitize_text_field( wp_unslash( $_POST['wpf_dq_sig'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce checked by the caller.
+		if ( '' !== $raw && '' !== $sig && $isOn( 'third_party_prefilter' ) && hash_equals( WooBeWoo_PF_Woofilters::defaultQuerySig( $filterId, $raw ), $sig ) ) {
+			$defaultQuery = json_decode( $raw, true );
+			if ( is_array( $defaultQuery ) ) {
+				$filterSettings['default_query'] = $defaultQuery;
+			}
+		}
+
+		$this->savedPerPage = isset( $saved['count_product_shop'] ) ? (int) $saved['count_product_shop'] : 0;
+		if ( ! empty( $saved['filters']['order'] ) && is_string( $saved['filters']['order'] ) && preg_match_all( '/"f_per_page_list"\s*:\s*"([^"]*)"/', $saved['filters']['order'], $m ) ) {
+			foreach ( $m[1] as $list ) {
+				foreach ( explode( ',', $list ) as $n ) {
+					$this->savedPerPage = max( $this->savedPerPage, (int) $n );
+				}
+			}
+		}
+		return $filterSettings;
+	}
+
+	/**
+	 * 4.0.1: a page size from the request is kept within what the shop and the saved filter allow.
+	 *
+	 * @since 4.0.1
+	 */
+	private function safePerPage( $value ) {
+		$value   = (int) $value;
+		$default = function_exists( 'wc_get_default_products_per_row' ) ? (int) apply_filters( 'loop_shop_per_page', wc_get_default_products_per_row() * wc_get_default_product_rows_per_page() ) : (int) get_option( 'posts_per_page', 12 ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WooCommerce hook.
+		if ( -1 === $value ) {
+			return -1 === $default ? -1 : max( 1, $default );
+		}
+		if ( $value < 1 ) {
+			return $default > 0 ? $default : 12;
+		}
+		return min( $value, max( 100, $default, (int) $this->savedPerPage ) );
+	}
+
 	public function createArgsForFilteringBySettings( $filtersDataBackend, $queryvars, $filterSettings, $generalSettings, $woocommerceSettings, $shortcodeAttr ) {
 		$queryvars['product_tag']   = isset( $queryvars['product_tag'] ) ? $queryvars['product_tag'] : false;
 		$queryvars['product_brand'] = isset( $queryvars['product_brand'] ) ? $queryvars['product_brand'] : false;
@@ -893,8 +1099,73 @@ class WooBeWoo_PF_Woofilters_Controller extends WooBeWoo_PF_Controller {
 			'wpf_query'           => 1,
 			'tax_query'           => array( 'wpf_tax' => 1 ), // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query
 		);
-		if ( ! empty( $filterSettings['default_query'] ) ) {
-			$args = array_merge( $args, $filterSettings['default_query'] );
+		if (
+			! empty( $filterSettings['default_query'] ) &&
+			is_array( $filterSettings['default_query'] )
+		) {
+			// Only allow supported query arguments from third-party product grids.
+			$allowedQueryArgs = array(
+				'tax_query',
+				'meta_query',
+				'orderby',
+				'order',
+				'meta_key',
+				'meta_value',
+				'meta_type',
+				'author',
+				'author_name',
+				'author__in',
+				'post__in',
+				'post__not_in',
+				'product_cat',
+				'product_tag',
+				'product_brand',
+				'pwb-brand',
+				's',
+				'date_query',
+				'year',
+				'monthnum',
+				'day',
+			);
+
+			$defaultQuery = array_intersect_key(
+				$filterSettings['default_query'],
+				array_flip( $allowedQueryArgs )
+			);
+
+			// Merge only approved query arguments.
+			$args = array_merge( $args, $defaultQuery );
+
+			// Preserve the allowed WooCommerce post types.
+			if ( isset( $filterSettings['default_query']['post_type'] ) ) {
+				$requestedPostTypes = array_filter(
+					(array) $filterSettings['default_query']['post_type']
+				);
+
+				if (
+					! array_diff(
+						$requestedPostTypes,
+						array( 'product', 'product_variation' )
+					)
+				) {
+					$args['post_type'] = $requestedPostTypes;
+				}
+			}
+
+			// Enforce trusted query restrictions.
+			$args['post_status']    = $postStatus;
+			$args['posts_per_page'] = $queryvars['posts_per_page'];
+			$args['paged']          = 1;
+
+			unset(
+				$args['nopaging'],
+				$args['posts_per_archive_page'],
+				$args['showposts'],
+				$args['offset'],
+				$args['perm'],
+				$args['post_password'],
+				$args['has_password']
+			);
 		}
 
 		$args['tax_query'] = $module->addHiddenFilterQuery( $args['tax_query'] ); // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query
@@ -1009,7 +1280,11 @@ class WooBeWoo_PF_Woofilters_Controller extends WooBeWoo_PF_Controller {
 						break;
 					case 'wpfSortBy':
 						$sortBy = ( is_array( $setting['settings'] ) ) ? $setting['settings'][0] : $setting['settings'];
-						remove_all_filters( 'posts_clauses' );
+						// 4.0.1: other plugins' query clauses are dropped for the sort only when the saved filter has a Sort
+						// block or the sort came from WooCommerce's own dropdown, not for any request naming a sort.
+						if ( null === $this->savedHasSort || $this->savedHasSort || ! empty( $woocommerceSettings['woocommercefSortBy'] ) ) {
+							remove_all_filters( 'posts_clauses' );
+						}
 						switch ( $sortBy ) {
 							case 'title':
 								$args['orderby'] = 'title';
@@ -1239,6 +1514,11 @@ class WooBeWoo_PF_Woofilters_Controller extends WooBeWoo_PF_Controller {
 							->getModule( 'woofilters' )
 							->getModel( 'woofilters' )
 							->getCustomFieldFilterOptions( 'product' );
+
+						// 4.0.1: only the ACF product fields the custom field filter offers.
+						if ( ! isset( $customOptions[ $meta_key ] ) ) {
+							break;
+						}
 
 						$fieldtype = $customOptions[ $meta_key ]['type'] ?? '';
 
@@ -1513,6 +1793,15 @@ class WooBeWoo_PF_Woofilters_Controller extends WooBeWoo_PF_Controller {
 					WPF_GUEST,
 					WPF_ADMIN,
 					WPF_LOGGED,
+				),
+				'woobewoo_pf_versions_list'       => array(
+					WPF_ADMIN,
+				),
+				'woobewoo_pf_versions_restore'    => array(
+					WPF_ADMIN,
+				),
+				'woobewoo_pf_export_filters'      => array(
+					WPF_ADMIN,
 				),
 			),
 		);

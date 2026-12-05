@@ -2,7 +2,7 @@
 /**
  * Product Filter by WBW - Functions
  *
- * @version 3.4.0
+ * @version 3.4.6
  *
  * @author woobewoo
  */
@@ -249,7 +249,7 @@ if ( ! function_exists( 'woobewoo_pf_prepare_field_code' ) ) {
 /**
  * Recursive implode of array.
  *
- * @verson 3.4.0
+ * @version 3.4.0
  *
  * @param string $glue  imploder
  * @param array  $array array to implode
@@ -340,44 +340,135 @@ if ( ! function_exists( 'woobewoo_pf_install_base_msg' ) ) {
 /**
  * woobewoo_pf_deactivate.
  *
- * @version 3.4.0
+ * @version 3.4.6
  */
 add_action( 'admin_init', 'woobewoo_pf_deactivate' );
 if ( ! function_exists( 'woobewoo_pf_deactivate' ) ) {
 	function woobewoo_pf_deactivate() {
-		if ( class_exists( 'WooBeWoo_PF_Frame' ) && function_exists( 'getProPlugFullPathWpf' ) ) {
-			$pathPro   = getProPlugFullPathWpf();
-			$proPlugin = plugin_basename( $pathPro );
-			if ( is_plugin_active( $proPlugin ) ) {
-				$pluginData  = get_file_data( $pathPro, array( 'Version' => 'Version' ) );
-				$isProActive = WooBeWoo_PF_Frame::_()->moduleActive( 'access' );
-				if ( ! version_compare( $pluginData['Version'], WPF_PRO_REQUIRES, '>=' ) ) {
-					if ( $isProActive ) {
-						call_user_func_array( array( 'WooBeWoo_PF_Mod_Installer', 'deactivate' ), array( array( 'license' ) ) );
-					}
-				} elseif ( ! $isProActive ) {
-					call_user_func_array( array( 'WooBeWoo_PF_Mod_Installer', 'activate' ), array( true ) );
-				}
-			}
+		if ( ! class_exists( 'WooBeWoo_PF_Frame' ) ) {
+			return;
 		}
+		$path_pro = woobewoo_pf_get_pro_full_path();
+		if ( ! $path_pro || ! is_plugin_active( plugin_basename( $path_pro ) ) ) {
+			return;
+		}
+		$plugin_data = get_file_data( $path_pro, array( 'Version' => 'Version' ) );
+		if ( ! version_compare( $plugin_data['Version'], WPF_PRO_REQUIRES, '>=' ) ) {
+			// Too old PRO: its modules can't be loaded by this version (see woobewoo_pf_pro_incompatible_notice()).
+			return;
+		}
+		// PRO modules left inactive (e.g., by an older Free version) while PRO is active, compatible and licensed.
+		if ( ! WooBeWoo_PF_Frame::_()->moduleActive( 'access' ) && woobewoo_pf_is_pro_license_active() ) {
+			call_user_func_array( array( 'WooBeWoo_PF_Mod_Installer', 'activate' ), array( true ) );
+		}
+	}
+}
+
+/**
+ * woobewoo_pf_get_pro_full_path.
+ *
+ * PRO main file path, for PRO >= 3.4.0 and for older PRO versions.
+ *
+ * @version 3.4.6
+ * @since   3.4.6
+ */
+if ( ! function_exists( 'woobewoo_pf_get_pro_full_path' ) ) {
+	function woobewoo_pf_get_pro_full_path() {
+		if ( function_exists( 'woobeboo_pf_get_pro_plugin_full_path' ) ) {
+			return woobeboo_pf_get_pro_plugin_full_path();
+		}
+		if ( function_exists( 'getProPlugFullPathWpf' ) ) {
+			return getProPlugFullPathWpf();
+		}
+		return false;
+	}
+}
+
+/**
+ * woobewoo_pf_is_pro_license_active.
+ *
+ * @version 3.4.6
+ * @since   3.4.6
+ */
+if ( ! function_exists( 'woobewoo_pf_is_pro_license_active' ) ) {
+	function woobewoo_pf_is_pro_license_active() {
+		$license = WooBeWoo_PF_Frame::_()->getModule( 'license' );
+		$model   = $license ? $license->getModel() : null;
+		return $model && method_exists( $model, 'isActive' ) && $model->isActive();
+	}
+}
+
+/**
+ * woobewoo_pf_pro_incompatible_notice.
+ *
+ * @version 3.4.6
+ * @since   3.4.6
+ */
+add_action( 'admin_notices', 'woobewoo_pf_pro_incompatible_notice' );
+if ( ! function_exists( 'woobewoo_pf_pro_incompatible_notice' ) ) {
+	function woobewoo_pf_pro_incompatible_notice() {
+		if ( ! current_user_can( 'activate_plugins' ) || ! class_exists( 'WooBeWoo_PF_Frame' ) ) {
+			return;
+		}
+		$path_pro = woobewoo_pf_get_pro_full_path();
+		if ( ! $path_pro || ! is_plugin_active( plugin_basename( $path_pro ) ) ) {
+			return;
+		}
+		$plugin_data = get_file_data( $path_pro, array( 'Version' => 'Version' ) );
+		if ( version_compare( $plugin_data['Version'], WPF_PRO_REQUIRES, '>=' ) ) {
+			return;
+		}
+		if ( version_compare( $plugin_data['Version'], '3.4.0', '>=' ) ) {
+			// 4.0.0: Pro 3.4.x keeps running on the legacy engine (see WooBeWoo_PF_Legacy_Compat); one plain notice.
+			echo '<div class="notice notice-warning wpf-pro-update-notice"><p>';
+			printf(
+				/* translators: 1: installed PRO version, 2: link start, 3: link end */
+				esc_html__( 'Update Product Filter Pro to 4.0 to get the new screens. Your filters and Pro %1$s features keep working until then. %2$sGo to Plugins%3$s', 'woo-product-filter' ),
+				esc_html( $plugin_data['Version'] ),
+				'<a href="' . esc_url( admin_url( 'plugins.php' ) ) . '">',
+				'</a>'
+			);
+			echo '</p></div>';
+			return;
+		}
+		echo '<div class="notice notice-error"><p><strong>';
+		printf(
+			/* translators: 1: PRO version, 2: Free version, 3: required PRO version */
+			esc_html__( 'Product Filter by WBW: PRO version %1$s is not compatible with the Free (Base) version %2$s, so PRO features are disabled. Please update the PRO plugin to version %3$s or later.', 'woo-product-filter' ),
+			esc_html( $plugin_data['Version'] ),
+			esc_html( WPF_VERSION ),
+			esc_html( WPF_PRO_REQUIRES )
+		);
+		echo '</strong></p></div>';
 	}
 }
 
 /**
  * woobewoo_pf_translate_string.
  *
- * @version 3.4.0
+ * @version 3.4.6
  */
 if ( ! function_exists( 'woobewoo_pf_translate_string' ) ) {
-	function woobewoo_pf_translate_string( $value, $name = '', $context = 'woo-product-filter' ) {
+	function woobewoo_pf_translate_string( $value, $name = '', $context = 'woo-product-filter', $register = null ) {
 		if ( has_action( 'wpml_register_single_string' ) ) {
-			// Register the string.
-			do_action(
-				'wpml_register_single_string', // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound
-				$context,
-				$name,
-				$value
-			);
+			// Each string needs its own name: with an empty name WPML/Polylang keep only the last string
+			// registered and Polylang copies translations between them. The lookup below uses the value as name.
+			if ( '' === (string) $name ) {
+				$name = $value;
+			}
+			// Register the string only when a filter is saved or in wp-admin screens, never on
+			// front-end page views or AJAX filtering (Polylang/WPML write to the DB on each call).
+			if ( null === $register ) {
+				$register = is_admin() && ! wp_doing_ajax();
+			}
+			if ( $register ) {
+				do_action(
+					'wpml_register_single_string', // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound
+					$context,
+					$name,
+					$value
+				);
+			}
 
 			// Get the translated value.
 			return apply_filters(
@@ -390,4 +481,83 @@ if ( ! function_exists( 'woobewoo_pf_translate_string' ) ) {
 
 		return $value;
 	}
+}
+
+if ( ! function_exists( 'woobewoo_pf_decode_settings' ) ) {
+	/**
+	 * Decode a filter's stored setting_data (JSON since 4.0, serialized before).
+	 * Loads the settings model when needed so every module can call it early.
+	 *
+	 * @since 4.0.0
+	 * @param string|array $raw Stored value.
+	 * @return array
+	 */
+	function woobewoo_pf_decode_settings( $raw ) {
+		if ( ! class_exists( 'WooBeWoo_PF_Settings_Model' ) && class_exists( 'WooBeWoo_PF_Frame' ) ) {
+			$wf = WooBeWoo_PF_Frame::_()->getModule( 'woofilters' );
+			if ( $wf ) {
+				$wf->getModel( 'settings' );
+			}
+		}
+		if ( class_exists( 'WooBeWoo_PF_Settings_Model' ) ) {
+			return WooBeWoo_PF_Settings_Model::decode_settings( $raw );
+		}
+		$d = is_array( $raw ) ? $raw : ( is_serialized( (string) $raw ) ? @unserialize( trim( (string) $raw ), array( 'allowed_classes' => false ) ) : $raw ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_unserialize, WordPress.PHP.NoSilencedErrors.Discouraged -- no objects
+		return is_array( $d ) ? $d : array();
+	}
+}
+
+if ( ! function_exists( 'woobewoo_pf_encode_settings' ) ) {
+	/**
+	 * Encode filter settings for storage (JSON).
+	 *
+	 * @since 4.0.0
+	 * @param array $settings Settings.
+	 * @return string
+	 */
+	function woobewoo_pf_encode_settings( $settings ) {
+		if ( ! class_exists( 'WooBeWoo_PF_Settings_Model' ) && class_exists( 'WooBeWoo_PF_Frame' ) ) {
+			$wf = WooBeWoo_PF_Frame::_()->getModule( 'woofilters' );
+			if ( $wf ) {
+				$wf->getModel( 'settings' );
+			}
+		}
+		if ( class_exists( 'WooBeWoo_PF_Settings_Model' ) ) {
+			return WooBeWoo_PF_Settings_Model::encode_settings( $settings );
+		}
+		return maybe_serialize( (array) $settings );
+	}
+}
+
+/**
+ * Asset versions follow the file, not the plugin version: every script and style URL of this plugin and of the
+ * Pro add-on gets `ver=<plugin version>-<file time>`, so a changed file reaches browsers and page caches at once,
+ * also when an update keeps the same version number.
+ *
+ * @since 4.0.0
+ */
+if ( ! function_exists( 'woobewoo_pf_asset_file_ver' ) ) {
+	function woobewoo_pf_asset_file_ver( $src ) {
+		static $base = null, $cache = array();
+		if ( ! is_string( $src ) || ( false === strpos( $src, '/woo-product-filter/' ) && false === strpos( $src, '/woofilter-pro/' ) ) ) {
+			return $src;
+		}
+		if ( null === $base ) {
+			$base = (string) wp_parse_url( plugins_url(), PHP_URL_PATH );
+		}
+		$path = (string) wp_parse_url( $src, PHP_URL_PATH );
+		if ( '' === $base || 0 !== strpos( $path, $base . '/' ) ) {
+			return $src;
+		}
+		if ( ! isset( $cache[ $path ] ) ) {
+			$file           = WP_PLUGIN_DIR . substr( $path, strlen( $base ) );
+			$cache[ $path ] = is_file( $file ) ? (string) filemtime( $file ) : '';
+		}
+		if ( '' === $cache[ $path ] ) {
+			return $src;
+		}
+		return add_query_arg( 'ver', ( defined( 'WPF_VERSION' ) ? WPF_VERSION . '-' : '' ) . $cache[ $path ], $src );
+	}
+	add_filter( 'script_loader_src', 'woobewoo_pf_asset_file_ver', 20 );
+	add_filter( 'style_loader_src', 'woobewoo_pf_asset_file_ver', 20 );
 }

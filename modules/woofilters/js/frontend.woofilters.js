@@ -1,7 +1,7 @@
 /**
  * Product Filter by WBW - Frontend Woofilters JS
  *
- * @version 3.3.0
+ * @version 3.4.7
  *
  * @author woobewoo
  */
@@ -9,18 +9,28 @@
 /**
  * Detect Thrive editor context.
  *
- * @version 3.1.8
+ * @version 3.4.6
  * @since   3.1.8
  */
+function wpfEscHtml(s) {
+	// 4.0.2: text taken from a data attribute goes back into markup as text.
+	return String(s === undefined || s === null ? '' : s).replace(/[&<>"']/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]; });
+}
 function wpfIsThriveEditor() {
-	var href = window.location.href;
-	return (
-		href.includes('tve=') ||
-		href.includes('tvet=') ||
-		href.includes('_preview') ||
-		href.includes('tcbf=') ||
-		href.includes('thrive')
-	);
+	// Match Thrive's query parameter names only (not domains, paths or parameter values).
+	var query = window.location.search.replace( /^\?/, '' ).split( '&' );
+	for ( var i = 0; i < query.length; i ++ ) {
+		var key = query[ i ].split( '=' )[ 0 ] || '';
+		try {
+			key = decodeURIComponent( key );
+		} catch ( e ) {
+		}
+		key = key.toLowerCase();
+		if ( 'tve' === key || 'tvet' === key || 'tcbf' === key || '_preview' === key || 0 === key.indexOf( 'thrive' ) ) {
+			return true;
+		}
+	}
+	return false;
 }
 
 /**
@@ -396,6 +406,11 @@ function wpfIsThriveEditor() {
 		var sliderWrapper = filter.find("#wpfSliderRange"),
 			autoFilteringEnable = (wrapper.find('.wpfFilterButton').length == 0),
 			skin = filter.attr('data-price-skin');
+		// 4.0 (26/10): a delayed or missing jQuery UI must not take the whole filter down with it.
+		if(skin === 'default' && typeof sliderWrapper.slider !== 'function'){
+			if (window.console) { console.warn('WBW Product Filter: jQuery UI slider is not loaded (delayed by a cache plugin?); the price slider is skipped.'); }
+			return;
+		}
 		if(skin === 'default'){
 			sliderWrapper.slider({
 				range: true,
@@ -525,7 +540,7 @@ function wpfIsThriveEditor() {
 			loaderEnable  = Number(settings.settings.filter_loader_icon_onload_enable),
 			isButton = ( mainWrapper.find('.wpfFilterButton').length > 0 ),
 			isCheckbox = _this.attr('type') == 'checkbox',
-			redirectLink = isCheckbox ? _this.closest('li' ).attr('data-link') : _this.find('option:selected').attr('data-link');
+			redirectLink = _thisObj.safeLink(isCheckbox ? _this.closest('li' ).attr('data-link') : _this.find('option:selected').attr('data-link'));
 
 		if (typeof redirectLink !== 'undefined' && isCheckbox) {
 			var filter = _this.closest('.wpfFilterWrapper');
@@ -1370,6 +1385,21 @@ function wpfIsThriveEditor() {
 	 *
 	 * @version 3.3.0
 	 */
+	/**
+	 * 4.0.2: a link read from the markup (data-link, the redirect page) is followed only when it is an http(s) or a
+	 * same-site address; anything else (javascript:, data:, ...) is ignored.
+	 */
+	WpfFrontendPage.prototype.safeLink = (function (link) {
+		if (typeof link !== 'string') {
+			return undefined;
+		}
+		var t = link.replace(/^[\s\u0000-\u001f]+/, '');
+		if (/^(https?:)?\/\//i.test(t) || /^[\/?#.]/.test(t) || /^[a-z0-9][a-z0-9.-]*\//i.test(t)) {
+			return t;
+		}
+		return undefined;
+	});
+
 	WpfFrontendPage.prototype.filtering = (function ($filterWrapper, clearAll, redirectLink, onlyRecalcFilter) {
 		var _thisObj = this.$obj;
 		_thisObj.chageRangeFieldWidth();
@@ -1506,6 +1536,7 @@ function wpfIsThriveEditor() {
 
 			var $filterSettings = $generalSettings === false ? {} : {
 				'wpf_fid': _thisObj.filteringId,
+				'filter_id': parseInt($filterWrapper.attr('data-filter'), 10) || 0,
 				'filter_recount': $generalSettings['settings']['filter_recount'] && ($generalSettings['settings']['filter_recount'] == '1') ? true : false,
 				'filter_recount_price': $generalSettings['settings']['filter_recount_price'] && ($generalSettings['settings']['filter_recount_price'] == '1') ? true : false,
 				'text_no_products': $generalSettings['settings']['text_no_products'] ? $generalSettings['settings']['text_no_products'] : '',
@@ -1535,7 +1566,12 @@ function wpfIsThriveEditor() {
 			}
 
 			$filterSettings['sort_by_title'] = ($generalSettings['settings']['sort_by_title'] != undefined && $generalSettings['settings']['sort_by_title'] == '1' ? true : false);
-			if (typeof $defQuery !== 'undefined' && $defQuery.length) $filterSettings['default_query'] = JSON.parse($defQuery);
+			if (typeof $defQuery !== 'undefined' && $defQuery.length) {
+				$filterSettings['default_query'] = JSON.parse($defQuery);
+				// 4.0.1: the server accepts the prefilter only as printed (raw string) with its signature.
+				$filterSettings['default_query_raw'] = $defQuery;
+				$filterSettings['default_query_sig'] = $filterWrapper.attr('data-default-query-sig') || '';
+			}
 
 			// find woocommerce product loop type ( shortcode, loop )
 			var productContainerSelector = _thisObj.fixSelector($filterSettings['product_container_selector'], ''),
@@ -1660,7 +1696,10 @@ function wpfIsThriveEditor() {
 						var requestData =_thisObj.getAjaxRequestData($filtersDataBackend, $queryVars, $filterSettings, $generalSettings, $shortcodeAttr, $woocommerceSettings);
 						wpfDoActionsAfterLoad(_thisObj.filteringId, -1, requestData);
 					}
-					var redLink = (redirectTerm ? redirectLink : $filterWrapper.data('redirect-page-url'));
+					var redLink = _thisObj.safeLink(redirectTerm ? redirectLink : $filterWrapper.data('redirect-page-url'));
+					if (typeof redLink === 'undefined') {
+						return;
+					}
 					jQuery(location).attr('href', redLink + (redLink.indexOf('?') == -1 ? '?' : '&') + queryString + '&redirect');
 				}
 			} else {
@@ -1712,21 +1751,42 @@ function wpfIsThriveEditor() {
 		}
 	});
 
+	/**
+	 * getAjaxRequestData.
+	 *
+	 * @version 3.4.7
+	 */
 	WpfFrontendPage.prototype.getAjaxRequestData = (function ($filtersDataBackend, $queryVars, $filterSettings, $generalSettings, $shortcodeAttr, $woocommerceSettings) {
 		$generalSettings = $generalSettings ? $generalSettings['settings']['filters']['order'] : [];
 		var typeSettings = typeof $generalSettings;
 		if (typeSettings == 'undefined') $generalSettings = '[]';
 		else if (typeSettings != 'string') $generalSettings = JSON.stringify($generalSettings);
 
+		// 4.0.1: the saved filter id and the signed prefilter travel as their own fields; the server reads the
+		// filter's settings from the database and ignores a prefilter without a valid signature.
+		var $sendSettings = ($filterSettings && typeof $filterSettings === 'object') ? jQuery.extend({}, $filterSettings) : $filterSettings,
+			$security = {wpf_filter_id: 0, wpf_dq: '', wpf_dq_sig: ''};
+		if ($sendSettings && typeof $sendSettings === 'object') {
+			$security.wpf_filter_id = $sendSettings['filter_id'] || 0;
+			$security.wpf_dq = $sendSettings['default_query_raw'] || '';
+			$security.wpf_dq_sig = $sendSettings['default_query_sig'] || '';
+			delete $sendSettings['default_query_raw'];
+			delete $sendSettings['default_query_sig'];
+		}
+
 		return {
 			mod: 'woofilters',
 			action: 'woobewoo_pf_filters_frontend',
+			wpf_filter_id: $security.wpf_filter_id,
+			wpf_dq: $security.wpf_dq,
+			wpf_dq_sig: $security.wpf_dq_sig,
 			filtersDataBackend: JSON.stringify($filtersDataBackend),
 			queryvars: $queryVars,
-			filterSettings: JSON.stringify($filterSettings),
+			filterSettings: JSON.stringify($sendSettings),
 			generalSettings: $generalSettings,
 			shortcodeAttr: $shortcodeAttr,
 			woocommerceSettings: JSON.stringify($woocommerceSettings),
+			woobewoo_pf_filter_nonce: $( 'input[name="woobewoo_pf_filter_nonce"]' ).first().val() || '',
 			currenturl: window.location.href,
 		};
 	});
@@ -1799,6 +1859,11 @@ function wpfIsThriveEditor() {
 
 	});
 
+	/**
+	 * clearFilters.
+	 *
+	 * @version 3.4.7
+	 */
 	WpfFrontendPage.prototype.clearFilters = (function (filter, clearAll) {
 		var _thisObj = this.$obj,
 			noWooPage = _thisObj.noWoo,
@@ -1815,9 +1880,16 @@ function wpfIsThriveEditor() {
 			}
 
 			filterAttribute = filterAttribute.split(",");
+
+			// Add group param (e.g. groupwpf__color_*) so the loop below removes it too.
+			let uniqId = $filter.attr( 'data-uniq-id' ) || '';
+			if ( 'wpfAttribute' === $filter.attr( 'data-filter-type' ) && uniqId ) {
+				filterAttribute.push( 'group' + filterAttribute[ 0 ].replace( 'filter', '' ) + uniqId.replace( /^wpf/, '' ) );
+			}
+
 			var count = filterAttribute.length;
-			for(var i = 0; i < count; i++){
-				_thisObj.QStringWork(filterAttribute[i], '', noWooPage, $filterWrapper, 'remove');
+			for ( var i = 0; i < count; i++ ) {
+				_thisObj.QStringWork( filterAttribute[ i ], '', noWooPage, $filterWrapper, 'remove' );
 			}
 
 			if($filter.hasClass('wpfHidden')){
@@ -1944,6 +2016,11 @@ function wpfIsThriveEditor() {
 		}
 	});
 
+	/**
+	 * changeUrlByFilterParams.
+	 *
+	 * @version 3.4.7
+	 */
 	WpfFrontendPage.prototype.changeUrlByFilterParams = (function ($filtersDataFrontend) {
 		var _thisObj = this.$obj,
 			noWooPage = _thisObj.noWoo;
@@ -2047,8 +2124,16 @@ function wpfIsThriveEditor() {
 							_thisObj.QStringWork(product_taxonomy, '', noWooPage, filterWrapper, 'remove');
 						}
 
-						if (typeof $filtersDataFrontend[i]['idBlock']!== 'undefined' && typeof $filtersDataFrontend[i]['idFilter']!== 'undefined' ) {
-							_thisObj.QStringWork('group' + product_taxonomy.replace('filter', '') + $filtersDataFrontend[i]['idBlock'], $filtersDataFrontend[i]['idFilter'], noWooPage, filterWrapper, 'change');
+						if (
+							typeof $filtersDataFrontend[ i ][ 'idBlock' ] !== 'undefined' &&
+							typeof $filtersDataFrontend[ i ][ 'idFilter' ] !== 'undefined'
+						) {
+							let groupKey = 'group' + product_taxonomy.replace( 'filter', '' ) + $filtersDataFrontend[ i ][ 'idBlock' ];
+							if ( product_attr.length > 0 ) {
+								_thisObj.QStringWork( groupKey, $filtersDataFrontend[ i ][ 'idFilter' ], noWooPage, filterWrapper, 'change' );
+							} else {
+								_thisObj.QStringWork( groupKey, '', noWooPage, filterWrapper, 'remove' );
+							}
 						}
 						break;
 					case 'wpfAuthor':
@@ -2154,13 +2239,13 @@ function wpfIsThriveEditor() {
 				var html = '';
 				if(jQuery('.wpfSlugWrapper').length > 0){
 					if( !jQuery('.wpfSlugWrapper .wpfSlug[data-slug="'+$slug+'"]').length > 0 ) {
-						html += '<div class="wpfSlug" data-slug="'+$slug+'" data-get-attribute="'+$getAttr+'" data-filter-type="'+$filterType+'"><div class="wpfSlugTitle">'+$label+'</div><div class="wpfSlugDelete">x</div></div>';
+						html += '<div class="wpfSlug" data-slug="'+wpfEscHtml($slug)+'" data-get-attribute="'+wpfEscHtml($getAttr)+'" data-filter-type="'+wpfEscHtml($filterType)+'"><div class="wpfSlugTitle">'+wpfEscHtml($label)+'</div><div class="wpfSlugDelete">x</div></div>';
 						jQuery('.wpfSlugWrapper').append(html);
 					}
 				}else{
 					if( !jQuery('.wpfSlugWrapper .wpfSlug[data-slug="'+$slug+'"]').length > 0 ) {
 						html += '<div class="wpfSlugWrapper">';
-						html += '<div class="wpfSlug" data-slug="'+$slug+'" data-get-attribute="'+$getAttr+'" data-filter-type="'+$filterType+'"><div class="wpfSlugTitle">'+$label+'</div><div class="wpfSlugDelete">x</div></div>';
+						html += '<div class="wpfSlug" data-slug="'+wpfEscHtml($slug)+'" data-get-attribute="'+wpfEscHtml($getAttr)+'" data-filter-type="'+wpfEscHtml($filterType)+'"><div class="wpfSlugTitle">'+wpfEscHtml($label)+'</div><div class="wpfSlugDelete">x</div></div>';
 						html += '</div>';
 						jQuery('.storefront-sorting').append(html);
 					}
@@ -2462,7 +2547,7 @@ function wpfIsThriveEditor() {
 						_thisObj.setAjaxJScript(existsTermsJS);
 					}
 					if ($wrapperSettings.no_redirect_by_no_products === '1' && pageBlock.length > 0) {
-						block = jQuery('<div><div class="wpfNoProducts">' + $wrapperSettings.text_no_products + '</div></div>');
+						block = jQuery('<div><div class="wpfNoProducts">' + wpfEscHtml($wrapperSettings.text_no_products) + '</div></div>');
 						noProducts = true;
 					} else {
 						_thisObj.filterLoadTypes[_thisObj.currentLoadId] = 'reload';
@@ -2871,8 +2956,78 @@ function wpfIsThriveEditor() {
 	});
 
 	WpfFrontendPage.prototype.getFilterOptionsByType = (function($filter, filterType){
-		var _thisObj = this.$obj;
-		return _thisObj['get' + filterType.replace('wpf', '') + 'FilterOptions']($filter);
+		var _thisObj = this.$obj,
+			getter = _thisObj['get' + filterType.replace('wpf', '') + 'FilterOptions'];
+		if (typeof getter !== 'function') {
+			// 4.0.0: a block whose reader comes with Pro (Pro inactive, unlicensed or older) must not stop the
+			// whole filter. Brand is a Free block since 4.0 and gets the Free reader; anything else is skipped.
+			getter = ('wpfBrand' === filterType) ? _thisObj.getBrandFilterOptionsFree : _thisObj.getEmptyFilterOptions;
+		}
+		return getter.call(_thisObj, $filter);
+	});
+
+	WpfFrontendPage.prototype.getEmptyFilterOptions = (function ($filter) {
+		var optionsArray = [];
+		optionsArray['backend'] = [];
+		optionsArray['frontend'] = [];
+		optionsArray['frontend']['taxonomy'] = $filter.attr('data-get-attribute');
+		optionsArray['frontend']['settings'] = [];
+		optionsArray['selected'] = {'is_one': true, 'list': []};
+		optionsArray['stats'] = [];
+		return optionsArray;
+	});
+
+	// Same reading as Pro's getBrandFilterOptions (list, multi, dropdown, mul_dropdown).
+	WpfFrontendPage.prototype.getBrandFilterOptionsFree = (function ($filter) {
+		var _thisObj = this.$obj,
+			optionsArray = [],
+			frontendOptions = [],
+			options = [],
+			filterType = $filter.attr('data-display-type'),
+			selectedOptions = {'is_one': (filterType != 'mul_dropdown'), 'list': []},
+			statistics = [],
+			withCount = $filter.hasClass('wpfShowCount'),
+			i = 0;
+
+		if (filterType === 'list' || filterType === 'multi') {
+			$filter.find('input:checked').each(function () {
+				var li = jQuery(this).closest('li'),
+					id = li.attr('data-term-id'),
+					name = li.find('.wpfValue').html();
+				options[i] = id;
+				frontendOptions[i] = li.attr('data-term-slug');
+				selectedOptions['list'][id] = name;
+				statistics.push(li.find('.wpfFilterTaxNameWrapper').length ? li.find('.wpfFilterTaxNameWrapper').html() : name);
+				i++;
+			});
+		} else if (filterType === 'dropdown') {
+			var option = $filter.find(':selected'),
+				value = option.val();
+			options[i] = value;
+			if (value != '') {
+				frontendOptions[i] = option.attr('data-slug');
+				var label = _thisObj.getClearLabel(option.html(), withCount);
+				selectedOptions['list'][option.attr('data-term-id')] = label;
+				statistics.push(label);
+			}
+		} else if (filterType === 'mul_dropdown') {
+			$filter.find(':selected').each(function () {
+				var opt = jQuery(this),
+					label = _thisObj.getClearLabel(opt.html(), withCount);
+				options[i] = opt.val();
+				frontendOptions[i] = opt.attr('data-slug');
+				selectedOptions['list'][opt.attr('data-term-id')] = label;
+				statistics.push(label);
+				i++;
+			});
+		}
+		optionsArray['backend'] = options;
+		optionsArray['frontend'] = [];
+		optionsArray['frontend']['taxonomy'] = $filter.attr('data-get-attribute');
+		optionsArray['frontend']['settings'] = frontendOptions;
+		optionsArray['selected'] = selectedOptions;
+		optionsArray['stats'] = statistics;
+		return optionsArray;
 	});
 
 	WpfFrontendPage.prototype.getPriceFilterOptions = (function ($filter) {
@@ -3096,7 +3251,8 @@ function wpfIsThriveEditor() {
 				var logic = $filter.attr('data-query-logic') || 'or';
 				var joinDelim = (logic === 'and') ? ',' : '|';
 				frontendOptions[getParams] = options.join(joinDelim);
-				selectedOptions['list'] = [label];
+				// 4.0.2: the list is written into the selected-values bar as markup; the label is text.
+				selectedOptions['list'] = [wpfEscHtml(label)];
 				statistics = [label];
 			}
 		} else { // checkbox
@@ -3105,7 +3261,7 @@ function wpfIsThriveEditor() {
 				var label = jQuery(this).closest('label').text().trim();
 
 				options.push(value);
-				selectedOptions['list'].push(label);
+				selectedOptions['list'].push(wpfEscHtml(label));
 				statistics.push(label);
 			});
 
@@ -3648,7 +3804,8 @@ function wpfIsThriveEditor() {
 	});
 
 	WpfFrontendPage.prototype.fixSelector = (function(selector, defaultSelector) {
-		if (typeof selector == 'undefined' || selector === '') {
+		// 4.0.2: a selector from the settings is passed to jQuery(); one that holds markup would create elements.
+		if (typeof selector != 'string' || selector === '' || selector.indexOf('<') !== -1) {
 			return typeof defaultSelector == 'undefined' ? '' : defaultSelector;
 		}
 		return (selector.search(/\.|#/) === -1) ? '.' + selector.replace(/(\s+)(\w+)/g, ' .$2')	: selector ;
@@ -4090,11 +4247,11 @@ function wpfChangeFiltersCount (wpfExistTerms, synchroFilterId) {
 	jQuery(curFilter).find(".wpfShowCount").find(".wpfCount").html("(0)");
 	jQuery(curFilter).find(".wpfShowCount select:not([multiple]) option[data-count]").each(function(){
 		var attr = jQuery(this).attr("data-term-name");
-		jQuery(this).attr('data-count', 0).html(attr+" (0)");
+		jQuery(this).attr('data-count', 0).text(attr+" (0)");
 	});
 	jQuery(curFilter).find(".wpfShowCount select[multiple]").find("option").each(function(){
 		attr = jQuery(this).attr("data-term-name");
-		jQuery(this).attr('data-count', 0).html(attr+" (0)");
+		jQuery(this).attr('data-count', 0).text(attr+" (0)");
 	});
 
 	jQuery(curFilter).find(".wpfShowCount").each(function(filterCounter){
@@ -4163,12 +4320,12 @@ function changeCount(taxonomy, index, value, curFilter) {
 				var tooltipstered = el.siblings('.tooltipstered');
 				if (tooltipstered.length) {
 					attrname = tooltipstered.attr('data-term-name');
-					tooltipstered.tooltipster('content', '' + attrname + ' (' + value + ')');
+					tooltipstered.tooltipster('content', jQuery('<span></span>').text('' + attrname + ' (' + value + ')'));
 					if (tooltipstered.attr('data-show-count')) tooltipstered.text(value);
 				} else if (attrname !== undefined) {
-					el.html('' + attrname + ' (' + value + ')');
+					el.text('' + attrname + ' (' + value + ')');
 				} else {
-					el.html('' + index + ' (' + value + ')');
+					el.text('' + index + ' (' + value + ')');
 				}
 			}
 			if (el.is('option')) {

@@ -2,7 +2,7 @@
 /**
  * Product Filter by WBW - Woofilters Edit Tab Options
  *
- * @version 3.4.0
+ * @version 3.4.6
  *
  * @author woobewoo
  */
@@ -19,6 +19,7 @@ $pro_label = WooBeWoo_PF_Frame::_()->getModule( 'woofilters' )->pro_label();
 		<a href="#sub-tab-options-buttons" class="button disabled"><?php esc_html_e( 'Buttons', 'woo-product-filter' ); ?></a>
 		<a href="#sub-tab-options-content" class="button disabled"><?php esc_html_e( 'Content', 'woo-product-filter' ); ?></a>
 		<a href="#sub-tab-options-loader" class="button disabled"><?php esc_html_e( 'Loader', 'woo-product-filter' ); ?></a>
+		<a href="#sub-tab-options-phone" class="button disabled"><?php esc_html_e( 'Phone', 'woo-product-filter' ); ?></a>
 	</div>
 	<div class="col-xs-12 sub-tab-content" id="sub-tab-options-main" data-no-preview="1">
 		<div class="settings-block-title">
@@ -1052,7 +1053,7 @@ $pro_label = WooBeWoo_PF_Frame::_()->getModule( 'woofilters' )->pro_label();
 			</div>
 		</div>
 		<?php }
-			WooBeWoo_PF_Dispatcher::doAction( 'addEditTabDesign', 'partEditTabOptionsContent', $this->filter['id'], $this->filter['id'] );
+			WooBeWoo_PF_Dispatcher::doAction( 'addEditTabDesign', 'partEditTabOptionsContent', $this->settings, $this->filter['id'] );
 		?>
 
 		<div class="woobewoo_row row-settings-block">
@@ -1453,6 +1454,7 @@ $pro_label = WooBeWoo_PF_Frame::_()->getModule( 'woofilters' )->pro_label();
 			<?php } ?>
 		</div>
 	</div>
+<?php require_once 'woofiltersEditTabWbw.php'; ?>
 </div>
 <?php
 // phpcs:enable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound

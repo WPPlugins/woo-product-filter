@@ -2,7 +2,7 @@
 /**
  * Product Filter by WBW - WooBeWoo_PF_Woofilters Class
  *
- * @version 3.4.4
+ * @version 4.0.0
  *
  * @author woobewoo
  */
@@ -10,6 +10,16 @@
 defined( 'ABSPATH' ) || exit;
 
 class WooBeWoo_PF_Woofilters extends WooBeWoo_PF_Module {
+
+	/**
+	 * 4.0.1: signature of the third-party prefilter query printed in data-default-query. The AJAX endpoint
+	 * honours the prefilter only with a matching signature.
+	 *
+	 * @since 4.0.1
+	 */
+	public static function defaultQuerySig( $filterId, $json ) {
+		return hash_hmac( 'sha256', (int) $filterId . '|' . (string) $json, wp_salt( 'nonce' ) );
+	}
 
 	/**
 	 * Properties.
@@ -52,13 +62,24 @@ class WooBeWoo_PF_Woofilters extends WooBeWoo_PF_Module {
 		add_shortcode( WPF_SHORTCODE_PRODUCTS, array( $this, 'renderProductsList' ) );
 		add_shortcode( WPF_SHORTCODE_SELECTED_FILTERS, array( $this, 'renderSelectedFilters' ) );
 
+		// 4.0.0: storefront engine 4 (facet index, JSON endpoint, vanilla JS storefront) and swatches. Booted here so
+		// the index follows product changes everywhere (admin, REST, CLI, cron).
+		require_once $this->getModDir() . 'class-woobewoo-pf-blocks.php'; // 4.0.0: block registry, read by the query, engine, view, builder and CLI.
+		require_once $this->getModDir() . 'class-woobewoo-pf-frontend4.php';
+		WooBeWoo_PF_Frontend4::boot( $this );
+		require_once $this->getModDir() . 'class-woobewoo-pf-legacy-compat.php'; // Pro 3.x running next to Free 4.0.
+		if ( file_exists( WPF_MODULES_DIR . 'swatches' . WPF_DS . 'class-woobewoo-pf-swatches.php' ) ) {
+			require_once WPF_MODULES_DIR . 'swatches' . WPF_DS . 'class-woobewoo-pf-swatches.php';
+			WooBeWoo_PF_Swatches::boot();
+		}
+
 		$isThriveContext = (
 			isset( $_GET['tvet'] ) || // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 			isset( $_GET['tcbf'] ) || // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 			isset( $_GET['_preview'] ) // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		);
 		if ( $isThriveContext ) {
-			// Register shortcodes only — skip all heavy product query hooks
+			// Register shortcodes only - skip all heavy product query hooks
 			return;
 		}
 
@@ -72,10 +93,12 @@ class WooBeWoo_PF_Woofilters extends WooBeWoo_PF_Module {
 
 		WooBeWoo_PF_Dispatcher::addFilter( 'mainAdminTabs', array( $this, 'addAdminTab' ) );
 
+		// 4.0.0: jQuery helpers only when a filter still runs the legacy storefront engine.
+		$hasLegacy = WooBeWoo_PF_Frontend4::has_legacy_filters();
 		if ( is_admin() ) {
 			add_action( 'admin_notices', array( $this, 'showAdminErrors' ) );
 		} elseif ( '1' !== WooBeWoo_PF_Req::getVar( 'wpf_skip' ) ) {
-			if ( ! class_exists( 'Popup_Maker' ) ) {
+			if ( ! class_exists( 'Popup_Maker' ) && $hasLegacy ) {
 				add_action( 'wp_enqueue_scripts', array( $this, 'addScriptsLisener' ), 999 );
 			}
 			add_filter(
@@ -94,7 +117,9 @@ class WooBeWoo_PF_Woofilters extends WooBeWoo_PF_Module {
 			);
 		}
 
-		WooBeWoo_PF_Frame::_()->addScript( 'woobewoo-pf-jquery-ui-autocomplete', '', array( 'jquery' ), false, true );
+		if ( $hasLegacy || is_admin() ) {
+			WooBeWoo_PF_Frame::_()->addScript( 'woobewoo-pf-jquery-ui-autocomplete', '', array( 'jquery' ), false, true );
+		}
 
 		$loadProductsFilterWCProductQueryPriority = (int) WooBeWoo_PF_Frame::_()->getModule( 'options' )->getModel()->get( 'load_products_filter_wc_product_query_priority' );
 		if ( 0 == $loadProductsFilterWCProductQueryPriority ) {
@@ -219,7 +244,7 @@ class WooBeWoo_PF_Woofilters extends WooBeWoo_PF_Module {
 
 		if ( is_plugin_active( 'elementor/elementor.php' ) ) {
 			add_action( 'elementor/frontend/before_render', array( $this, 'forceElementorProductFilter' ) );
-			add_filter( 'elementor/widget/render_content', array( $this, 'addElementorParamsToPagenationLinks' ) );
+			add_filter( 'elementor/widget/render_content', array( $this, 'addElementorParamsToPagenationLinks' ), 10, 2 );
 		}
 		add_filter( 'woocommerce_product_object_query_args', array( $this, 'replaceArgsIfBuilderUsed' ) );
 
@@ -271,6 +296,101 @@ class WooBeWoo_PF_Woofilters extends WooBeWoo_PF_Module {
 
 		// Discourages search engines from indexing.
 		add_action( 'wp_robots', array( $this, 'discourage_search_engines_from_indexing' ), 20 );
+
+		// 4.0.0: look presets (Clean, Chips, Swatches, Compact), accent colour and per block chip style.
+		WooBeWoo_PF_Dispatcher::addFilter( 'controlFilterSettings', array( $this, 'wbwBlockStyleAttributes' ) );
+		WooBeWoo_PF_Dispatcher::addFilter( 'addHtmlBeforeFilter', array( $this, 'wbwWrapperClasses' ), 10, 3 );
+		WooBeWoo_PF_Dispatcher::addFilter( 'woobewoo_pf_add_custom_css', array( $this, 'wbwAccentCss' ), 10, 3 );
+		// 4.0.0: plain words gettext map lives in modules/woofilters/plain-labels.php (applied by the templates module).
+		// 4.0.0: Pro probes for variation level stock in the index. Free 4.0 does not expose a variation
+		// stock lookup, so the first stays false and the second returns null (Pro falls back to WC objects).
+		add_filter( 'woobewoo_pf_has_variation_stock_index', array( $this, 'hasVariationStockIndex' ) );
+		add_filter( 'woobewoo_pf_variation_stock_lookup', array( $this, 'variationStockLookup' ), 10, 3 );
+	}
+
+	/**
+	 * Does the Free index expose variation level stock to Pro? Not in 4.0.0.
+	 *
+	 * @since 4.0.0
+	 */
+	public function hasVariationStockIndex( $has ) {
+		return class_exists( 'WooBeWoo_PF_Index' ) && WooBeWoo_PF_Index::installed() ? true : (bool) $has;
+	}
+
+	/**
+	 * Variation id and stock for a product + attributes from the index. Not built in 4.0.0: null lets Pro fall back.
+	 *
+	 * @since 4.0.0
+	 */
+	public function variationStockLookup( $result, $productId = 0, $attributes = array() ) {
+		return $result;
+	}
+
+	/**
+	 * Per block chip / swatch style: `f_wbw_style` -> data attribute on the block wrapper.
+	 *
+	 * @since 4.0.0
+	 */
+	public function wbwBlockStyleAttributes( $filter ) {
+		$style = empty( $filter['settings']['f_wbw_style'] ) ? '' : sanitize_key( $filter['settings']['f_wbw_style'] );
+		if ( in_array( $style, array( 'chips', 'swatches' ), true ) ) {
+			$filter['blockAttributes'] = ( empty( $filter['blockAttributes'] ) ? '' : $filter['blockAttributes'] . ' ' ) . 'data-wbw-style="' . esc_attr( $style ) . '"';
+		}
+		return $filter;
+	}
+
+	/**
+	 * Look preset class and accent custom properties on the main wrapper.
+	 *
+	 * @since 4.0.0
+	 */
+	public function wbwWrapperClasses( $html, $settings, $viewId ) {
+		$style  = empty( $settings['wbw_style'] ) ? '' : sanitize_key( $settings['wbw_style'] );
+		$accent = empty( $settings['wbw_accent'] ) ? '' : sanitize_hex_color( $settings['wbw_accent'] );
+		$extra  = '';
+		if ( in_array( $style, array( 'clean', 'chips', 'swatches', 'compact' ), true ) ) {
+			$extra .= ' wpfStyle-' . $style;
+		}
+		if ( ! empty( $settings['mobile_drawer'] ) ) {
+			$extra .= ' wpfHasMobileDrawer';
+		}
+		if ( $extra ) {
+			$html = preg_replace( '/class="wpfMainWrapper"/', 'class="wpfMainWrapper' . esc_attr( $extra ) . '"', $html, 1 );
+		}
+		if ( $accent ) {
+			$html = preg_replace( '/^<div class="wpfMainWrapper([^"]*)"/', '<div class="wpfMainWrapper$1" style="--wpf-accent:' . esc_attr( $accent ) . ';--wpf-on-accent:' . esc_attr( $this->wbwContrast( $accent ) ) . '"', $html, 1 );
+		}
+		return $html;
+	}
+
+	/**
+	 * Black or white text for a background colour (WCAG relative luminance).
+	 *
+	 * @since 4.0.0
+	 */
+	public function wbwContrast( $hex ) {
+		$hex = ltrim( (string) $hex, '#' );
+		if ( 3 === strlen( $hex ) ) {
+			$hex = $hex[0] . $hex[0] . $hex[1] . $hex[1] . $hex[2] . $hex[2];
+		}
+		if ( 6 !== strlen( $hex ) ) {
+			return '#ffffff';
+		}
+		$l = 0.2126 * hexdec( substr( $hex, 0, 2 ) ) + 0.7152 * hexdec( substr( $hex, 2, 2 ) ) + 0.0722 * hexdec( substr( $hex, 4, 2 ) );
+		return $l > 150 ? '#171509' : '#ffffff';
+	}
+
+	/**
+	 * Accent colour on the filter button and active states.
+	 *
+	 * @since 4.0.0
+	 */
+	public function wbwAccentCss( $css, $settings, $filterId ) {
+		$accent = empty( $settings['wbw_accent'] ) ? '' : sanitize_hex_color( $settings['wbw_accent'] );
+		if ( $accent ) {
+			$css .= '#' . $filterId . ' .wpfFilterButton.wpfButton,#' . $filterId . ' .wpfChipOn{background:' . $accent . ';color:' . $this->wbwContrast( $accent ) . ';}';
+		}
+		return $css;
 	}
 
 	/**
@@ -421,24 +541,35 @@ class WooBeWoo_PF_Woofilters extends WooBeWoo_PF_Module {
 	 *
 	 * @version 3.4.0
 	 */
-	public function addElementorParamsToPagenationLinks( $widget_content ) {
+	public function addElementorParamsToPagenationLinks( $widget_content, $widget = null ) {
+		// 4.0.1: only the widgets that print a product grid with page links (Elementor Pro products, archive and loop
+		// widgets, and the usual add-on grids). Content widgets such as Text Editor hold what any editor typed and
+		// are left alone. Filter `woobewoo_pf_elementor_pagination_widgets` adds or removes widget names.
+		if ( ! $this->isElementorProductsWidget( $widget ) ) {
+			return $widget_content;
+		}
 		$pattern = '/<a\s+[^>]*class=["\'][^"\']*page-numbers[^"\']*["\'][^>]*href=["\']([^"\']+)["\'][^>]*>/i';
 
 		return preg_replace_callback(
 			$pattern,
 			function ( $matches ) {
 				$originalUrl = $matches[1];
-				$urlParts    = wp_parse_url( html_entity_decode( $originalUrl ) );
+				$urlParts    = wp_parse_url( html_entity_decode( $originalUrl, ENT_QUOTES, 'UTF-8' ) );
+				if ( ! is_array( $urlParts ) ) {
+					return $matches[0];
+				}
 
 				$existingParams = array();
 				if ( isset( $urlParts['query'] ) ) {
 					parse_str( $urlParts['query'], $existingParams );
 				}
 
-				$get = WooBeWoo_PF_Req::get( 'get' );
-				foreach ( $get as $key => $value ) {
-					if ( strpos( $key, 'e-page-' ) === 0 || 'product-page' === $key ) {
-						unset( $get[ $key ] );
+				// 4.0.1: only this plugin's own filter parameters travel into the page links, not every query argument of
+				// the current request.
+				$get = array();
+				foreach ( WooBeWoo_PF_Req::get( 'get' ) as $key => $value ) {
+					if ( self::isFilterRequestKey( $key ) ) {
+						$get[ $key ] = $value;
 					}
 				}
 
@@ -455,11 +586,35 @@ class WooBeWoo_PF_Woofilters extends WooBeWoo_PF_Module {
 				$baseUrl = ( empty( $scheme ) ? '' : $scheme . '://' ) .
 				( isset( $urlParts['host'] ) ? $urlParts['host'] : '' ) .
 				( isset( $urlParts['path'] ) ? $urlParts['path'] : '' );
-				$newUrl  = $baseUrl . '?' . http_build_query( $newParams );
-				return str_replace( $originalUrl, $newUrl, $matches[0] );
+				$newUrl  = $baseUrl . ( $newParams ? '?' . http_build_query( $newParams ) : '' );
+				// 4.0.1: the rebuilt address goes back into the attribute escaped; the decoded value never reaches the HTML.
+				return str_replace( $originalUrl, esc_url( $newUrl ), $matches[0] );
 			},
 			$widget_content
 		);
+	}
+
+	/**
+	 * Elementor widgets whose page links get the filter parameters: product, shop, archive and loop grids.
+	 *
+	 * @since 4.0.1
+	 */
+	private function isElementorProductsWidget( $widget ) {
+		if ( ! is_object( $widget ) || ! method_exists( $widget, 'get_name' ) ) {
+			return false;
+		}
+		$name  = (string) $widget->get_name();
+		$match = (bool) preg_match( '/product|woocommerce|^wc-|loop-grid|loop-carousel|archive|^posts$|shop/i', $name );
+		return (bool) apply_filters( 'woobewoo_pf_elementor_pagination_widgets', $match, $name, $widget );
+	}
+
+	/**
+	 * Request keys that belong to this plugin's filtering (classic and 4.0 engines).
+	 *
+	 * @since 4.0.1
+	 */
+	public static function isFilterRequestKey( $key ) {
+		return (bool) preg_match( '/^(wpf_|pr_|product_tag|filter_cat|all_products_filtering$|orderby$|paged$)/', (string) $key );
 	}
 
 	/**
@@ -1175,7 +1330,7 @@ class WooBeWoo_PF_Woofilters extends WooBeWoo_PF_Module {
 			$preselects = array();
 			$filter     = $this->getModel( 'woofilters' )->getById( $filterId );
 			if ( $filter ) {
-				$settings = maybe_unserialize( $filter['setting_data'] );
+				$settings = woobewoo_pf_decode_settings( $filter['setting_data'] );
 				$mode     = $this->getRenderMode( $filterId, $settings );
 				if ( $mode > 0 ) {
 					$preselect = ! empty( $settings['settings']['filters']['preselect'] ) ? $settings['settings']['filters']['preselect'] : '';
@@ -1303,10 +1458,15 @@ class WooBeWoo_PF_Woofilters extends WooBeWoo_PF_Module {
 				continue;
 			}
 			$CustomOptions = WooBeWoo_PF_Frame::_()->getModule( 'woofilters' )->getModel( 'woofilters' )->getCustomFieldFilterOptions( 'product' );
+			// 4.0.2: only the ACF product fields the custom field filter offers (the rule the classic AJAX applies since
+			// 4.0.1); before, any "pc_<meta key>" in the address searched that product meta key with LIKE.
+			if ( ! is_array( $CustomOptions ) || ! isset( $CustomOptions[ $meta_key ] ) ) {
+				continue;
+			}
 			$clauses       = array();
 			$fieldtype     = $CustomOptions[ $meta_key ]['type'] ?? '';
 			foreach ( $values as $single_value ) {
-				// Wrap in double quotes — matches how ACF / serialized strings are stored
+				// Wrap in double quotes - matches how ACF / serialized strings are stored
 				// MySQL LIKE is case-insensitive in most WP environments (utf8mb4_unicode_ci)
 				if ( $fieldtype == 'checkbox' ) {
 					$search = '"' . $single_value . '"';
@@ -1731,7 +1891,7 @@ class WooBeWoo_PF_Woofilters extends WooBeWoo_PF_Module {
 		$isUseCategoryFiltration = false;
 		$categoryPageId          = null;
 		foreach ( $filters as $key => $filter ) {
-			$filtersSettings = maybe_unserialize( $filter['setting_data'] );
+			$filtersSettings = woobewoo_pf_decode_settings( $filter['setting_data'] );
 			$multiLogic      = $this->getFilterSetting( $filtersSettings['settings'], 'f_multi_logic', 'and' );
 
 			if ( 'or' === $multiLogic ) {
@@ -1901,14 +2061,21 @@ class WooBeWoo_PF_Woofilters extends WooBeWoo_PF_Module {
 	/**
 	 * maybeShowProductSubcategories.
 	 *
-	 * @version 3.3.0
+	 * @version 3.4.6
 	 */
 	public function maybeShowProductSubcategories( $loop_html, $categoryPageId ) {
 		// Use term meta directly instead of woocommerce_get_loop_display_mode(), which
-		// returns 'products' whenever is_filtered=true — causing subcategories to vanish
+		// returns 'products' whenever is_filtered=true - causing subcategories to vanish
 		// on full page reload after filters are applied.
 		$display_type = get_term_meta( $categoryPageId, 'display_type', true );
 		$display_type = '' === $display_type ? get_option( 'woocommerce_category_archive_display', '' ) : $display_type;
+		// Same as woocommerce_get_loop_display_mode(): show products when there are no subcategories to show.
+		if (
+			'subcategories' === $display_type &&
+			! $this->needSubcategoriesDisplay( $categoryPageId )
+		) {
+			return $loop_html;
+		}
 		if ( 'subcategories' === $display_type || 'both' === $display_type ) {
 			add_filter( 'term_link', array( $this, 'setSubcategoriesLink' ), 99 );
 			$taxonomies  = $this->getFilterTaxonomies( array(), true );
@@ -2655,7 +2822,8 @@ class WooBeWoo_PF_Woofilters extends WooBeWoo_PF_Module {
 				! empty( $_REQUEST['action'] ) && // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 				'in-front-editor' === sanitize_text_field( wp_unslash( $_REQUEST['action'] ) ) // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 			);
-			$displayOnPage = empty( $settings['display_on_page'] ) ? 'shop' : $settings['display_on_page'];
+			// No rule stored (a 4.0 filter whose "Show on" was never changed): the builder shows "Shop and category pages".
+			$displayOnPage = empty( $settings['display_on_page'] ) ? 'both' : $settings['display_on_page'];
 			if ( is_admin() || $isBrizyEditContext ) {
 				$displayShop = true;
 			} else {
@@ -3172,7 +3340,8 @@ class WooBeWoo_PF_Woofilters extends WooBeWoo_PF_Module {
 			$user   = wp_get_current_user();
 			$userId = $user ? $user->ID : 0;
 			if ( $userId ) {
-				$groupId = get_user_meta( $userId, 'wcb2b_group', true );
+				// 4.0.2: the B2B group is a post id; the value is placed in an SQL literal below.
+				$groupId = absint( get_user_meta( $userId, 'wcb2b_group', true ) );
 				if ( ! empty( $groupId ) ) {
 					$metaKeyId = $this->getMetaKeyId( 'wcb2b_product_group_prices' );
 					if ( $metaKeyId ) {
@@ -3274,7 +3443,19 @@ class WooBeWoo_PF_Woofilters extends WooBeWoo_PF_Module {
 			'id'   => ( isset( $params['id'] ) ? (int) $params['id'] : 0 ),
 			'mode' => ( isset( $params['mode'] ) && 'widget' == $params['mode'] ? 'widget' : '' ),
 		);
-		return WooBeWoo_PF_Html::escapedHtml( $this->getView()->renderHtml( $p ) );
+		$html = $this->getView()->renderHtml( $p );
+		// 4.0.0: the engine 4 view escapes every attribute and text node where it builds them; the legacy kses pass
+		// would strip the accessibility attributes (aria-valuetext, role=switch) and the <output> element.
+		// 4.0.3: the blocks, the page builders and the widget all print this shortcode's output where WordPress runs
+		// do_shortcode() a second time (the_content, widget_block_content, block templates), so the markup leaves here
+		// with "[" and "]" as entities: a Customer's display name in an Author block is text, never a shortcode.
+		if ( $p['id'] && class_exists( 'WooBeWoo_PF_Frontend4' ) ) {
+			$row = WooBeWoo_PF_Frontend4::filter( $p['id'] );
+			if ( $row && WooBeWoo_PF_Frontend4::is_engine4( $row['id'], $row['settings'] ) ) {
+				return WooBeWoo_PF_Html::withoutShortcodeBrackets( $html );
+			}
+		}
+		return WooBeWoo_PF_Html::withoutShortcodeBrackets( WooBeWoo_PF_Html::escapedHtml( $html ) );
 	}
 
 	/**
@@ -3283,21 +3464,57 @@ class WooBeWoo_PF_Woofilters extends WooBeWoo_PF_Module {
 	 * @version 3.4.0
 	 */
 	public function renderProductsList( $params ) {
+		// A 4.0 filter on the page: a real WooCommerce grid that the engine narrows (Frontend4::onShortcodeQuery) and the
+		// 4.0 script refreshes. The 3.x list was an empty container only the classic script filled, so it stayed empty.
+		if ( class_exists( 'WooBeWoo_PF_Frontend4' ) && ( ! empty( WooBeWoo_PF_Frontend4::$current ) || WooBeWoo_PF_Frontend4::active_filter() ) ) {
+			$per = class_exists( 'WooBeWoo_PF_Engine' ) ? (int) WooBeWoo_PF_Engine::per_page() : 12;
+			return WooBeWoo_PF_Html::withoutShortcodeBrackets( '<div class="woocommerce wpfNoWooPage">' . do_shortcode( '[products paginate="true" limit="' . max( 1, $per ) . '"]' ) . '</div>' );
+		}
 		$params = array();
-		return WooBeWoo_PF_Html::escapedHtml( $this->getView()->renderProductsListHtml( $params ) );
+		return WooBeWoo_PF_Html::withoutShortcodeBrackets( WooBeWoo_PF_Html::escapedHtml( $this->getView()->renderProductsListHtml( $params ) ) );
 	}
 
 	/**
-	 * renderSelectedFilters.
+	 * renderSelectedFilters: the `[wpf-selected-filters]` shortcode.
 	 *
-	 * @version 3.3.1
+	 * 4.0.0: for a 4.0 engine filter (Free and Pro) it prints a second chips bar anywhere on the page
+	 * (`.wpf4__chips[data-wpf4-chips-external]`), which frontend-4/chips-external.js fills with the
+	 * picked values of that filter and keeps in step with the filter's own bar; a click on a chip
+	 * removes the value. With no id, the filter active on this page is used. Classic engine filters
+	 * keep the 3.x behaviour (the Pro view renders the bar).
+	 *
+	 * @version 4.0.0
 	 */
 	public function renderSelectedFilters( $params ) {
 		$p = array(
 			'id' => ( isset( $params['id'] ) ? (int) $params['id'] : 0 ),
 		);
 
-		return apply_filters( 'woobewoo_pf_render_selected_filters', '', $p );
+		$html = '';
+		if ( class_exists( 'WooBeWoo_PF_Frontend4' ) ) {
+			$filter = $p['id'] ? WooBeWoo_PF_Frontend4::filter( $p['id'] ) : WooBeWoo_PF_Frontend4::active_filter();
+			if ( is_array( $filter ) && ! empty( $filter['id'] ) && WooBeWoo_PF_Frontend4::is_engine4( (int) $filter['id'], $filter['settings'] ) ) {
+				// The filter's own assets (filter.js registers the chips API) plus the external bar script.
+				WooBeWoo_PF_Frontend4::enqueue( $filter );
+				wp_enqueue_script(
+					'woobewoo-pf-frontend-4-chips-external',
+					WPF_MODULES_PATH . 'woofilters/js/frontend-4/chips-external.js',
+					array( 'woobewoo-pf-frontend-4' ),
+					defined( 'WPF_VERSION' ) ? WPF_VERSION : '4.0.0',
+					true
+				);
+				$html = '<div class="wpf4 wpf4--chips-external"><div class="wpf4__chips" role="group" aria-label="' . esc_attr__( 'Picked', 'woo-product-filter' ) . '" data-wpf4-chips-external data-filter="' . esc_attr( (int) $filter['id'] ) . '" hidden></div></div>';
+				return WooBeWoo_PF_Html::withoutShortcodeBrackets( apply_filters( 'woobewoo_pf_render_selected_filters', $html, $p ) );
+			}
+		}
+
+		// Classic engine: rendered by the Free view, as in 3.3.0. The Pro listener on the Dispatcher hook
+		// (`wpf_woobewoo_pf_render_selected_filters`) is never reached by the plain hook below.
+		if ( WooBeWoo_PF_Frame::_()->isPro() ) {
+			$html = WooBeWoo_PF_Html::escapedHtml( $this->getView()->renderSelectedFiltersHtml( $p ) );
+		}
+
+		return WooBeWoo_PF_Html::withoutShortcodeBrackets( apply_filters( 'woobewoo_pf_render_selected_filters', $html, $p ) );
 	}
 
 	/**
@@ -3446,9 +3663,32 @@ class WooBeWoo_PF_Woofilters extends WooBeWoo_PF_Module {
 	}
 
 	/**
+	 * resolve_filter_taxonomy.
+	 *
+	 * @version 3.4.7
+	 * @since   3.4.7
+	 */
+	private function resolve_filter_taxonomy( $slug, $filter ) {
+		$taxonomy = is_numeric( $slug ) ?
+			wc_attribute_taxonomy_name_by_id( (int) $slug ) :
+			WooBeWoo_PF_Dispatcher::applyFilters( 'getCustomAttributeName', $slug, $filter );
+
+		if ( ! is_string( $taxonomy ) || '' === $taxonomy ) {
+			return '';
+		}
+		if (
+			taxonomy_exists( $taxonomy ) ||
+			preg_match( '/^[A-Za-z0-9_%\-]{1,200}$/', $taxonomy ) // 4.0.2: no "." (a regular expression wildcard)
+		) {
+			return $taxonomy;
+		}
+		return '';
+	}
+
+	/**
 	 * getFilterTaxonomies.
 	 *
-	 * @version 3.4.0
+	 * @version 3.4.7
 	 */
 	public function getFilterTaxonomies( $settings, $calcCategories = false, $filterSettings = array(), $ajax = false, $urlQuery = array() ) {
 
@@ -3489,10 +3729,7 @@ class WooBeWoo_PF_Woofilters extends WooBeWoo_PF_Module {
 
 				case 'wpfAttribute':
 					if ( ! empty( $filter['settings']['f_list'] ) ) {
-						$slug     = $filter['settings']['f_list'];
-						$taxonomy = ( is_numeric( $slug ) )
-							? wc_attribute_taxonomy_name_by_id( (int) $slug )
-							: WooBeWoo_PF_Dispatcher::applyFilters( 'getCustomAttributeName', $slug, $filter );
+						$taxonomy = $this->resolve_filter_taxonomy( $filter['settings']['f_list'], $filter );
 					}
 
 					$frontendType = $this->getFilterSetting( $filter['settings'], 'f_frontend_type', '' );
@@ -3530,10 +3767,7 @@ class WooBeWoo_PF_Woofilters extends WooBeWoo_PF_Module {
 					break;
 				case 'wpfSearchNumber':
 					if ( ! empty( $filter['settings']['f_conrol_products'] ) && ! empty( $filter['settings']['f_list'] ) ) {
-						$slug     = $filter['settings']['f_list'];
-						$taxonomy = ( is_numeric( $slug ) ) ?
-							wc_attribute_taxonomy_name_by_id( (int) $slug ) :
-							WooBeWoo_PF_Dispatcher::applyFilters( 'getCustomAttributeName', $slug, $filter );
+						$taxonomy = $this->resolve_filter_taxonomy( $filter['settings']['f_list'], $filter );
 					}
 					break;
 				default:
@@ -3617,26 +3851,27 @@ class WooBeWoo_PF_Woofilters extends WooBeWoo_PF_Module {
 			if ( empty( $differentLogic ) || ( isset( $differentLogic[ $index ] ) && $differentLogic[ $index ] === $taxonomy ) ) {
 
 				switch ( $taxonomy ) {
+					// 4.0.2: every name is quoted into the pattern; the category and brand wildcards cross only name characters.
 					case 'product_cat':
-						$blocks[ $taxonomy ][] = 'wpf_filter_cat.*?_' . $index;
+						$blocks[ $taxonomy ][] = 'wpf_filter_cat[A-Za-z0-9_]*?_' . preg_quote( (string) $index, '/' );
 						break;
 
 					case 'product_tag':
-						$blocks[ $taxonomy ][] = 'product_tag_' . $index;
+						$blocks[ $taxonomy ][] = 'product_tag_' . preg_quote( (string) $index, '/' );
 						break;
 
 					case 'pwb-brand':
-						$blocks[ $taxonomy ][] = 'wpf_filter_pwb.*?_' . $index;
+						$blocks[ $taxonomy ][] = 'wpf_filter_pwb[A-Za-z0-9_]*?_' . preg_quote( (string) $index, '/' );
 						break;
 
 					default:
 						if ( 0 === strpos( $taxonomy, 'flocal-' ) || 0 === strpos( $taxonomy, 'fmeta-' ) || 0 === strpos( $taxonomy, 'acf-' ) ) {
-							$blocks[ $taxonomy ][] = $taxonomy;
-							$blocks[ $taxonomy ][] = $taxonomy . '_' . $index;
+							$blocks[ $taxonomy ][] = preg_quote( $taxonomy, '/' );
+							$blocks[ $taxonomy ][] = preg_quote( $taxonomy . '_' . $index, '/' );
 						} else {
-							$pattern               = 'wpf_filter_' . preg_replace( '/^pa_/', '', $taxonomy );
+							$pattern               = preg_quote( 'wpf_filter_' . preg_replace( '/^pa_/', '', $taxonomy ), '/' );
 							$blocks[ $taxonomy ][] = $pattern;
-							$blocks[ $taxonomy ][] = $pattern . '_' . $index;
+							$blocks[ $taxonomy ][] = $pattern . preg_quote( '_' . $index, '/' );
 						}
 
 						break;
@@ -3656,6 +3891,11 @@ class WooBeWoo_PF_Woofilters extends WooBeWoo_PF_Module {
 		if ( ! empty( $blocks ) ) {
 
 			foreach ( $urlQuery as $param => $value ) {
+				// 4.0.2: a parameter name becomes part of a temporary table name; only letters (any script), digits, "_",
+				// "-" and "%" are taken (parse_str() decodes "%60" and the like into the name).
+				if ( ! preg_match( '/^[\p{L}\p{N}_%\-]+$/u', (string) $param ) ) {
+					continue;
+				}
 
 				foreach ( $blocks as $taxanomy => $patterns ) {
 
@@ -3677,50 +3917,95 @@ class WooBeWoo_PF_Woofilters extends WooBeWoo_PF_Module {
 	/**
 	 * createTemporaryTable.
 	 *
-	 * @version 3.4.0
+	 * @version 3.4.7
 	 */
 	public function createTemporaryTable( $table, $sql, $postfix = '' ) {
-
-		if ( '' !== $postfix ) {
-			$table .= '_' . str_replace( '-', '_', trim( $postfix ) );
+		$table = (string) $table;
+		$raw   = $table;
+		if ( '' !== (string) $postfix ) {
+			$raw   .= '_' . trim( (string) $postfix );
+			$table .= '_' . WooBeWoo_PF_Db::sanitizeIdentifier( str_replace( '-', '_', trim( (string) $postfix ) ) );
 		}
 
-		$resultTable = WooBeWoo_PF_Db::sanitizeIdentifier( $table );
+		// 4.0.2: only this identifier ever reaches SQL (DROP, CREATE and the name callers query). Before, DROP and CREATE
+		// used the raw name, which carries a URL parameter name from the request (the postfix).
+		$resultTable = self::tempTableIdentifier( $table, $raw );
+		if ( '' === $resultTable ) {
+			return false;
+		}
 
 		if ( isset( $this->clausesByParam['not_for_temporary_table'] ) ) {
-
 			foreach ( $this->clausesByParam['not_for_temporary_table'] as $sqlPart ) {
 				$sql = str_replace( $sqlPart, '', $sql );
 			}
 		}
 
-		$sql      = str_replace( 'SQL_CALC_FOUND_ROWS', '', $sql );
-		$orderPos = strpos( $sql, 'ORDER' );
+		$sql = str_replace( 'SQL_CALC_FOUND_ROWS', '', $sql );
 
-		if ( $orderPos ) {
-			$sql = substr( $sql, 0, $orderPos );
-		} else {
-			$limitPos = strpos( $sql, 'LIMIT' );
+		/**
+		 * Remove only the final ORDER BY clause.
+		 *
+		 * This avoids removing "ORDER" if it appears somewhere
+		 * inside WHERE, subqueries, strings, etc.
+		 */
+		$sql = preg_replace(
+			'/\s+ORDER\s+BY\s+.+?(?=\s+LIMIT\s+|\s*$)/is',
+			'',
+			trim( $sql )
+		);
 
-			if ( $limitPos ) {
-				$sql = substr( $sql, 0, $limitPos );
-			}
-		}
+		/**
+		 * Remove only the final LIMIT clause.
+		 *
+		 * Handles:
+		 * LIMIT 20
+		 * LIMIT 0, 20
+		 * LIMIT 0, -1
+		 */
+		$sql = preg_replace(
+			'/\s+LIMIT\s+\d+(?:\s*,\s*-?\d+)?\s*$/i',
+			'',
+			trim( $sql )
+		);
+
+		// Remove a trailing semicolon.
+		$sql = rtrim( trim( $sql ), ';' );
+
 		$needPrimaryKey = WooBeWoo_PF_Db::get( "SHOW SESSION variables like 'sql_require_primary_key'" );
 		if ( ! empty( $needPrimaryKey ) && isset( $needPrimaryKey[0]['Value'] ) && 'ON' == $needPrimaryKey[0]['Value'] ) {
 			WooBeWoo_PF_Db::query( 'SET SESSION sql_require_primary_key=0' );
 		}
-		if ( ! WooBeWoo_PF_Db::query( "DROP TEMPORARY TABLE IF EXISTS `{$table}`" ) ) {
+
+		if ( ! WooBeWoo_PF_Db::query( "DROP TEMPORARY TABLE IF EXISTS `{$resultTable}`" ) ) {
 			return false;
 		}
 
-		if ( WooBeWoo_PF_Db::query( "CREATE TEMPORARY TABLE IF NOT EXISTS `{$table}` (index my_pkey (id)) AS {$sql}", true ) === false ) {
-			$resultTable = '(' . $sql . ')';
+		$created = $resultTable;
+		if ( WooBeWoo_PF_Db::query( "CREATE TEMPORARY TABLE IF NOT EXISTS `{$created}` (index my_pkey (id)) AS {$sql}", true ) === false ) {
+			$created = '(' . $sql . ')';
 		}
 
-		$this->tempTables[ $table ] = $resultTable;
+		$this->tempTables[ $table ] = $created;
 
-		return $resultTable;
+		return $created;
+	}
+
+	/**
+	 * A temporary table name made of [A-Za-z0-9_] only, at most 64 characters. When cleaning changed the name (a
+	 * non-Latin or unusual parameter name), a short hash of the original keeps two different names apart.
+	 *
+	 * @since 4.0.2
+	 */
+	public static function tempTableIdentifier( $table, $raw = '' ) {
+		$safe = WooBeWoo_PF_Db::sanitizeIdentifier( $table );
+		if ( '' === $safe ) {
+			return '';
+		}
+		$raw = '' === (string) $raw ? (string) $table : (string) $raw;
+		if ( $safe !== $raw || strlen( $safe ) > 64 ) {
+			$safe = substr( $safe, 0, 55 ) . '_' . substr( md5( $raw ), 0, 8 );
+		}
+		return $safe;
 	}
 
 	/**
@@ -3786,7 +4071,7 @@ class WooBeWoo_PF_Woofilters extends WooBeWoo_PF_Module {
 	/**
 	 * Get filter existing individual filters items.
 	 *
-	 * @version 3.4.3
+	 * @version 3.4.7
 	 *
 	 * @param int | null $args wp_query args
 	 * @param array      $taxonomies
@@ -3799,6 +4084,59 @@ class WooBeWoo_PF_Woofilters extends WooBeWoo_PF_Module {
 	 * @return mixed
 	 */
 	public function getFilterExistsItems( $args, $taxonomies, $calcCategory = null, $prodCatId = false, $generalSettings = array(), $ajax = false, $currentSettings = array(), $settings = array(), $urlQuery = array() ) {
+		/**
+		 * 4.0.0 counts cache (conservative): the term counts of a filter for one query are kept in a
+		 * transient for 10 minutes, keyed by filter settings, query and request parameters, and
+		 * salted by a version that changes on product save, stock change, index rebuild and filter save.
+		 * Requests carrying `wpf_skip` build inline JS with the filter id, so they are never cached.
+		 */
+		$speed    = WooBeWoo_PF_Frame::_()->getModule( 'speed' );
+		$useCache = $speed && method_exists( $speed, 'cacheEnabled' ) && $speed->cacheEnabled() && '1' !== WooBeWoo_PF_Req::getVar( 'wpf_skip' ) && ! is_admin();
+		if ( $useCache ) {
+			$key    = $speed->cacheKey(
+				array(
+					'args'     => $args,
+					'tax'      => $taxonomies,
+					'cat'      => $calcCategory,
+					'prodCat'  => $prodCatId,
+					'general'  => $generalSettings,
+					'ajax'     => (bool) $ajax,
+					'current'  => $currentSettings,
+					'settings' => $settings,
+					'url'      => $urlQuery,
+					'get'      => WooBeWoo_PF_Req::get( 'get' ),
+					'post'     => $ajax ? WooBeWoo_PF_Req::getVar( 'currentUrl', 'post' ) : '',
+					// The page the counts are for: on a page load $args is empty and the main query (shop, a category,
+					// a tag) decides, so without this the shop showed the counts cached for a tag page.
+					'page'     => $ajax ? '' : ( isset( $_SERVER['REQUEST_URI'] ) ? (string) strtok( sanitize_text_field( wp_unslash( $_SERVER['REQUEST_URI'] ) ), '?' ) : '' ),
+					'object'   => $ajax ? 0 : get_queried_object_id(),
+					// 4.0.2: per account, not per "logged in": a page load runs the main query as the viewer, which
+					// includes private products for a shop manager (and own private products for anyone), so one user's
+					// counts must not be served to another.
+					'role'     => is_user_logged_in() ? 'user-' . get_current_user_id() : 'guest',
+					'lang'     => determine_locale(),
+					'currency' => function_exists( 'get_woocommerce_currency' ) ? get_woocommerce_currency() : '',
+				)
+			);
+			$cached = get_transient( $key );
+			if ( is_array( $cached ) && array_key_exists( 'result', $cached ) ) {
+				return $cached['result'];
+			}
+			$result = $this->getFilterExistsItemsUncached( $args, $taxonomies, $calcCategory, $prodCatId, $generalSettings, $ajax, $currentSettings, $settings, $urlQuery );
+			if ( is_array( $result ) ) {
+				set_transient( $key, array( 'result' => $result ), WooBeWoo_PF_Speed::CACHE_TTL );
+			}
+			return $result;
+		}
+		return $this->getFilterExistsItemsUncached( $args, $taxonomies, $calcCategory, $prodCatId, $generalSettings, $ajax, $currentSettings, $settings, $urlQuery );
+	}
+
+	/**
+	 * getFilterExistsItems without the 4.0 counts cache.
+	 *
+	 * @since 4.0.0 (body unchanged from 3.4.7)
+	 */
+	public function getFilterExistsItemsUncached( $args, $taxonomies, $calcCategory = null, $prodCatId = false, $generalSettings = array(), $ajax = false, $currentSettings = array(), $settings = array(), $urlQuery = array() ) {
 
 		if ( empty( $taxonomies['names'] ) && empty( $taxonomies['other_names'] ) && empty( $taxonomies['get_names'] ) ) {
 			return false;
@@ -3973,10 +4311,12 @@ class WooBeWoo_PF_Woofilters extends WooBeWoo_PF_Module {
 					}
 
 					if ( '' !== $query ) {
-						$baseTable                 = $this->createTemporaryTable( $this->tempVarTable, $query, $mode );
-						$filterLoop->request       = str_replace( $this->tempVarTable, $baseTable, $filterLoop->request );
-						$listTable                 = $this->createTemporaryTable( $tempTable, $filterLoop->request, $mode );
-						$createOtherTemporaryTable = true;
+						$baseTable = $this->createTemporaryTable( $this->tempVarTable, $query, $mode );
+						if ( ! empty( $baseTable ) ) {
+							$filterLoop->request       = str_replace( $this->tempVarTable, $baseTable, $filterLoop->request );
+							$listTable                 = $this->createTemporaryTable( $tempTable, $filterLoop->request, $mode );
+							$createOtherTemporaryTable = true;
+						}
 					}
 				}
 
@@ -4065,7 +4405,7 @@ class WooBeWoo_PF_Woofilters extends WooBeWoo_PF_Module {
 					'wpfDoActionsAfterLoad(' . $fid . ',' . ( empty( $result['have_posts'] ) ? 0 : 1 ) . ');' :
 					''
 				);
-				$result['existsTermsJS'] = '<div class="wpfExistsTermsJS" data-fid="' . $fid . '"><script type="text/javascript">' . $jsFound . 'wpfShowHideFiltersAtts(' . wp_json_encode( $result['exists'] ) . ', ' . wp_json_encode( $result['existsUsers'] ) . ');</script><script type="text/javascript">wpfChangeFiltersCount(' . wp_json_encode( $result['exists'] ) . ');</script></div>';
+				$result['existsTermsJS'] = '<div class="wpfExistsTermsJS" data-fid="' . $fid . '"><script type="text/javascript">' . $jsFound . 'wpfShowHideFiltersAtts(' . wp_json_encode( $result['exists'], JSON_HEX_TAG | JSON_HEX_AMP ) . ', ' . wp_json_encode( $result['existsUsers'], JSON_HEX_TAG | JSON_HEX_AMP ) . ');</script><script type="text/javascript">wpfChangeFiltersCount(' . wp_json_encode( $result['exists'], JSON_HEX_TAG | JSON_HEX_AMP ) . ');</script></div>';
 			}
 		}
 		return $result;
@@ -4301,7 +4641,7 @@ class WooBeWoo_PF_Woofilters extends WooBeWoo_PF_Module {
 	/**
 	 * Returns items in filter blocks.
 	 *
-	 * @version 3.4.4
+	 * @version 3.4.7
 	 *
 	 * @param $filterLoop
 	 * @param $param
@@ -4392,6 +4732,9 @@ class WooBeWoo_PF_Woofilters extends WooBeWoo_PF_Module {
 						' INNER JOIN @__meta_keys as md_keys ON (md_keys.id=md_attr.key_id)' .
 						str_replace( 'wpf_temp.', 'p_vars.', $stockJoin );
 					$listVariationAttributes = $this->createTemporaryTable( $this->tempFilterTable . '_var_attrs', $query );
+					if ( empty( $listVariationAttributes ) ) {
+						$byVariations = false;
+					}
 
 					$typeJoin  = '';
 					$metaKeyId = $this->getMetaKeyId( '_wpf_product_type' );
@@ -4448,7 +4791,9 @@ class WooBeWoo_PF_Woofilters extends WooBeWoo_PF_Module {
 			}
 		}
 
-		if ( WooBeWoo_PF_Frame::_()->proVersionCompare( WPF_PRO_REQUIRES, '>=' ) ) {
+		// 4.0.0: the 3.4 `addCustomAttributesSql` arguments for every Pro from 3.4.0 on. WPF_PRO_REQUIRES became
+		// 4.0.0, which must not hand a Pro 3.4.x site (Free auto updated first) the pre 3.4 arguments.
+		if ( WooBeWoo_PF_Frame::_()->proVersionCompare( WooBeWoo_PF_Legacy_Compat::PRO_OLDEST, '>=' ) ) {
 			$termProducts = ! isset( $sql['main'] ) ? array() : WooBeWoo_PF_Db::get( $sql['main'] );
 
 			if ( false === $termProducts ) {
@@ -4467,6 +4812,7 @@ class WooBeWoo_PF_Woofilters extends WooBeWoo_PF_Module {
 				)
 			);
 		} else {
+			$sql['main'] = $sql['main'] ?? '';
 			$sql['main']  = WooBeWoo_PF_Dispatcher::applyFilters(
 				'addCustomAttributesSql',
 				$sql['main'],
@@ -4478,7 +4824,7 @@ class WooBeWoo_PF_Woofilters extends WooBeWoo_PF_Module {
 					'currentSettings' => $param['currentSettings'],
 				)
 			);
-			$termProducts = WooBeWoo_PF_Db::get( $sql['main'] );
+			$termProducts = ( '' === $sql['main'] ) ? array() : WooBeWoo_PF_Db::get( $sql['main'] );
 		}
 
 		$existTerms = array();
@@ -4778,7 +5124,7 @@ class WooBeWoo_PF_Woofilters extends WooBeWoo_PF_Module {
 	/**
 	 * Returns additional data on minimum and maximum prices and users.
 	 *
-	 * @version 3.4.0
+	 * @version 3.4.7
 	 *
 	 * @param $args
 	 * @param $param
@@ -4796,6 +5142,9 @@ class WooBeWoo_PF_Woofilters extends WooBeWoo_PF_Module {
 			$result['existsUsers']               = array();
 		}
 		$listTable = $param['listTable'];
+		if ( empty( $listTable ) ) {
+			return $result;
+		}
 
 		$mode = $param['calcMode'];
 		$need = ( 'full' === $mode && ! key_exists( 'light', $param['calcVars'] ) ) || 'light' === $mode;
@@ -4829,7 +5178,10 @@ class WooBeWoo_PF_Woofilters extends WooBeWoo_PF_Module {
 								if ( $issetArgsPrice ) {
 									$filterLoop = new WP_Query( $args );
 									if ( $filterLoop->have_posts() ) {
-										$listTableForPrice = $this->createTemporaryTable( $this->tempFilterTable . '_price', $filterLoop->request );
+										$priceTable = $this->createTemporaryTable( $this->tempFilterTable . '_price', $filterLoop->request );
+										if ( ! empty( $priceTable ) ) {
+											$listTableForPrice = $priceTable;
+										}
 									}
 								}
 							}

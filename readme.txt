@@ -1,158 +1,267 @@
 === Product Filter for WooCommerce by WBW ===
 Contributors: woobewoo
-Donate link: https://woobewoo.com/product/woocommerce-filter/
-Tags: product filter, WooCommerce product filter, shop filter, e-commerce filter, WooCommerce filter
-Requires at least: 5.0
+Donate link: https://woobewoo.com/woocommerce-product-filter/
+Tags: product filter, woocommerce product filter, ajax filter, woocommerce filter, swatches
+Requires at least: 6.0
 Tested up to: 7.1
-Stable tag: 3.4.5
+Requires PHP: 7.4
+Stable tag: 4.0.3
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Filter products by categories, attributes, prices, and more. Elementor Compatibility. Shoppers easily find products with WooCommerce Product Filter
+The highest-rated WooCommerce product filter: one click setup, AJAX filters, swatches, a phone drawer, and ready for AI shoppers.
 
 == Description ==
-The [WooCommerce Product Filter plugin](https://woobewoo.com/plugins/woocommerce-filter/?utm_source=wordpress&utm_medium=description&utm_campaign=filter "WooCommerce Product Filter plugin")  enhances your store by allowing customers to refine their searches by price, categories, tags, taxonomy, attributes and more.
 
-It's fully customizable and 100% compatible with Elementor, giving you full control over filtering options.
+**[Try the live demo](https://woobewoo.com/woocommerce-product-filter/?utm_source=wordpress&utm_medium=description&utm_campaign=filter&utm_content=top-demo)** | **[See Product Filter Pro](https://woobewoo.com/woocommerce-product-filter/?utm_source=wordpress&utm_medium=description&utm_campaign=filter&utm_content=top-pro)**
 
-= WooCommerce Product Filter Key Features =
+**Product Filter for WooCommerce reads your products and builds the right filter for your store in one click.** You see it on your real shop page, on desktop and on a phone, before anything goes live. And with 4.0 your filtered shop is ready for AI shopping assistants such as ChatGPT, Claude, Perplexity and Google's AI.
 
-**Comprehensive Filtering**
-let customers filter products by: Price, Price range, Categories, Tags, Author, Featured, On Sale, In Stock, Rating, Search by text**, Attribute filters.
+★★★★★ **The highest-rated WooCommerce product filter on wordpress.org: 4.8 out of 5 from 326 reviews.** Free since 2018, with 50,000+ active installations.
 
-**[Flexible Display Options](https://woobewoo.com/plugins/woocommerce-filter/?utm_source=wordpress&utm_medium=description&utm_campaign=filter "Main example")**
-present the filters in various formats to suit your storefront's design and user preferences. Options include: radio button list (single select) dropdown (single select), checkbox list (multi-select)** and icons** for attribute filters (colour, size, rating).
+#### See it in action
 
-**AJAX live search**
-Enable instant results without page reloads for a faster shopping  with AJAX live search. AJAX search provides instant filtering results without the need to reload the page. This feature can be configured to activate immediately after a user selects their desired filter options and clicks the filter button, making product searches faster and more intuitive.
+The whole plugin in under three minutes, filmed on a live store with a hundred products.
 
-**[Elementor Integration](https://woobewoo.com/documentation/compatibility-with-elementor-addons/ "Elementor Compatibility")**
-WooCommerce Product Filter compatible with Elementor. Seamlessly create and customize filters using Elementor’s interface.
-All features of the WooCommerce Product Filter by WBW are accessible within the Elementor tab, providing a streamlined workflow for page building.
+https://www.youtube.com/watch?v=1Ptzi1n1W-A
 
-To help you get started, there's a comprehensive video tutorial available that guides you through the process of setting up the WooCommerce Product Filter by WBW, ensuring you can make the most of its features to improve your online store's functionality and user experience.
-[youtube https://youtu.be/5uFBMl5OLW0]
+Want to click through it yourself? [Open the live demo](https://woobewoo.com/woocommerce-product-filter/?utm_source=wordpress&utm_medium=description&utm_campaign=filter&utm_content=video-demo): a sample store with 24 products, and nothing to install.
 
-Product filters are the key things that allow your customers to view the products in a particular way and easily find the necessary items.
+= What store owners say =
 
-**[Statistics](https://woobewoo.com/documentation/product-filter-statistics/ "Analytics")**
-Product Filter by WBW comes with a detailed filter statistics section to make it easier to collect, analyze data and subsequently support global business growth. Gather information about filtering and searching for products by your buyer and convert them into business solutions.
+> "Most filter plugins have issues. I did not encounter yet 1 with this plugin."
+>
+> **luisacarou**, running WPML, Elementor and WooCommerce. [Read the review](https://wordpress.org/support/topic/excellent-indeed-4/)
 
-**[Live preview](https://woobewoo.com/documentation/woocommerce-filter-main-settings/ "Main Settings")**
-With Live Preview, the results will appear in the panel right at the moment you make changes to settings.
+> "I've used this plugin for over 2,000 products, and it handled my custom requirements…"
+>
+> **grant512**. [Read the review](https://wordpress.org/support/topic/flexibility-function-is-great/)
 
-**Variety of options for sorting products**
-The product search plugin for WooCommerce allows sorting your products by popularity, rating, price, newness, alphabetical ascender, or descender.
+> "We use this on our very complex ecommerce seed shop… The filter handles the lot."
+>
+> **appthisway**. [Read the review](https://wordpress.org/support/topic/powerful-plugin-134/)
 
-**[Create new product filters in a few clicks](https://woobewoo.com/documentation/create-your-first-product-filter/?utm_source=wordpress&utm_medium=easytosetup&utm_campaign=filter "Easy to customize and set up")**
-Easy to customize and set up. Just add a filter to every page using a widget or shortcodes.
+298 of the 326 ratings are five stars (3 December 2026). [Read all the reviews](https://wordpress.org/support/plugin/woo-product-filter/reviews/).
 
-**[Price filter design](https://woobewoo.com/documentation/woocommerce-filter-main-settings/#a "Price filter")**
-Variation of skins: default, flat, big, modern, sharp, round, square. Custom setting for its design: color, symbol position, currency code or symbol, input fields.
+= Free, and Pro when you need it =
 
-**Automatic price range settings with fixed step values**
-Adjust them manually and specify the exact value of every step as well.
+Everything on this page is in the free plugin unless it says Pro. You never need Pro to run a good filter.
 
-**[Show Count](https://woobewoo.com/documentation/show-count-option/ "Show Count") and Recount products by selected filter**
-Recount the products by selected filters and display the exact number of products matching the filter results.
+* **Free:** the one click setup, the phone drawer, every filter type below, swatches, brands, the fast engine, clean links, version history and the switch from other filter plugins.
+* **Pro adds tools for selling more:** answer pages Google and AI assistants can quote, a plain words bar ("red shoes under $100 in 42"), demand insights, saved searches and alerts, A/B testing, merchandising and priority support.
+* **Pro licenses are lifetime or yearly,** each with a 14-day money-back guarantee.
 
-**Fully responsive**
-The filter looks and works properly on different devices particularly mobile phones and tablets as well as desktops and laptops.
+[Compare Free and Pro](https://woobewoo.com/woocommerce-product-filter/?utm_source=wordpress&utm_medium=description&utm_campaign=filter&utm_content=free-pro) | [Try the live demo](https://woobewoo.com/woocommerce-product-filter/?utm_source=wordpress&utm_medium=description&utm_campaign=filter&utm_content=free-pro-demo)
 
-= Support and suggestions for WooCommerce Product Filter Plugin =
+= New in 4.0: rebuilt from the ground up =
 
-Ask your questions in the [support forum](https://wordpress.org/support/plugin/woo-product-filter/), or [contact us directly](https://woobewoo.com/contact-us/)
+Version 4.0 is the biggest release in the plugin's history: a new setup, a new storefront, a new search engine under the hood and a new admin. Your 3.x filters keep working exactly as before until you switch them over.
+
+* **One click smart setup.** It scans your catalog (sizes, colors, brands, prices, stock, ratings), guesses your kind of store and switches on the filters stores like yours use. Every suggestion says why, what to watch out for, and how many of your products have the value. Seven short steps, a live preview on your own shop, nothing goes live until you press Publish.
+* **A real phone drawer.** On phones the filter opens as a bottom sheet from a "Filters (3)" button, with picked choices as chips and a "Show 128 results" button that counts as you tap. It can offer "Use your last filters again?" on the next visit, saved on the shopper's phone only.
+* **A fast new engine.** A facet index answers every result and every count, so repeat requests come back in about 10 to 18 ms, even at 100,000 products. At 10,000 products a full shop page loads 1.2 to 2.7 times faster than with the 3.x engine. Real numbers and the test machine are published in the plugin (`benchmarks/RESULTS.md`).
+* **A lighter storefront.** Plain JavaScript with no jQuery, live counts, chips, a price slider with a price histogram, swatches and size squares, and a Back button that works without reloading the page. Checked with axe-core, with a built-in WCAG 2.2 AA report for each filter.
+* **Clean links that rank.** Filtered pages get readable addresses such as `/shop/color-blue/size-m/` on the shop, category, tag and brand pages, with canonical and noindex handled for you, plus short links and a QR code to share any combination.
+* **Ready for AI shoppers.** AI assistants can read your filtered pages and use your filter: an "Allow AI shoppers" switch for ChatGPT, Claude, Perplexity and Google's AI, agent abilities registered with the WordPress Abilities API, an MCP endpoint, a one click llms.txt, and an AI shopping readiness score out of 100 that tells you exactly what to fix.
+* **Version history.** Every save keeps a copy (the last 30 per filter). Restore any version in one click.
+* **Switch from another filter in one click.** Bring over your filters from YITH WooCommerce Ajax Product Filter, HUSKY (WOOF), BeRocket AJAX Product Filters, Filter Everything, annasta Filters or the WooCommerce filter widgets and blocks, compare them on your real shop, and undo it in one click if you change your mind.
+
+Watch the one click setup:
+
+https://www.youtube.com/watch?v=eGUrboBdJiA
+
+= Why stores choose it =
+
+Of the WooCommerce filter plugins on wordpress.org with 50,000+ active installations, Product Filter by WBW has the highest rating, the highest share of 5 star reviews and the lowest share of 1 star reviews.
+
+    Plugin                                Rating      5 star   1 star
+    Product Filter by WBW                 4.8 (326)      91%       4%
+    Advanced AJAX Product Filters         4.7 (388)      88%       5%
+    HUSKY Products Filter (WOOF)          4.6 (338)      85%       6%
+    Filter Everything                     4.6 (154)      87%       8%
+    YITH WooCommerce Ajax Product Filter  3.5 (98)       58%      32%
+
+Rating is each plugin's average out of 5, with its number of reviews in brackets. Figures from each plugin's wordpress.org page on 3 December 2026. Active installations: HUSKY 80,000+, YITH 70,000+, the other three 50,000+.
+
+What current lists of WooCommerce filter plugins say:
+
+* **Seahawk**, June 2026: "the best starting point for beginners." [Read the list](https://seahawkmedia.com/woocommerce/best-woocommerce-filter-plugins/)
+* **YayCommerce**, April 2026: "improve product discovery without a steep learning curve." [Read the list](https://yaycommerce.com/best-woocommerce-product-filter-plugins/)
+* **QuadLayers**, April 2026: "another highly feature-rich plugin." [Read the list](https://quadlayers.com/woocommerce-product-filter-plugins/)
+
+= Every filter a shop needs, in Free =
+
+* **Price** – a slider that reads your real lowest and highest price, with a histogram of where your products sit and boxes to type a number. [Video: price filter](https://www.youtube.com/watch?v=45gwcR7d6Mw)
+* **Attributes** – size, color, material or any attribute you made, as chips, tick boxes, dropdowns, swatches or size squares. [Video: any attribute](https://www.youtube.com/watch?v=v6IFmTIyKQc)
+* **Color swatches** – a color or a picture per value, found automatically from the name (English, German, French, Spanish and Italian) or from the first product picture. [Video: swatches and looks](https://www.youtube.com/watch?v=NWJQUwUQTQE)
+* **Brands** – the WooCommerce Brands taxonomy or your own brand attribute, with logos as a list or as tiles. [Video: brand filter](https://www.youtube.com/watch?v=dGoIZGQH4k0)
+* **Categories and tags** – straight from WooCommerce, with counts. [Video: category and tag](https://www.youtube.com/watch?v=SU3r8dajUgk)
+* **Rating** – one short row from "1+ ★" to "5 ★", with the number of products for each. [Video: rating filter](https://www.youtube.com/watch?v=52v08J1Y4-0)
+* **In stock, on sale and featured** – as a switch, a tick box or a toggle, plus an "Only 2 left" badge on low stock. [Video: stock and sale](https://www.youtube.com/watch?v=qIv_kowxWCs)
+* **Custom fields, size and weight, stock quantity, new arrivals** – sliders and lists over any number you keep, and "Added in the last 7, 14, 30 or 90 days". [Video: custom fields](https://www.youtube.com/watch?v=lyrpOv6cUYM)
+* **Sort by and products per page** – one sort menu (the shop's own dropdown hides itself) and 12, 24 or 48 per page. [Video: sort by](https://www.youtube.com/watch?v=4c2FnCfEtD4)
+* **Text search** inside the filtered results.
+
+The filter types in one video:
+
+https://www.youtube.com/watch?v=BL5dF9O5ZkM
+
+= Built for real shoppers =
+
+* **Variations as products.** A red 42 and a blue 42 can be two cards in the grid, each with its own picture, price and stock, and the product page opens at the size they picked. [Video: variations](https://www.youtube.com/watch?v=b5HmkdJJM8c)
+* **Live counts and smart hiding.** Choices that would lead to zero products are hidden or dimmed. Long lists start with the five values with the most products, then "Show more".
+* **Chips and Clear all.** Every pick shows as a chip with an ×, at the top of the filter and in the phone drawer. [Video: chips](https://www.youtube.com/watch?v=L7tBddADUgc)
+* **No reload, Back still works.** Results update in place and every step is a real address. [Video: why your filter reloads](https://www.youtube.com/watch?v=bV1xBldkUMM)
+* **Step by step finder.** One question per step ("Which size do you wear?", "How much do you want to spend?") with counts per answer.
+* **Dependent filters.** Show a block only after a pick in another block, only on some categories, or only when enough products match.
+
+Sidebar, drawer, swatches and chips in under four minutes:
+
+https://www.youtube.com/watch?v=8uAsgVNo0dg
+
+= Works with your theme and your builder =
+
+* A **WooBeWoo Product Filter block** for the block editor and block themes.
+* Elements and modules for **Elementor, Bricks, Breakdance, Oxygen, Divi, WPBakery, Avada and Beaver Builder**.
+* Placement in the **shop sidebar**, **above the products**, as a **drawer only**, or anywhere with the **[wpf-filters] shortcode**. The setup finds your product grid and checks it can update it. [Video: where should the filter go](https://www.youtube.com/watch?v=nmi3JLBPjFo)
+* Multi-currency prices (WOOCS, WPML, Aelia, CURCY) and Polylang and WPML languages.
+
+= Speed you can check =
+
+Repeat requests come back in about 10 to 18 ms, even at 100,000 products. The numbers and the test machine are published in the plugin (`benchmarks/RESULTS.md`).
+
+https://www.youtube.com/watch?v=MBD-DH7x068
+
+= Found by Google, ready for AI shoppers =
+
+AI assistants are becoming a new way to shop. Product Filter 4.0 makes your catalog easy for them to read and to filter, and tells you what to fix.
+
+* **Clean links**, **canonical** and **noindex** on filtered pages, so you do not end up with thousands of thin duplicate pages. [Video: clean URLs](https://www.youtube.com/watch?v=acI21hxi1l8)
+* **Structured data** on filtered pages: CollectionPage, ItemList, Product offers and BreadcrumbList.
+* **Calm bots**: a speed limit for crawlers so they cannot slow your shop, with an allow list for AI shoppers such as ChatGPT, Claude, Perplexity and Google's AI.
+* **AI shopping readiness score** out of 100 with a fix for every failed check, and a one click llms.txt. [Video: can AI agents shop your store](https://www.youtube.com/watch?v=ktcqN5OakEg)
+* **Built for AI agents.** The abilities `woobewoo/facets-list` and `woobewoo/products-filter` are registered with the WordPress Abilities API, served through an MCP endpoint and mirrored as REST endpoints with an OpenAPI 3.1 file, so an assistant can ask "which hoodies in size M are under $50?" and get your real products, prices and stock.
+* The WooCommerce Store API products endpoint carries the filter's facets and counts.
+
+Can AI agents shop your store? Check the score:
+
+https://www.youtube.com/watch?v=ktcqN5OakEg
+
+= What Pro adds =
+
+Pro is an add-on: the free plugin stays installed and active.
+
+* **Answer pages:** landing pages Google and AI assistants can quote, approved by you.
+* **Plain words bar:** shoppers type "red shoes under $100" and get the chips.
+* **Demand insights:** what shoppers asked for and could not find, weekly, with a click heatmap.
+* **Saved searches and alerts:** a daily email, and "notify me" on sold out values.
+* **A/B testing:** two filters, half the shoppers each, carts and orders compared.
+* **Merchandising:** pin, boost and bury products inside filtered results.
+* **More:** up to four colors per swatch, custom field ranges, a year, make and model finder, product feeds, a headless filter API with keys, and AI agents that can create and change your filters.
+* **Priority support** from the developers, with a first reply within one business day.
+
+Pro licenses are lifetime or yearly, for one site, five sites or unlimited sites. Tell us within 14 days of any purchase or renewal and we refund it in full, no questions asked. If you do not renew a yearly license, the plugin keeps working; updates and support stop.
+
+[See Pro and the live demo on woobewoo.com](https://woobewoo.com/woocommerce-product-filter/?utm_source=wordpress&utm_medium=description&utm_campaign=filter&utm_content=pro-list)
+
+#### Video walkthroughs
+
+* [Add a product filter in one click (setup wizard)](https://www.youtube.com/watch?v=eGUrboBdJiA)
+* [Every filter type: price, attributes, brand, stock and more](https://www.youtube.com/watch?v=BL5dF9O5ZkM)
+* [Filter design: sidebar, drawer, swatches and chips](https://www.youtube.com/watch?v=8uAsgVNo0dg)
+* [Make filters fast: index, cache and clean URLs](https://www.youtube.com/watch?v=MBD-DH7x068)
+* [Switching from HUSKY (WOOF)](https://www.youtube.com/watch?v=LaOI1_2Pz64)
+
+More on the [WBW YouTube channel](https://www.youtube.com/channel/UCgbUJVuGstKGZiuiGlcT6Rg), for example [can AI agents shop your store?](https://www.youtube.com/watch?v=ktcqN5OakEg), [stop shoppers losing their filters](https://www.youtube.com/watch?v=tvVx6P9YBgQ), [filter not working? 5 settings to check](https://www.youtube.com/watch?v=3eX2zZfNuog) and [filter not showing on mobile?](https://www.youtube.com/watch?v=jyAAYQ2CYgA)
+
+= For developers =
+
+WP-CLI commands under `wp wpf` (filters, index, cache, diagnostics), REST endpoints under `wpf/v1` with an OpenAPI 3.1 file and a Postman collection, the WooCommerce Store API products endpoint with facets and counts, documented hooks and JavaScript events (`docs/HOOKS.md`, `docs/REST.md`, `docs/JS-EVENTS.md`, `docs/CLI.md`), settings stored as JSON, utf8mb4 tables and a full clean up on uninstall when you switch it on.
+
+= Support =
+
+Ask in the [support forum](https://wordpress.org/support/plugin/woo-product-filter/) or [contact us](https://woobewoo.com/contact-us/). Free support is answered within a few days.
+
+= Usage data (opt-in) =
+
+Product Filter asks you once, on its own screens, whether you want to share anonymous feature usage with WooBeWoo. Nothing is sent unless you click "Yes, share usage". When you agree, the plugin sends a short report once a week to https://woobewoo.com: plugin, WordPress, WooCommerce and PHP versions, the theme name, a product count range, how many filters use each feature, block type and look, which store-wide switches and Pro modules are on, and how often shoppers pick each block type (sampled). It never sends products, orders, customers, e-mail addresses or your site address; the store is identified by a one-way hash. You can turn it off any time from the Plugins screen ("Usage sharing: on (turn off)").
 
 == Installation ==
 
-a) VIA FTP
-A download zip archive with WooCommerce Product Filter by WBW plugin
-Extract files
-Copy the folder with the plugin
-Open via FTP folder \wp-content\plugins\
-Paste plugin folder into here
-Go to admin panel => Plugins => WooCommerce Product Filter by WBW press activate
+1. In your WordPress admin, go to **Plugins → Add New Plugin** and search for **Product Filter for WooCommerce by WBW**.
+2. Click **Install Now**, then **Activate**. WooCommerce must be active.
+3. Open **WBW Product Filter → Setup** (or **Filters → Start the smart setup**). The plugin scans your products and shows a filter built for your kind of store on your real shop page.
+4. Go through the seven short steps (Filters, Look, Phone, Place, Speed and SEO) and press **Publish to my shop**.
 
-B) DIRECT UPLOAD VIA ADMIN AREA
-A download zip archive with plugin
-Go to admin panel => Plugins => Add new
-Choose the archive with a plugin and upload it
-Wait until you get the notification installation went successfully
-Press Activate button
+Prefer to do it by hand? Choose **Build one by hand** on the Filters screen, then place the filter with the **WooBeWoo Product Filter** block, your page builder's element, the shop sidebar or the `[wpf-filters]` shortcode.
 
-C) VIA WORDPRESS REPOSITORY
-Navigate to admin panel => Plugins => Add new
-Type \" WooCommerce Filter Plugin by WBW"\ in the search field
-Choose our plugin from the list and click \"Install\"
-Wait until you get the notification installation went successfully
-Press Activate button
-
-== Screenshots ==
-
-1. WooCommerce Product Filter FrontEnd
-2. Product filter demo
-3. Product filter example
-4. Product filter on Shop Page
-5. Product filter constructor. Price
-6. Product filter constructor. Attribute
-7. Product filter constructor. Rating
-8. Product filter admin panel. Design tab
+To install from a zip file, go to **Plugins → Add New Plugin → Upload Plugin**, choose the zip and click **Install Now**.
 
 == Frequently Asked Questions ==
 
-= How to create a product filter for my website? =
-We have all the necessary options in one plugin. You can start to try them now, following this clarification. It's really easy to make the required settings and add Filter Plugin to your online store.
-To manage with an installation and plugin settings, check the tutorial [Main Settings](https://woobewoo.com/documentation/woocommerce-filter-main-settings/?utm_source=wordpress&utm_medium=mainsettings&utm_campaign=filter "Product Filter plugin main settings")
+= Can I try it before I install? =
 
-= What are the criteria I can sort by =
-Now there is an ability to sort results by popularity, rating, newness, a price low to high and vice versa, randomly, by name, or by default order.
+Yes. [Open the live demo](https://woobewoo.com/woocommerce-product-filter/?utm_source=wordpress&utm_medium=faq&utm_campaign=filter&utm_content=faq-demo): a sample store with 24 products where you tap a category, a size and a price, and the counts update with no reload. Nothing to install.
 
-= What are the settings available for each filter? =
-Depending on the type and specificity of the filter, you can configure:
+= Is the plugin free? =
 
-* Filter title and description.
-* Way to display a filter label on the page: no label, show as close/opened.
-* Type: checkbox list/drop-down, multiple drop-down or icons.
-* Drop-down label. Set a drop-down first option text.
-* Show search and more.
+Yes. Every filter type, the smart setup, the phone drawer, swatches, brands, clean links, version history and the switch from other filter plugins are free. Pro adds extras for bigger stores; you never need it to run a good filter.
 
-= How to add product filter to the store? =
-After creating the filter you can [add a filer it in 2 ways](https://woobewoo.com/documentation/how-to-add-woocommerce-product-filter-to-shop/?utm_source=wordpress&utm_medium=addfiltertothestore&utm_campaign=filter "How to add WooCommerce product filter"): with shortcode and PHP code ( you can find them under the settings tab) or add WBW Product Filter widget.
+= What does Pro add? =
 
-* **Input shortcode**
-Copy Shortcode and paste it to your website content. Product Filter plugin will display the filter you created on the appropriate post/page using settings you tuned in this filter.
+Pro adds answer pages, the plain words bar, demand insights, saved searches and alerts, A/B testing, merchandising, product feeds and priority support. Licenses are lifetime or yearly, with a full refund within 14 days. [See Product Filter Pro](https://woobewoo.com/woocommerce-product-filter/?utm_source=wordpress&utm_medium=faq&utm_campaign=filter&utm_content=faq-pro).
 
-* **Filter PHP code**
-PHP code can be inserted at any place of the page code to display exactly in this place, for example in the header or footer of the page.
+= Do I need both the free and Pro plugins? =
 
-* **Display Widget**
-In case you are utilizing Product Filter in your internet store sidebar, Product Filter Widget can also be included.
-To display the Product Filter on a sidebar, move to the WP Admin > Appearance > Widgets. Expand the sidebar dropdown option then drag and drop the Filter widget. Select the filter you need to display and Save.
+Yes. Pro is an add-on, so the free plugin stays installed and active.
 
-= Is the Product filter plugin responsive?
-WooCommerce Product Filter is fully compatible and responsive! A plugin is working and displaying perfectly on tablets or phones, making it easy and convenient for customers to enjoy their shopping time and make purchases on all devices.
+= I am updating from 3.x. Will my filters change? =
 
-= Why do I need a product filter? =
-On the standard site, customers have to scroll a lot of pages and links to find a product. It is an exhausted and time-consuming process, and there is where the product filtering comes. This feature allows users to find their route to a product, tuning different characteristics.
+No. Filters made before 4.0 keep running on the classic 3.x engine, with the same look and settings, until you switch them. The builder has a "Filter engine" stripe at the top that shows which engine runs a filter and switches it in one click. The phone drawer is also off for those filters until you turn it on in the Phone group.
 
-You can read about [How to make the filtering works in the best way](https://woobewoo.com/blog/complete-guide-to-product-filtering-and-how-to-use-it-with-woobewoo-plugin/?utm_source=wordpress&utm_medium=tipforsettings&utm_campaign=filter "How to make the filtering works in the best way")
-and find the tips Where to place a filter bar, how to display filters, how to present the most relative filters and not overload, customers.
+= How does the one click setup choose my filters? =
 
-= My WooCommerce Product Filter plugin is not working? =
-If you have problems with the work of plugin or something is not working as it should follow these steps:
-* Test the plugin with a WordPress default theme, to be sure that the error is not caused by the theme you are currently using.
-* Deactivate all plugins you are using and check if the problem is still occurring.
-* Ensure that plugin version, theme version, and WordPress are updated and the problem has not already been solved in a later plugin update.
-If none of this advice helps you, contact us via [support form on our website](https://woobewoo.com/contact-us/?utm_source=wordpress&utm_medium=contactus&utm_campaign=wooproducttable "Contact us")and describe your problem.
+It scans your catalog: how many products have a value for each attribute (the fill rate), how many choices each one has, prices, stock, ratings, brands and sale. A filter is suggested when more than 60% of your products have a value and there are at least two choices. The order follows what stores of your kind usually use. Every card tells you why, what to watch out for, and how many of your products have the value; the percent shown is a typical starting value for your kind of store, not a measurement of your store.
 
-= WooCommerce Product Filter plugin is not available in my language. What shall I do? =
-You may help us translate the plugin into your language and get the PRO version of the plugin for free as soon as it is released. If this method seems to be too complicated, please send us a request and we will let you know as soon as the WBW Filter plugin will be available in your localization.
+= Will it work with my theme or page builder? =
+
+It works with classic and block themes, and has its own element or block for Gutenberg, Elementor, Bricks, Breakdance, Oxygen, Divi, WPBakery, Avada and Beaver Builder. The setup finds your product grid and checks that the filter can update it before you publish. If it cannot, it tells you which setting to change.
+
+= Will it slow down my shop? =
+
+The 4.0 engine reads from a prepared index instead of searching your products on every click, and it keeps counts in cache until a product changes. On our published test machine, repeat requests take about 10 to 18 ms at every catalog size up to 100,000 products. The index updates itself when a product, price or stock changes; you can rebuild it in one click from Speed and SEO.
+
+= Will filtered pages create duplicate content in Google? =
+
+No. Filtered pages point to the plain shop or category page with a canonical link and ask not to be listed (noindex), and crawlers get a speed limit. You can still share any filtered view with a clean or short link.
+
+= Can I move from another filter plugin? =
+
+Yes. Open **Switch from another filter**. It finds the filters of YITH WooCommerce Ajax Product Filter, HUSKY (WOOF), BeRocket AJAX Product Filters, Filter Everything, annasta Filters and the WooCommerce filter widgets and blocks, active or not, previews them next to ours and swaps them over. One click undoes the whole switch.
+
+= Does the mobile drawer change my existing filters? =
+
+No. The drawer is off for filters that existed before 4.0. Turn it on per filter in the builder, in the Phone group. Filters created by the one click setup have it on.
+
+= Can I undo a change to a filter? =
+
+Yes. Every save keeps a copy of the filter (the last 30). Open History on the Filters screen or in the builder and click Restore. Your current state is saved as a new version first, so you can always go back.
+
+= My filter is not working. What should I check? =
+
+Open **Speed and SEO → Help → Run the check**: it finds your product grid and proves the filter can update it. Then try a default theme and turn other plugins off one by one, and make sure WordPress, WooCommerce and the plugin are up to date. The video [Filter not working? 5 settings to check](https://www.youtube.com/watch?v=3eX2zZfNuog) covers the usual causes. Still stuck? Download the diagnostics file from the Help card and post in the [support forum](https://wordpress.org/support/plugin/woo-product-filter/).
+
+= The plugin is not in my language. What can I do? =
+
+Help translate it on [translate.wordpress.org](https://translate.wordpress.org/projects/wp-plugins/woo-product-filter/). Translators of a language we do not support yet get a free Pro license; [see how](https://woobewoo.com/documentation/translate-plugin-and-get-pro-version-for-free/).
 
 = Where do I report security bugs found in this plugin? =
+
 Please report security bugs found in the source code of the plugin through the [Patchstack Vulnerability Disclosure Program](https://patchstack.com/database/vdp/9e5fbdb8-8978-4dfd-b6cd-a768233271db). The Patchstack team will assist you with verification, CVE assignment, and notify the developers of this plugin.
 
-= External Services =
-This plugin connects to an external server provided by WooBewoo (woobewoo.com) to handle the following admin-side forms. No data is ever sent automatically — these requests only occur when an administrator explicitly submits one of the forms below from within the WordPress admin panel.
+= External services =
+
+This plugin connects to an external server provided by WooBeWoo (woobewoo.com) to handle the following admin-side forms. No data is ever sent automatically. These requests only occur when an administrator explicitly submits one of the forms below from within the WordPress admin panel.
 
 **Contact Us form:** Sends the administrator's name, email address, subject, message, site URL, and plugin version to woobewoo.com.
 **Subscribe form:** Sends the administrator's email address and site URL to woobewoo.com.
@@ -162,152 +271,112 @@ This plugin connects to an external server provided by WooBewoo (woobewoo.com) t
 
 This plugin may communicate with the following third-party services:
 
-* **Google Fonts** (https://fonts.googleapis.com) — Loaded only when a Google Font is explicitly selected in the plugin's design settings. No data is sent to Google; the request is a standard CSS font-stylesheet fetch. [Google Privacy Policy](https://policies.google.com/privacy).
+* **Google Fonts** (https://fonts.googleapis.com): loaded only when a Google Font is explicitly selected in the plugin's design settings. No data is sent to Google; the request is a standard CSS font-stylesheet fetch. [Google Privacy Policy](https://policies.google.com/privacy).
+
+== Screenshots ==
+
+1. One click smart setup: it scans your products, guesses your kind of store and drafts the filter on your real shop page.
+2. Filtering on a real shop: chips, live counts and a clean link for every combination, without a page reload.
+3. The phone drawer: a bottom sheet with chips and a "Show 3 results" button that counts as shoppers tap.
+4. How Product Filter compares with the other WooCommerce filter plugins that have 50,000+ active installations: rating, 5 star and 1 star reviews on 3 December 2026.
+5. Rated 4.8 out of 5 from 326 ratings on wordpress.org, 298 of them five stars (3 December 2026).
+6. Pro: the plain words bar. Shoppers type a sentence and the filter picks the chips.
+7. Every suggested filter says why, what to watch out for, and how many of your products have the value.
+8. Pick a look as a picture, not a setting name: Clean, Chips, Swatches or Compact, in your theme's colors.
+9. Phones get their own step: drawer, button text, count on the button, chips and "remember the last filters".
+10. The new builder: blocks on the left, settings in plain words in the middle, your live shop on the right.
+11. Speed and SEO: index health, counts cache, clean links, canonical and noindex, and a speed limit for crawlers.
+12. Ready for AI shoppers: an AI shopping readiness score with a fix for each check, and one switch to let ChatGPT, Claude, Perplexity and Google's AI in.
+13. Version history: every save is a version, restore any of them in one click.
+14. Switch from another filter: bring over YITH, HUSKY (WOOF), BeRocket, Filter Everything, annasta or WooCommerce filters in one click.
+15. Pro: answer pages. A filter combination becomes a page Google and AI assistants can quote, once you approve it.
+16. AI shoppers: an assistant asks for shoes in 42 under $120, uses your filter and gets your real products.
+17. Speed you can check: about 10 to 18 ms for a repeat request, even at 100,000 products.
+18. Pro: A/B testing. Two filters, half the shoppers each, carts and orders compared.
 
 == Changelog ==
 
-= 3.4.5 - 21/09/2026 =
-* Fix - Fixed checkbox checked state style issue.
-* Dev - Removed `!important` from button styles.
+= 4.0.3 - 06/12/2026 =
+* Fix - Security - A user's display name (and any other text the filter prints) can no longer run as a shortcode when a filter is shown through the Product Filter block, a page builder element or a widget. Reported through Patchstack.
 
-= 3.4.4 - 09/09/2026 =
-* Fix - Fixed fatal error when term data is returned as an object.
+= 4.0.2 - 01/12/2026 =
+* Fix - Security - Classic engine: the names shown in Author blocks (a user's display name) and in term blocks are escaped in the option text as well as in the attributes, entity-encoded markup in a name is stripped before it is printed, the storefront script writes names back as text and follows a link from the markup only when it is an http(s) or same-site address. Reported through Wordfence.
+* Fix - Security - Classic engine AJAX counts: the temporary table names built from URL parameter names are cleaned to letters, digits and "_" in every SQL statement, parameter names are matched literally, and custom attribute names may no longer contain ".". Reported through Patchstack.
+* Fix - Security - Hardening from a full code review: names and attribute labels escaped in the classic and Pro swatch markup, names written back as text by the storefront script, admin links that run on the storefront carry their own nonce, engine switching needs the administrator capability.
+* Fix - Security - Second full code review: filter meta keys escaped in SQL; custom-field and ACF filters accept only the store's own fields on page loads and in AJAX; author names only for sellers; password-protected products are not matched by their description in searches; a search term is not run as a shortcode in filter blocks; the meta re-index AJAX checks its nonce; counts cache per account; the editor and statistics screens show term names as text; Pro price slider values numeric.
+* Fix - Security - 4.0 engine search: a password-protected product is found by its name only, not by its SKU, terms or custom fields. Internal product taxonomies are not filter keys.
+* Fix - Classic filters made in the 4.0 builder update without reloading, as the builder shows, until the switch is changed (they reloaded and did not record statistics).
 
-= 3.4.3 - 08/09/2026 =
-* Fix - Filter - Appearance - Blocks - Fixed checkbox border issue.
-* Fix - Fixed 404 error when paginating filtered results with multiple values.
-* Fix - Security - Fixed potential JavaScript injection through the filter ID parameter.
-* Fix - Fixed "Filter" and "Clear" text translation.
-* Dev - Security - Escaped custom CSS output.
-* WC tested up to: 11.1.
+= 4.0.1 - 24/11/2026 =
+* Fix - /llms.txt: the plugin answered that address on every site and, when it did, crashed with "Class WooBeWoo_PF_Readiness_Model not found" (the model is not loaded on the storefront); `?wpf_llms=1` on any URL reached the same handler and returned a 500. The plugin now serves /llms.txt only when the owner created one in Help > AI readiness and no real file or other plugin (Rank Math, Yoast, AIOSEO, Elementor) already serves it; the handler answers only the /llms.txt path; filter `woobewoo_pf_serve_llms`. Rewrite rules are refreshed on update so the old rule is gone. Thanks to jfkonde for the report.
+* Fix - Automatic switch of classic filters to the 4.0 engine on update is off by default (`woobewoo_pf_engine_autoswitch`): a switched filter answers some classic links differently (comma links, backorders, price bounds, sort ties). Owners switch per filter from the Filters screen, with the preview.
+* Fix - Usage sharing: no counters are written before the owner answered the opt-in notice.
+* Fix - Classic filters: no more PHP warning "Trying to access array offset on false" during AJAX filtering when a filter has no category, tag or attribute blocks (for example only Price, Stock status or Sort by). Thanks to @mszaitsev for the report.
+* Fix - 4.0 engine: old 3.x category links (`wpf_filter_cat_list_<n>`) filter again instead of showing the category id as a chip.
+* Fix - 4.0 engine: WooCommerce's `orderby` (old links, the theme's sort menu) shows in the Sort by control and keeps its order when filters are picked.
+* Fix - 4.0 engine: the category description no longer disappears on filtered category pages.
+* Fix - 4.0 engine: choices with no products are hidden after a live update also when they show as chips or tabs.
+* Fix - 4.0 engine: choices in non-Latin alphabets (Hebrew, Greek, Cyrillic) get unique HTML ids.
+* Fix - Index health counted only catalog-visible products, so shops with hidden products stayed at "Needs a rebuild" after a full rebuild.
+* Fix - The plugin now loads when WordPress cron runs from PHP CLI (a system cron calling wp-cron.php), so background index jobs run.
+* Fix - Engine switch check: it now reads every block (it skipped them all), flags blocks the 4.0 engine drops or draws differently (a second block on the same taxonomy, a slider on an attribute, parent categories in "Only these choices"), and no longer counts untouched 3.x defaults as changes. The builder shows "Recommended" for the 4.0 engine only when nothing would be lost. Thanks to @balvan64 for the detailed report.
+* Fix - Filters that 4.0.0 switched to the 4.0 engine on its own and that now work differently are listed in a notice (Dashboard, Plugins and Product Filter screens) with what changed, "Switch back to Classic" (restores the filter as it was before the update; later changes stay in History) and "Keep 4.0".
+* Fix - Security - Structured data (JSON-LD) on filtered shop pages is encoded so no address can break out of it. Reported through Patchstack.
+* Fix - Security - Search text and other filter values from the address are no longer run as shortcodes on pages that show a filter through a block. Reported through Patchstack.
+* Fix - Security - Classic filter AJAX: private products, the third-party prefilter and the page size now follow the saved filter (the prefilter is signed by the server), custom field filters accept only the fields offered as filters, and the page size is capped. Reported through Patchstack.
+* Fix - Security - Elementor product grids: page links keep only the filter's own parameters and are escaped. Reported through Patchstack.
+* Fix - Security - Database lookups built from request values (classic search by text, custom field values, slug-format addresses) are escaped and limited to the filter's own keys.
+* Fix - Security - 4.0 engine: the page address and context (search text, title) printed with a filter carry no shortcode brackets; the classic price range prints only numbers; term names and slugs are escaped in the markup.
+* Fix - Security - The index re-run link and the filter "Save" action check the nonce before doing anything; the 4.0 engine cache keeps at most 5,000 rows in wp_options.
 
-= 3.4.2 - 01/09/2026 =
-* Fix - Fixed fatal error caused by the missing `class-woobewoo-pf-mod-installer.php` file.
+= 4.0.0 - 17/11/2026 =
+**Highlights:** one click smart setup; a real phone drawer; a new facet index engine (repeat requests in about 10–18 ms up to 100,000 products); a jQuery-free storefront with live counts, chips and swatches; clean and short links with structured data; version history; switch from other filter plugins; a new admin and builder; blocks and elements for every major page builder. Your 3.x filters keep the classic engine until you switch them.
 
-= 3.4.1 - 01/09/2026 =
-* Dev - Renamed AJAX object.
+* Add - One click smart setup wizard in seven steps (Welcome, Filters, Look, Phone, Place, Speed and SEO, Publish) with a live preview of the draft on the real shop page, desktop and phone, and "View on my shop" in a new tab that updates as you change things.
+* Add - Filter suggestions per store type, each with why, watch out, fill rate and a typical-for-your-store percent; the scan runs in batches and never times out.
+* Add - Storefront engine 4.0: plain JavaScript (no jQuery, jQuery UI, ion.rangeSlider or Font Awesome), live counts, chips, Clear all, pretty links with a Back button that never reloads, keyboard swatches and squares, price slider on native range inputs with a price histogram, look presets and accent color, pages, "Show more" or infinite scroll.
+* Add - Facet index: one row per product and per variation, prices per currency, kept fresh on product, stock and term changes, rebuilt in the background; AND between blocks and OR or AND inside a block, variation aware matching and stock, results and counts cached by index version. No temporary tables, no PHP session, full page caches work.
+* Add - Phone drawer: sticky "Filters (N)" button, bottom sheet with chips, "Show N results", "Use your last filters again?", focus trap and Escape. Off for filters made before 4.0 until switched on.
+* Add - Version history: a copy on every save (last 30 per filter) with a plain words summary of what changed, and one click Restore.
+* Add - New admin and builder: Filters as cards, a three column builder (blocks, plain words settings, live preview), picture cards for display modes, a "Filter engine" stripe that shows and switches the engine.
+* Add - Switch from another filter: brings over YITH WooCommerce Ajax Product Filter, HUSKY (WOOF), BeRocket AJAX Product Filters, Filter Everything, annasta Filters and the WooCommerce filter widgets and blocks, swaps their placements, redirects their old links and undoes it all in one click.
+* Add - Free blocks: swatches (color or picture per term, found from the name or the first product picture), WooCommerce Brands with logos, size and weight, stock quantity, new arrivals, products per page, step by step finder, variations as products with an "Only 2 left in 42" badge, dependent filters and per page conditions.
+* Add - Pretty and short links: `/shop/size-42,43/color-red/price-50-120/` on shop, category, tag and brand pages, `/shop/f/<slug>/` short links and a QR code drawn on your server.
+* Add - Speed and SEO screen: index health with one click rebuild, counts cache, clean links, canonical and noindex on filtered pages, a crawler speed limit with an allow list for AI shoppers, robots.txt rules, an AI shopping readiness score and a one click llms.txt.
+* Add - Structured data on filtered pages (CollectionPage, ItemList, Product offers, BreadcrumbList) and Last-Modified and ETag headers.
+* Add - Abilities API (`woobewoo/facets-list`, `woobewoo/products-filter`), REST `wpf/v1` with an OpenAPI 3.1 file, WooCommerce Store API facets, WP-CLI `wp wpf` commands and developer docs in `docs/`.
+* Add - Block `woobewoo/product-filter` and elements for Bricks, Breakdance, Oxygen, Divi, WPBakery, Avada and Beaver Builder.
+* Add - Export filters as JSON in Free, accessibility report and `[wpf-a11y-badge]`, `[wpf-found-count]`, skeleton loader, full clean up on uninstall when switched on.
+* Tweak - Plugin screens no longer load Bootstrap, jqGrid, Font Awesome and the old 3.x admin styles; settings stored as JSON; every table converted to utf8mb4; every admin AJAX handler checks the nonce and the capability.
+* Fix - Updating from 3.x: classic filters keep their engine, links and look; pretty URL rules never take over real product, page or category addresses; one request at a time runs the upgrade; multisite, Polylang, WPML, page builders, block themes, optimisers and currency switchers handled.
+* Fix - Many builder, setup wizard, preview and storefront layout fixes for themes with their own shop templates, sticky headers, narrow sidebars and themes that style every button.
+* Full list of every 4.0.0 change: see changelog.txt.
 
-= 3.4.0 - 31/08/2026 =
-* Dev - Updated checkbox border color.
-* Dev - Fixed "Filter" text translation.
-* Dev - Security - Escaped shortcode output.
-* Dev - Prefixed PHP class names with `WooBeWoo_PF_`.
-* Dev - Prefixed class file names with `class-woobewoo-pf-`.
-* Dev - Code refactoring.
-* Tested up to: 7.1.
+= 3.4.8 - 30/10/2026 =
+* Fix - Security - Moved AJAX nonce verification before request processing.
 
-= 3.3.1 - 13/08/2026 =
-* Fix - Fixed WPML translation issues.
-* Dev - Fixed Plugin Check OutputNotEscaped warnings.
+= 3.4.7 - 20/10/2026 =
+* Fix - Security - Improved output escaping and AJAX response handling in the frontend filter request.
+* Fix - Security - Fixed an unauthenticated information disclosure vulnerability in the frontend product query.
+* Fix - Security - Fixed an SQL injection vulnerability in product filters.
+* Fix - Improved temporary table creation and SQL query handling.
+* Fix - Fixed filter parameters not being removed from the URL when clearing filters.
+* Fix - Fixed the default multi-select list spacing.
+* Dev - Added `JSON_HEX_TAG`, `JSON_HEX_AMP`, `JSON_HEX_APOS` and `JSON_HEX_QUOT` flags to `WooBeWoo_PF_Response::ajaxExec()`.
+* WC tested up to: 11.2.
 
-= 3.3.0 - 12/08/2026 =
-* Fix - Fixed subcategories filter bug on page load.
-* Fix - Fixed Brizy builder pagination reset issue.
-* Fix - "Creation of dynamic property is deprecated" notice fixed.
-* Fix - Fixed attribute filter selection issue.
-* Fix - Fixed admin notice dismiss permissions.
-* Dev - Replaced outdated library `chosen` with `tom-select`.
-* Dev - Removed Mobile Detect library and replaced it with `wp_is_mobile()`.
-* Dev - Removed promo, pages, mail modules from the plugin.
-* Dev - Added plugin prefix to CSS/JavaScript handles, AJAX action/object.
-* Dev - Improved coding standards and code cleaned up.
-* Dev - Code refactoring.
-* WC tested up to: 11.0.
-
-= 3.1.8 - 01/06/2026 =
-* Fix - Fixed filter not working with Brizy products widget.
-* Fix - Fixed Brizy editor shortcode render issue.
-* Fix - Security - Fixed SQL injection vulnerability.
-* Fix - Fixed collapse toggle icon rendering.
-* Fix - Fixed filtered page results issue.
-* Fix - Fixed brand attribute filter detection bug.
-* Fix - Fixed multi-site permission bug.
-* Fix - Fixed "save statistics" permission error.
-* Fix - Resolved SQL `IN()` clause issue caused by missing quotes in color taxonomy list.
-* Fix - Fixed Thrive Editor loading issue.
-* Fix - Added support for all WooCommerce product shortcodes to resolve AJAX pagination issues.
-* Dev - Added keyboard accessibility support for filters.
-* Dev - Improved coding standards and code cleaned up.
-* WC tested up to: 10.8.
-* Tested up to: 7.0.
-
-= 3.1.7 - 22/04/2026 =
-* Dev - Block component created for page create so that admin can select filtering.
-* Dev - Stock status default checkbox selected.
-* Dev - Exclude ID option added as a dropdown.
-* Dev - Admin dashboard design completely revamped.
-* Dev - Category edit option now available from plugin settings.
-* Dev - AJAX pagination implemented.
-* Dev - Title collapse option made optional.
-* Dev - "Pro" text changed to indicate "Pro Feature".
-* Dev - Default theme design option now auto-selected.
-* Dev - During filter creation, filter options gray out and display "Added to Filter" text once selected.
-* Dev - Slug-wise filtering option now enabled from settings.
-* Dev - Radio and checkbox design and icons updated.
-* WC tested up to: 10.7.
-
-= 3.1.6 - 09/04/2026 =
-* Fix - Reverted to v3.1.3 due to stability issues introduced in v3.1.4.
-
-= 3.1.5 - 09/04/2026 =
-* Dev - Coding standards improved.
-
-= 3.1.3 - 20/03/2026 =
-* Fix - Security - SQL injection vulnerability fixed.
-* Fix - Security - Missing authorization vulnerability fixed.
-* Fix - Not working if the AJAX option is disabled.
-* Dev - Custom `plugins` directory compatibility added.
-* WC tested up to: 10.6.
-
-= 3.1.2 - 10/03/2026 =
-* Fix - Searching query filter reset bug.
-* Fix - Space replacement with `+` sign in search query.
-* Dev - Admin settings titles updated.
-* Readme.txt - "Patchstack Vulnerability Disclosure Program" link added.
-
-= 3.1.1 - 18/02/2026 =
-* Dev - Corrected price sorting (ASC/DESC) to ensure proper numeric ordering.
-
-= 3.1.0 - 12/02/2026 =
-* Readme.txt - Changelog - Truncated (full changelog moved to the `changelog.txt` file).
-* Readme.txt - Rename plugin from "Product Filter by WBW" to "Product Filter for WooCommerce by WBW".
-
-= 3.0.9 - 05/02/2026 =
-* Dev - Settings - Change the settings option name from "Browser compatibility" to "Floating mode browser compatibility".
-* Dev - Rename plugin from "Product Filter by WBW" to "Product Filter for WooCommerce by WBW".
-
-= 3.0.8 - 23/01/2026 =
-* Dev - Settings - "Browser compatibility" option added (defaults to `no`).
-
-= 3.0.7 - 12/01/2026 =
-* Dev - Coding standards improved.
-
-= 3.0.6 - 24/12/2025 =
-* Dev - Coding standards improved.
-
-= 3.0.5 - 23/12/2025 =
-* WC tested up to: 10.4.
-* Tested up to: 6.9.
-
-= 3.0.4 - 28/11/2025 =
-* Fix - Check permissions - `exit` function fixed.
-* Fix - Breadcrumbs - "Edit" breadcrumb fixed.
-
-= 3.0.3 - 26/11/2025 =
-* Dev - Coding standards improved.
-
-= 3.0.2 - 19/11/2025 =
-* Dev - Settings - "WooCommerce product query action priority" option added.
-* WC tested up to: 10.3.
-
-= 3.0.1 - 22/10/2025 =
-* Fix - Security - "Missing Authorization to Unauthenticated Settings Update" vulnerability fixed.
-* Fix - Text typo fixed.
-* Dev - Coding standards improved.
-
-[See changelog for all versions](https://plugins.svn.wordpress.org/woo-product-filter/trunk/changelog.txt).
+[See the changelog for all versions](https://plugins.svn.wordpress.org/woo-product-filter/trunk/changelog.txt).
 
 == Upgrade Notice ==
 
-= 1.0.0 =
-This is the first release of the plugin.
+= 4.0.3 =
+Security release: a user's display name can no longer run as a shortcode when a filter is shown through the Product Filter block, a page builder element or a widget. Update right away.
+
+= 4.0.2 =
+Security release: fixes an SQL injection in the Classic engine's AJAX counts and a stored XSS in the Author block, plus hardening from a full code review. Update right away.
+
+= 4.0.1 =
+Fixes a fatal error on /llms.txt and on any URL with ?wpf_llms=1 (4.0.0, sites without the Pro plugin) and stops the plugin taking over /llms.txt from Rank Math, Yoast or AIOSEO. Automatic switch of classic filters to the 4.0 engine is now off by default. Includes security fixes. Update right away.
+
+= 4.0.0 =
+The biggest release yet: one click smart setup, a phone drawer, a much faster engine and a new admin. Your 3.x filters keep working on the classic engine until you switch them. Back up first, as with any major update.

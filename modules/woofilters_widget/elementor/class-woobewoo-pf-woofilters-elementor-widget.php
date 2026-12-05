@@ -105,7 +105,7 @@ class WooBeWoo_PF_Woofilters_Elementor_Widget extends Widget_Base {
 		$filtersSettings    = array();
 		foreach ( $filters as $filter ) {
 			$filtersOpts[ $filter['id'] ]     = $filter['title'];
-			$filtersSettings[ $filter['id'] ] = maybe_unserialize( $filter['setting_data'] );
+			$filtersSettings[ $filter['id'] ] = woobewoo_pf_decode_settings( $filter['setting_data'] );
 		}
 
 		return array( $filtersOpts, $filtersSettings );
@@ -250,8 +250,9 @@ class WooBeWoo_PF_Woofilters_Elementor_Widget extends Widget_Base {
 		<div class="elementor-woofilters">
 			<?php
 			if ( $filter_id ) {
+				// 4.0.3: Elementor's page HTML goes through do_shortcode() once more (the_content), so no bracket leaves here.
 				WooBeWoo_PF_Html::echoEscapedHtml(
-					do_shortcode( '[wpf-filters id="' . $filter_id . '"]' )
+					WooBeWoo_PF_Html::withoutShortcodeBrackets( do_shortcode( '[wpf-filters id="' . $filter_id . '"]' ) )
 				);
 			}
 			?>
@@ -272,7 +273,7 @@ class WooBeWoo_PF_Woofilters_Elementor_Widget extends Widget_Base {
 		}
 
 		WooBeWoo_PF_Html::echoEscapedHtml(
-			do_shortcode( '[wpf-filters id="' . $filter_id . '"]' )
+			WooBeWoo_PF_Html::withoutShortcodeBrackets( do_shortcode( '[wpf-filters id="' . $filter_id . '"]' ) )
 		);
 	}
 
